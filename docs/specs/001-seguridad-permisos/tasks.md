@@ -1,0 +1,14 @@
+# Tareas 001
+
+Status: Draft | Rama: feature/seguridad-permisos
+
+1. backend-implementer: firma Wompi obligatoria. Files: `WompiAdapter.ts`, `PaymentController.ts`, tests. Hecho cuando: sin firma/clave rechaza y los tests cubren 3 casos.
+2. backend-implementer: dueño y club en horarios del profesor (delete, block, unblock, complete, cancel-booking). Files: `ProfessorDashboardController.ts`, tests. Hecho cuando: otro profesor recibe 403.
+3. backend-implementer: rol admin en rutas de escritura de torneos. Files: `routes/tournament.ts`, middleware, tests. Hecho cuando: estudiante recibe 403 en escritura.
+3b. backend-implementer: comprobar club del usuario en rutas con `extractTenantId` (tournament, match, ranking, payment, professorDashboard, studentDashboard) y vínculo alumno-club. Files: `application/middleware/tenant.ts`, `routes/*.ts`, `StudentDashboardController.ts`, tests. Hecho cuando: test por ruta (miembro 200, ajeno 403) y el webhook de pago sigue funcionando.
+4. backend-implementer: unificar rutas duplicadas del profesor (tras confirmar uso). Files: `routes/index.ts`, `server.ts:88,94`, `professor*.ts`. Hecho cuando: una sola definición de `/api/professor-dashboard`, `/me` filtra por club, test de supertest que lo comprueba y app sigue funcionando.
+4b. backend-implementer: `routes/test.ts` fuera de producción. Files: `server.ts`/`routes/index.ts`, test. Hecho cuando: test con `NODE_ENV=production` responde 404 en `simulate-wompi-payment`.
+5. flutter-implementer: pantalla super admin y redirect por rol. Files: `app_router.dart`, pantalla nueva. Hecho cuando: `flutter analyze` limpio.
+6. flutter-test-generator: tests del redirect y la pantalla. Files: `mobile/test/core/router/`.
+7. security-auditor: revisar tareas 1 a 4b (firma, dueño, roles, club, rutas, test.ts). Hecho cuando: sin hallazgos altos.
+8. code-reviewer: revisar el PR completo.

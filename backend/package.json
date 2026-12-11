@@ -25,6 +25,7 @@
     "test:ci": "jest --ci --coverage --watchAll=false",
     "test:ci-safe": "jest --ci --coverage --watchAll=false",
     "seed:tenant": "tsx scripts/seed-tenant-minimal.ts",
+    "seed:existing-tenants": "tsx scripts/seed-existing-tenants.ts",
     "seed:tenant:rollback": "tsx scripts/seed-tenant-rollback.ts",
     "postinstall": "npm run build",
     "render-postbuild": "npm run build"

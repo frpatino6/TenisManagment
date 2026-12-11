@@ -1,0 +1,12 @@
+# Tareas 006
+
+Status: Draft. Rama: `feature/avisos-y-recordatorios`. Cancelación depende de 004 (tarea 3).
+
+1. El dueño (manual): decidir proveedor de correo y cargar credenciales SMTP y `JOBS_SECRET` en Render; decidir cómo se dispara el recordatorio (cron externo). Done: variables cargadas.
+2. db-schema-designer: `reminderSentAt` en Booking con índice; preferencia opcional. Files: `BookingModel.ts`, `UserPreferencesModel.ts`. Done: tsc ok.
+3. api-contract-writer: contrato de `POST /internal/jobs/send-reminders` y plantillas de mensaje. Done: documentado.
+4. backend-implementer: `NotificationPort` + implementación por correo, `SendRemindersUseCase` con reclamo atómico y avisos de cancelación. Files: `application/use-cases/`, `infrastructure/services/EmailService.ts`, ruta interna. Done: tests unit pasan (idempotencia, cancelada, fallo de correo).
+5. security-auditor: revisar endpoint con secreto, plantillas, datos personales.
+6. code-reviewer: revisar el PR completo. Done: sin bloqueantes.
+
+Nota: no hay tareas Flutter salvo la opción de apagar avisos (opcional, solo si se aprueba la pregunta 3: flutter-implementer + flutter-test-generator).

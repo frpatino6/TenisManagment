@@ -1,0 +1,13 @@
+# Tareas 020
+
+Status: Draft. Rama: `feature/suspension-de-club`. Orden estricto; una tarea por agente. No empezar sin aprobación del dueño.
+
+1. api-contract-writer: contrato del error `TENANT_SUSPENDED` y alcance por ruta (bloqueadas vs solo lectura). Files: `docs/` del contrato, `backend/src/application/dtos/`. Done: lista de rutas cerrada y código documentado.
+2. db-schema-designer (solo si se aprueba): `suspendedAt` y `suspensionReason` opcionales. Files: `TenantModel.ts`. Done: tsc ok, sin migración.
+3. backend-implementer: `requireActiveTenant` + caché TTL + tests unit. Files: `application/middleware/tenant.ts`, `__tests__/unit/`. Done: tests de borde pasan.
+4. backend-implementer: aplicar el middleware en rutas de alumno, profesor y pagos; guarda en `BookingService`; webhook excluido; tests de integración. Files: `presentation/routes/studentDashboard.ts`, `professorDashboard.ts`, `professor-dashboard.ts`, `analytics.ts`, `payment.ts`, `BookingService.ts`. Done: tsc, lint y tests tocados pasan.
+5. flutter-implementer: manejo de `TENANT_SUSPENDED` y aviso claro. Files: `mobile/lib/core/` (cliente HTTP) y feature student. Done: analyze y format limpios.
+6. flutter-test-orchestrator: tests del interceptor y del aviso. Done: tests nuevos pasan.
+7. flutter-premium-ui-reviewer: revisar el aviso. Done: sin bloqueantes.
+8. security-auditor: revisar bypass por rutas alternas, webhook y caché. Done: informe sin críticos.
+9. code-reviewer: revisar el PR completo. Done: sin bloqueantes.

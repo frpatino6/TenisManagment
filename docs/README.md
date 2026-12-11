@@ -11,7 +11,6 @@ módulo (`backend/`, `mobile/`, `landing/`, `mobile/lib/core/**`) se quedan junt
 | `deployment/ci-cd/` | CI/CD y GitHub Actions |
 | `testing/` | Estrategia y estado de tests (backend, mobile, UAT, performance) |
 | `guides/` | Guías de usuarios/perfiles, flujo push/PR, prompt del video demo |
-| `linear/` | Instrucciones y scripts de gestión con Linear |
 | `sprints/` | Planes de sprint y retrospectivas |
 
 ## Sprints

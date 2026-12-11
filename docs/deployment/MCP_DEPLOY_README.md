@@ -124,7 +124,7 @@ RENDER_ENVIRONMENT=production
 3. Crea una nueva API Key
 4. Copia la key a tu archivo `.env.mcp`
 
-### 4. Configurar Cursor/Claude Desktop
+### 4. Configurar Claude
 
 Agrega la configuración del servidor MCP a tu archivo de configuración:
 

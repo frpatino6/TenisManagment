@@ -1,5 +1,7 @@
 # Tareas 001
 
+> Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/001-seguridad-permisos` (o `fix/001-seguridad-permisos`); nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
+
 Status: Draft | Rama: feature/seguridad-permisos
 
 1. backend-implementer: firma Wompi obligatoria. Files: `WompiAdapter.ts`, `PaymentController.ts`, tests. Hecho cuando: sin firma/clave rechaza y los tests cubren 3 casos.

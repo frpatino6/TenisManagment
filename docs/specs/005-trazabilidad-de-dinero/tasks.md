@@ -1,5 +1,7 @@
 # Tareas 005
 
+> Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/005-trazabilidad-de-dinero` (o `fix/005-trazabilidad-de-dinero`); nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
+
 Status: Draft. Rama: `feature/trazabilidad-de-dinero`. Depende de 004 (tarea 3).
 
 1. db-schema-designer: modelo `BalanceMovement` (append-only) y campos `collectedBy/note` en Payment. Files: `infrastructure/database/models/BalanceMovementModel.ts`, `PaymentModel.ts`, repositorio. Done: índices definidos, tsc ok.

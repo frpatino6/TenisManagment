@@ -1,5 +1,7 @@
 # 008 Tareas
 
+> Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/008-cobros-online-autoservicio` (o `fix/008-cobros-online-autoservicio`); nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
+
 Status: Draft. Bloqueada por 001 y por decisión de priorización.
 
 1. db-schema-designer: campos cifrados y auditoría de cambios en Tenant. Done: diseño aprobado.

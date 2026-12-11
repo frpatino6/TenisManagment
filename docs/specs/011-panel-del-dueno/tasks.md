@@ -1,5 +1,7 @@
 # 011 Panel del dueño: tasks
 
+> Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/011-panel-del-dueno` (o `fix/011-panel-del-dueno`); nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
+
 Status: Draft. Una tarea por agente, en orden.
 
 1. db-schema-designer: modelo `AuditLog` (solo inserción) e índices. Archivos: `backend/src/infrastructure/database/models/AuditLogModel.ts`. Hecho cuando: esquema revisado y sin rutas de edición.

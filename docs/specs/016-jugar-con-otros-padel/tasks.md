@@ -1,5 +1,7 @@
 # 016 - Tareas
 
+> Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/016-jugar-con-otros-padel` (o `fix/016-jugar-con-otros-padel`); nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
+
 Status: Draft
 
 1. **db-schema-designer**: Participantes y estado abierto en Booking. Archivos: BookingModel.ts, Booking.ts. Hecho cuando: Esquema aprobado.

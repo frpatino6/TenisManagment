@@ -1,5 +1,7 @@
 # 007 Tareas
 
+> Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/007-gestion-canchas` (o `fix/007-gestion-canchas`); nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
+
 Status: Draft. Una tarea por agente; ~40 llamadas máx cada una.
 
 Fase A

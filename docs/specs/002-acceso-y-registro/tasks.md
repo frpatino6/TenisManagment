@@ -1,5 +1,7 @@
 # Tareas 002
 
+> Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/002-acceso-y-registro` (o `fix/002-acceso-y-registro`); nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
+
 Status: Draft | Rama: feature/acceso-y-registro
 
 0. backend-implementer (CRÍTICO, primero, PR aparte): exigir token y lista blanca student/professor en `/api/auth/firebase/register`. Files: `routes/firebaseAuth.ts`, `FirebaseAuthController.ts`, schema Zod, tests. Hecho cuando: tests cubren sin token 401, `super_admin`/`tenant_admin` 400, uid distinto rechazado, registro válido OK. Verificar que la app sigue registrando (envía token) antes de desplegar; versión de backend sube.

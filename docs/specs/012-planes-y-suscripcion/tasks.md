@@ -1,5 +1,7 @@
 # 012 Planes y suscripción: tasks
 
+> Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/012-planes-y-suscripcion` (o `fix/012-planes-y-suscripcion`); nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
+
 Status: Draft. Bloqueada hasta que el dueño responda las preguntas abiertas.
 
 1. db-schema-designer: campos de suscripción en tenant y colección de pagos; plan de migración. Hecho cuando: esquema e índices revisados.

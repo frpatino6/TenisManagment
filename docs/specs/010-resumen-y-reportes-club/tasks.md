@@ -1,5 +1,7 @@
 # 010 Tareas
 
+> Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/010-resumen-y-reportes-club` (o `fix/010-resumen-y-reportes-club`); nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
+
 Status: Draft. Bloqueada por 005 (cifra única de dinero) y 007 (bloqueos) para v2.
 
 v1

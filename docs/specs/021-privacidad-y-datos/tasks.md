@@ -1,5 +1,7 @@
 # Tareas 021
 
+> Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/021-privacidad-y-datos` (o `fix/021-privacidad-y-datos`); nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
+
 Status: Draft. Rama: `feature/privacidad-y-datos`. Orden estricto; una tarea por agente. No empezar sin aprobación del dueño ni sin responder las preguntas 1 a 3.
 
 1. Dueño (manual): validar con abogado/contador plazo de conservación y texto de la política; responder preguntas abiertas. Done: decisiones por escrito.

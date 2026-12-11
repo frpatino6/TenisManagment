@@ -1,5 +1,7 @@
 # 018 - Tareas
 
+> Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/018-rol-recepcion` (o `fix/018-rol-recepcion`); nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
+
 Status: Draft
 
 1. **db-schema-designer**: Nuevo rol y cuenta de recepcion. Archivos: AuthUserModel.ts, TenantService.ts. Hecho cuando: Esquema aprobado.

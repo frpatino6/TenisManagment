@@ -1,5 +1,7 @@
 # Tareas 006
 
+> Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/006-avisos-y-recordatorios` (o `fix/006-avisos-y-recordatorios`); nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
+
 Status: Draft. Rama: `feature/avisos-y-recordatorios`. Cancelación depende de 004 (tarea 3).
 
 1. El dueño (manual): decidir proveedor de correo y cargar credenciales SMTP y `JOBS_SECRET` en Render; decidir cómo se dispara el recordatorio (cron externo). Done: variables cargadas.

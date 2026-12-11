@@ -1,5 +1,7 @@
 # 017 - Tareas
 
+> Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/017-clases-grupales-cupo` (o `fix/017-clases-grupales-cupo`); nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
+
 Status: Draft
 
 1. **db-schema-designer**: Campos de cupo en Schedule. Archivos: ScheduleModel.ts, Schedule.ts. Hecho cuando: Esquema aprobado.

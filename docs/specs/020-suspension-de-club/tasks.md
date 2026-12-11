@@ -1,5 +1,7 @@
 # Tareas 020
 
+> Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/020-suspension-de-club` (o `fix/020-suspension-de-club`); nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
+
 Status: Draft. Rama: `feature/suspension-de-club`. Orden estricto; una tarea por agente. No empezar sin aprobación del dueño.
 
 1. api-contract-writer: contrato del error `TENANT_SUSPENDED` y alcance por ruta (bloqueadas vs solo lectura). Files: `docs/` del contrato, `backend/src/application/dtos/`. Done: lista de rutas cerrada y código documentado.

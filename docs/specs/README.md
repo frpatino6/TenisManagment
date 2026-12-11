@@ -29,3 +29,10 @@ Solo el dueño cambia una spec a `Status: Approved`. Los agentes no empiezan una
 | 021 | Privacidad y datos del usuario | Hallazgos | Draft | Pospuesta | L |
 
 Orden recomendado para el piloto: 001, 002, 004, 005, 006, 007 (fase A), 003.
+
+## Reglas de trabajo por spec
+
+- Una rama por spec, creada desde `main` actualizado: `feature/NNN-slug` (o `fix/NNN-slug`). Nunca se trabaja en `main`.
+- Ninguna spec se empieza sin `requirements.md` en `Status: Approved` (lo cambia solo el dueño).
+- Sin commit, push ni merge sin que el dueño lo pida. El agente implementador abre el PR; `code-reviewer` revisa; el dueño hace el merge.
+- Si la spec toca backend, subir `version` en `backend/package.json` en un commit aparte antes del deploy.

@@ -1,8 +1,8 @@
 # Tareas 004
 
-> Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/004-cancelacion-y-reembolsos` (o `fix/004-cancelacion-y-reembolsos`); nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
+> Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/004-cancelacion-y-reembolsos`; nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
 
-Status: Draft. Rama: `feature/cancelacion-y-reembolsos`. Orden estricto; una tarea por agente.
+Status: Draft. Rama: `feature/004-cancelacion-y-reembolsos`. Orden estricto; una tarea por agente.
 
 1. db-schema-designer: campos `cancellationPolicy` en config del club y `cancelledBy/cancelledAt/refundedAmount` en reservas. Files: `backend/src/infrastructure/database/models/TenantModel.ts`, `BookingModel.ts`, `domain/entities/Booking.ts`. Done: tsc ok, campos opcionales, sin migración.
 2. api-contract-writer: Zod y contrato de los 4 endpoints. Files: `application/dtos/`, `presentation/routes/student*.ts`, `tenant.ts`. Done: contrato documentado en docs, errores 403/404/409.

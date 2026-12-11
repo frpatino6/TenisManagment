@@ -12,9 +12,10 @@ Ola: 2 (Fase A). Esfuerzo: M.
 
 - Verificado (`docs/product-review/verificaciones-6-10.md` punto 8): hay seis cálculos distintos. Admin métricas `TenantAdminController.ts:1189-1208` (paid sin wallet); admin ingresos del período `:1295-1315` (paid sin wallet MÁS devengado de reservas `completed` sin pago); profesor ganancias `ProfessorDashboardController.ts:499-547` (todos los estados, incluye wallet); profesor analítica `AnalyticsController.ts:377-397` (paid con wallet + completadas; periodo anterior `:440` sin filtro de estado, el % de cambio es incoherente; desglose y tendencia `:726, :837` sin filtro); super admin `SuperAdminController.ts:333-335` (todo, suma recargas y uso de saldo dos veces); alumno `StudentDashboardController.ts:276-314` vs `:348-361` (dos cálculos).
 
-## Definición única (decisión de arquitectura, a confirmar por el dueño)
+## Definición única (decidida en Ronda 2; propuesta, pendiente de confirmar por el dueño)
 - Estados contables de `Payment` (`pending|paid|cancelled`, `PaymentModel.ts:11`): solo `paid` cuenta como cobrado; `pending` cuenta como "por cobrar"; `cancelled` no cuenta.
 - Cobrado (ingreso real) = `status: paid` y `method != wallet`. El uso de saldo (`wallet`) no es ingreso: el dinero se contó en la recarga. Recargas cuentan al ser `paid`.
+- Saldo a favor de alumnos = suma de saldos positivos del club (lo que el club debe); se muestra aparte, nunca se suma a cobrado. Devolver a saldo (004) no baja lo cobrado. Supuesto, por verificar: el dueño acepta que "devolver a saldo" no resta ingreso.
 - Por cobrar = pagos `pending` más devengado (reservas `completed` sin pago `paid`), siempre mostrado aparte de "cobrado", nunca sumado.
 - Gastado por el alumno = pagos `paid` incluyendo `wallet`, por club; un solo cálculo para ambos endpoints.
 - Periodo por `paidAt`/fecha de pago (si no existe, `createdAt` documentado); mismo rango para periodo actual y anterior.
@@ -40,6 +41,8 @@ Ola: 2 (Fase A). Esfuerzo: M.
 - WHEN el super admin consulta ingresos totales, THE SYSTEM SHALL excluir `wallet` para no contar recarga y uso de saldo dos veces.
 - WHEN la analítica compara el periodo actual con el anterior, THE SYSTEM SHALL aplicar el mismo filtro de estado y método a ambos periodos.
 - WHEN el alumno consulta "total gastado" desde cualquiera de sus dos endpoints, THE SYSTEM SHALL devolver el mismo valor para el mismo club y rango.
+- WHEN una reserva pagada se devuelve a saldo (004), THE SYSTEM SHALL mantener intacto "cobrado" y aumentar "saldo a favor de alumnos" por el mismo monto.
+- WHEN el admin consulta el reporte de dinero, THE SYSTEM SHALL mostrar "saldo a favor de alumnos" por separado de "cobrado" y "por cobrar".
 - WHEN un usuario pide movimientos de otro club o de otro estudiante, THE SYSTEM SHALL responder 403/404.
 - WHEN existen movimientos históricos sin registro previo, THE SYSTEM SHALL no inventarlos; el historial empieza desde el despliegue.
 

@@ -37,8 +37,7 @@ Payment: añadir `collectedBy?`, `note?`. Opcionales, sin migración.
 ## Flutter
 - Pantalla de historial de saldo (admin por estudiante; estudiante propio), campo método/nota en el cobro manual, tarjetas del profesor con "cobrado" y "por cobrar".
 
-## Pruebas
-- Unit: `MoneyReportService` con fixtures de pagos en cada estado y método (paid/pending/cancelled x wallet/cash/card) y prueba de paridad entre admin, profesor, analítica, super admin y alumno para los mismos datos; `BalanceService` escribe movimiento por tipo y mantiene before/after coherente; consulta de ganancias filtra por estado; validación Zod. Integración: ajuste concurrente. Flutter: listas y formulario.
+- Unit: `MoneyReportService`- Unit: `MoneyReportService` devuelve `studentCredit` (saldo a favor de alumnos) aparte y una devolución a saldo no cambia `collected`; `MoneyReportService` con fixtures de pagos en cada estado y método (paid/pending/cancelled x wallet/cash/card) y prueba de paridad entre admin, profesor, analítica, super admin y alumno para los mismos datos; `BalanceService` escribe movimiento por tipo y mantiene before/after coherente; consulta de ganancias filtra por estado; validación Zod. Integración: ajuste concurrente. Flutter: listas y formulario.
 
 ## Dependencias
 - Después de 004 (el reembolso debe escribir su movimiento). Si 004 sale antes, 005 añade el movimiento `refund` en el mismo método.

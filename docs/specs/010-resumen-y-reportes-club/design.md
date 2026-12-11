@@ -7,7 +7,7 @@ Status: Draft
 - La lógica está en el controlador; reutilizar y no duplicar la cifra de dinero (005).
 
 ## Cifra única (hallazgo verificado)
-`getAnalyticsOverview` (`TenantAdminController.ts` ~1130) y el cálculo de ingresos del período (`:1295-1315`) mezclan cobrado y devengado. Migrar `/metrics`, `/analytics/overview`, `/reports/debts`, day-summary y CSV a `MoneyReportService` (005). Sin lógica de dinero propia en 010.
+`getAnalyticsOverview` (`TenantAdminController.ts` ~1130) y el cálculo de ingresos del período (`:1295-1315`) mezclan cobrado y devengado. Migrar `/metrics`, `/analytics/overview`, `/reports/debts`, day-summary y CSV a `MoneyReportService` (005). Sin lógica de dinero propia en 010. Se consume también `studentCredit` (saldo a favor de alumnos) de 005, mostrado aparte.
 
 ## Capas
 - Aplicación: casos de uso `GetDaySummary`, `GetOccupancyReport`, `ExportBookingsCsv`; consultas de agregación sobre `Booking`/`Payment` usando índices existentes (`BookingModel.ts:83-88`).

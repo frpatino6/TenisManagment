@@ -9,6 +9,12 @@ Ola: 2 (Fase A). Esfuerzo: M (mínimo: correo de cancelación y recordatorio 24 
 - No hay tarea programada ni cola en el backend (por verificar con búsqueda de cron/scheduler).
 - Cancelar una clase no avisa a nadie.
 
+## Decisiones Ronda 2 (propuesta, pendiente de confirmar por el dueño)
+- Correo: Brevo (plan gratis, unos 300 correos/día, por verificar) o Resend; ambos piden verificar un dominio.
+- Recordatorios: cron externo gratuito (cron-job.org) llama cada 10 minutos a un endpoint protegido con secreto; esas llamadas también mantienen despierto a Render.
+- Costo estimado: 0 USD/mes al inicio; si no basta, plan básico de Render ronda 7 USD/mes (estimación, por verificar).
+- Push y opción de apagar recordatorios: después.
+
 ## Propuesta (pendiente de confirmar por el dueño)
 Primero correo (ya existe la base SMTP); push después de validar el piloto. **Propuesta.**
 Recordatorio solo 24 h; el de 2 h y "pago pendiente" quedan fuera. **Propuesta.**
@@ -27,6 +33,8 @@ Recordatorio solo 24 h; el de 2 h y "pago pendiente" quedan fuera. **Propuesta.*
 - WHEN faltan aproximadamente 24 h para una reserva confirmada, THE SYSTEM SHALL enviar un recordatorio una sola vez por reserva.
 - WHEN la reserva se cancela antes del recordatorio, THE SYSTEM SHALL no enviarlo.
 - WHEN el correo del usuario falta o es inválido, THE SYSTEM SHALL omitir el envío y registrarlo.
+- WHEN el cron externo llama al endpoint de recordatorios sin el secreto correcto, THE SYSTEM SHALL responder 401 y no enviar nada.
+- WHEN el cron llama dos veces para la misma reserva (o dos instancias a la vez), THE SYSTEM SHALL marcarla como enviada de forma atómica y enviar un solo correo.
 - WHEN un usuario desactiva los avisos, THE SYSTEM SHALL respetarlo (si se aprueba la pregunta 3).
 - WHEN el servidor reinicia o hay varias instancias, THE SYSTEM SHALL no duplicar recordatorios.
 

@@ -21,6 +21,7 @@ Registro abierto de profesores, alta guiada del club (013), más de un administr
 Profesores solo por invitación del club, como hoy. Si no hay invitación, se muestra "Pendiente de invitación del club".
 
 ## Criterios de aceptación
+0. Tarea 0 (hotfix de `/firebase/register`, criterios 7 a 9) se aprueba, entrega y despliega por separado del resto de la spec, en PR aparte `fix/002-firebase-register`. Antes de desplegar: WHEN la app registra un usuario, THE SYSTEM SHALL recibir un token Firebase (verificar que la app lo envía); y revisar en la base si existen usuarios `super_admin` o `tenant_admin` que nadie creó (propuesta, pendiente de confirmar por el dueño).
 1. WHEN una persona nueva entra con Google, THE SYSTEM SHALL preguntar si es estudiante o profesor antes de crear el perfil.
 2. WHEN se crea un club nuevo, THE SYSTEM SHALL enviar al administrador un correo con enlace para crear su contraseña.
 3. WHEN el enlace vence o se pierde, THE SYSTEM SHALL permitir reenviarlo.

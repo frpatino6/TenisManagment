@@ -16,8 +16,9 @@ Sin cambios de modelo. Cambia el contrato solo en errores: 401/403 nuevos (forma
 ## Seguridad
 - Comparación de checksum en tiempo constante.
 - Fallar cerrado: sin firma = rechazo.
-- Riesgo: clubes sin `eventsKey` configurada dejarán de recibir pagos online; confirmar con el dueño cuáles tienen Wompi activo.
+- Riesgo: clubes sin `eventsKey` configurada dejarían de acreditar pagos online. Migración Wompi en 4 pasos: (a) consulta de solo lectura para contar clubes con Wompi activo y sin `eventsKey` (tarea del dueño); (b) pedirles la clave y ponerla a mano; (c) desplegar el rechazo de avisos sin firma; (d) los que sigan sin clave quedan en "cobro online pendiente de configurar" y usan pago manual. Pagos a medias se concilian a mano consultando a Wompi. Supuesto, por verificar: 0 o 1 clubes con cobros reales.
+- Unión alumno-club: el club tiene un código (campo opcional en `TenantModel`, generado por el admin y regenerable); el vínculo se crea solo con código válido. Comparar el código en tiempo constante y limitar intentos.
 - Riesgo: la app puede llamar rutas duplicadas; unificar solo tras confirmar uso.
 
 ## Pruebas
-Unit: adapter (sin firma, firma mala, firma buena), controlador de horarios (dueño y no dueño, otro club), middleware de rol en torneos, middleware de club (miembro vs. ajeno, por cada ruta listada), rutas del profesor (una sola definición, `/me` filtra por club), `routes/test.ts` no montada en producción. Flutter: redirect por rol y pantalla de super admin. Suite completa una vez al final.
+Unit: adapter (sin firma, firma mala, firma buena), controlador de horarios (dueño y no dueño, otro club), middleware de rol en torneos, middleware de club (miembro vs. ajeno, por cada ruta listada), unión con código válido/inválido/ausente, estado "cobro online pendiente de configurar", rutas del profesor (una sola definición, `/me` filtra por club), `routes/test.ts` no montada en producción. Flutter: redirect por rol y pantalla de super admin. Suite completa una vez al final.

@@ -1,7 +1,7 @@
 # 021 Privacidad y datos del usuario
 
 Status: Draft
-Ola: Hallazgos. Prioridad: Pospuesta (pero bloquea publicación en tiendas: revisar antes de publicar). Esfuerzo: L.
+Ola: Hallazgos. Prioridad: Pospuesta mientras sea solo web y piloto; **obligatoria antes de publicar en tiendas** (Apple y Google exigen borrar la cuenta desde la app; verificar reglas vigentes antes de enviar). Esfuerzo: L.
 
 ## Problema
 - No existe borrar cuenta ni exportar datos, ni en la app ni en el servidor. Las rutas de auth (`routes/auth.ts`, `routes/firebaseAuth.ts`) no tienen DELETE.
@@ -22,7 +22,7 @@ Ola: Hallazgos. Prioridad: Pospuesta (pero bloquea publicación en tiendas: revi
 ## Propuesta (pendiente de confirmar por el dueño)
 - Borrar = anonimizar, no eliminar filas históricas: reservas y pagos quedan con una referencia a "Usuario eliminado"; se eliminan email, nombre, teléfono, foto, mensajes, preferencias y token. **Propuesta.**
 - Los pagos y movimientos se conservan el plazo contable exigido (a validar con el dueño). **Propuesta.**
-- Borrado inmediato de acceso y anonimización en el mismo flujo; sin periodo de gracia de 30 días en v1. **Propuesta.**
+- Borrado con gracia de 14 días reversible y luego anonimización. **Propuesta.**
 - Exportación en JSON, generada bajo demanda. **Propuesta.**
 
 ## Criterios de aceptación
@@ -36,11 +36,16 @@ Ola: Hallazgos. Prioridad: Pospuesta (pero bloquea publicación en tiendas: revi
 - WHEN se elimina una cuenta, THE SYSTEM SHALL registrar un evento de auditoría sin datos personales.
 - WHEN la política de privacidad se publica, THE SYSTEM SHALL describir los datos de la app, finalidades, plazos y cómo ejercer los derechos.
 
-## Preguntas abiertas
-1. Plazo de conservación de pagos (contable/tributario en Colombia) y base legal: validar con abogado o contador.
-2. Reservas futuras: cancelar con reembolso a saldo (004) o impedir borrar hasta que terminen?
-3. Saldo a favor: se pierde, se reembolsa por fuera de la app, o se bloquea el borrado?
-4. El profesor eliminado: qué pasa con sus clases y horarios (desactivar vs anonimizar)? El club debe aprobar?
-5. Periodo de gracia (reversible) antes del borrado definitivo, o inmediato?
-6. Exportación: descarga directa o por correo (depende de 006)?
-7. Los mensajes entre usuarios se borran o se anonimizan para el otro participante?
+## Preguntas 1 a 7: cerradas (Propuesta, pendiente de confirmar por el dueño; Ronda 2, punto 5)
+1. Pagos: se conservan sin datos personales (nombre y correo anonimizados); el plazo exacto lo valida un contador (estimación: varios años, supuesto, por verificar).
+2. Reservas futuras: no se puede borrar la cuenta hasta que terminen o el club las cancele.
+3. Saldo a favor: bloquea el borrado hasta que sea 0 (el club devuelve por fuera y el admin lo ajusta).
+4. Profesor: se desactiva y se avisa al club; sus clases pasadas quedan anonimizadas.
+5. Gracia reversible de 14 días y luego anonimización.
+6. Exportación: descarga directa.
+7. Mensajes: se anonimizan.
+- WHEN un usuario con reservas futuras o saldo a favor mayor que 0 pide borrar su cuenta THE SYSTEM SHALL rechazar con 409 y mensaje claro.
+- WHEN un usuario confirma el borrado THE SYSTEM SHALL marcar la cuenta como pendiente 14 días y SHALL permitir revertirla en ese plazo; vencido el plazo SHALL anonimizar.
+- WHEN se anonimiza una cuenta THE SYSTEM SHALL conservar los pagos sin nombre ni correo y anonimizar los mensajes.
+- WHEN se borra la cuenta de un profesor THE SYSTEM SHALL desactivarlo, avisar al club y anonimizar sus clases pasadas.
+- WHEN la app se publique en tiendas THE SYSTEM SHALL ofrecer borrar la cuenta desde la app.

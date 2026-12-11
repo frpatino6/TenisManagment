@@ -19,8 +19,9 @@ Cerrar los huecos de permisos y pagos falsos sin cambiar funcionalidad visible.
 Ranking (009), panel del dueño (011), roles nuevos.
 
 ## Criterios de aceptación
-1. WHEN llega un aviso de Wompi sin firma, o el club no tiene `eventsKey`, THE SYSTEM SHALL rechazarlo con error y no registrar pago.
+1. WHEN llega un aviso de Wompi sin firma, o el club no tiene `eventsKey`, THE SYSTEM SHALL rechazarlo con error y no registrar pago. Antes de desplegar este rechazo se aplica la migración Wompi de 4 pasos (ver diseño); propuesta, pendiente de confirmar por el dueño.
 2. WHEN la firma no coincide, THE SYSTEM SHALL rechazarlo y registrar el intento en el log.
+2b. WHEN un club tiene Wompi activo y no tiene `eventsKey` tras el despliegue del rechazo, THE SYSTEM SHALL mostrarlo como "cobro online pendiente de configurar" y ofrecer solo pago manual (paso d de la migración).
 3. WHEN un profesor intenta borrar, bloquear, desbloquear, completar o cancelar un horario que no es suyo o es de otro club, THE SYSTEM SHALL responder 403 sin modificar nada.
 4. WHEN un usuario que no es administrador del club crea, edita, genera llaves/grupos o borra en un torneo, THE SYSTEM SHALL responder 403.
 5. WHEN un estudiante o profesor consulta o inscribe en un torneo, THE SYSTEM SHALL seguir permitiéndolo (solo lectura/inscripción).
@@ -28,11 +29,11 @@ Ranking (009), panel del dueño (011), roles nuevos.
 7. WHEN un usuario entra por URL a una pantalla de otro rol, THE SYSTEM SHALL redirigirlo a su inicio.
 8. THE SYSTEM SHALL tener un solo conjunto de rutas del profesor (una sola definición de `/api/professor-dashboard`), sin cambiar las URL que usa la app.
 9. WHEN un usuario envía un `x-tenant-id` (o `:tenantId` en la URL) de un club al que no pertenece, en rutas de torneos, partidos, ranking, pagos, panel del profesor o panel del alumno, THE SYSTEM SHALL responder 403 sin leer ni modificar datos.
-10. WHEN un alumno pide unirse a un club desde el panel del alumno, THE SYSTEM SHALL aplicar la regla de acceso al club definida por el dueño (hoy se crea el vínculo sin permiso); hasta definirla, no crear el vínculo en un club donde no esté invitado/registrado.
+10. WHEN un alumno pide unirse a un club desde el panel del alumno, THE SYSTEM SHALL crear el vínculo solo si presenta un código válido del club o si el admin ya lo registró; sin código válido, responder 403 y no crear el vínculo. THE SYSTEM SHALL NOT ofrecer búsqueda abierta de clubes para unirse. El admin puede compartir y cambiar el código del club (propuesta, pendiente de confirmar por el dueño; supuesto, por verificar: hoy la app permite unirse sin código, comprobar en `StudentDashboardController.ts:241-262`).
 11. WHEN `/api/professor-dashboard/me`, `/profile` o `/students` reciben una petición, THE SYSTEM SHALL filtrar por el club del usuario igual que el resto de rutas del panel del profesor.
 12. WHEN el servidor corre en producción, THE SYSTEM SHALL NOT exponer `routes/test.ts` (`simulate-wompi-payment`).
 
-## Preguntas abiertas
-- Qué rutas de profesor usa realmente producción/app (confirmar antes de borrar duplicadas).
-- Confirmar si el piloto necesita rol de torneos por club o solo `admin`.
-- Regla de unión de un alumno a un club (criterio 10): ¿abierta por código/invitación o solo registrada por el club?
+## Decisiones (propuesta, pendiente de confirmar por el dueño)
+- Rutas de profesor: confirmar con búsqueda en `mobile/lib` qué URL usa la app antes de borrar duplicadas; se conserva el conjunto completo y se fusionan `/me`, `/profile`, `/students`.
+- Torneos: el piloto usa solo rol `admin` del club para escribir (criterio 4); roles por club se posponen.
+- Unión alumno-club: por código del club o registro por el admin (criterio 10, ronda 2 punto 2).

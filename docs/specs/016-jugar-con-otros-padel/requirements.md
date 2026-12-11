@@ -1,7 +1,7 @@
 # 016 - Jugar con otros (invitar, dividir pago, buscar rival)
 
 Status: Draft
-Ola: 5 (despues de tener un club pagando; ver handoff de priorizacion)
+Ola: 5 (despues de tener un club pagando; ver handoff de priorizacion). Prioridad: Pospuesta (Ronda 2, 8c; es L, depende de 004, 005 y 014, y no hay club de pádel que lo pida).
 
 ## Problema
 El pádel se juega de a cuatro, pero la reserva tiene un solo estudiante (`Booking.studentId`, `backend/src/domain/entities/Booking.ts:6`) y paga todo el. No hay forma de invitar companeros ni de dividir el costo.
@@ -29,7 +29,13 @@ El pádel se juega de a cuatro, pero la reserva tiene un solo estudiante (`Booki
 - Plazo de aceptacion: 12 horas o hasta 2 horas antes de la reserva, lo que ocurra primero.
 - Se paga al aceptar (no se retiene saldo antes).
 
+## Respuesta por defecto (Propuesta, pendiente de confirmar por el dueño; supuesto, por verificar con clubes de pádel)
+Cada jugador paga su parte al aceptar; la cancha se confirma al llegar al mínimo de jugadores; si no llega en el plazo, se devuelve a saldo. Sigue pospuesta.
+
 ## Preguntas abiertas
 - El organizador paga todo y luego recupera, o cada uno paga su parte al aceptar?
 - Hay minimo de jugadores para confirmar la cancha?
 - Se necesita validar con clubes de pádel antes de construir (handoff de priorizacion)?
+
+## Criterio adicional
+7. IF la reserva no llega al mínimo de jugadores dentro del plazo, THEN THE SYSTEM SHALL cancelarla y devolver a saldo la parte de cada jugador que ya pagó.

@@ -34,8 +34,12 @@ Ola: Hallazgos. Prioridad: Piloto. Esfuerzo: M.
 - WHEN la app recibe `TENANT_SUSPENDED`, THE SYSTEM SHALL mostrar una pantalla o aviso con el mensaje y sin reintentos automáticos.
 - WHEN un usuario pertenece a varios clubes y uno está suspendido, THE SYSTEM SHALL seguir operando los demás.
 
-## Preguntas abiertas
-1. Reservas futuras al suspender: se dejan vivas (propuesta mínima) o se cancelan con devolución al saldo (depende de 004)?
-2. Se muestra el club suspendido en la lista del alumno con etiqueta, o se oculta (hoy se oculta, `TenantService.ts:197,220,244`)?
-3. Los profesores del club suspendido pueden ver su agenda en lectura?
-4. Se notifica por correo al admin del club al suspender (depende de 006)?
+## Preguntas 1 a 4: cerradas (Propuesta, pendiente de confirmar por el dueño; Ronda 2, punto 4)
+1. Reservas futuras: se dejan vivas, no se cancelan solas. La cancelación y devolución de un caso concreto la hace el dueño a mano.
+2. El alumno ve el club suspendido en su lista con etiqueta "club suspendido" (hoy se oculta, `TenantService.ts:197,220,244`), con reservas, saldo e historial en solo lectura. Nadie reserva, paga ni recarga.
+3. El profesor ve su agenda en lectura.
+4. Aviso por correo al admin si 006 ya existe; si no, el dueño avisa por WhatsApp.
+- WHEN un club se suspende THE SYSTEM SHALL dejar vivas sus reservas futuras sin cancelarlas ni mover dinero.
+- WHEN un alumno lista sus clubes y uno está suspendido THE SYSTEM SHALL mostrarlo con la etiqueta "club suspendido" y sus reservas, saldo e historial en solo lectura.
+- WHEN un profesor de un club suspendido abre su agenda THE SYSTEM SHALL mostrarla en solo lectura.
+- WHEN el club se suspende y 006 existe THE SYSTEM SHALL enviar correo al admin del club.

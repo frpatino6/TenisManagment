@@ -4,7 +4,7 @@ Status: Draft
 
 ## Capas
 - Backend: `FirebaseAuthController.ts` (recibir rol permitido en el primer ingreso; solo `student` o `professor`), caso de uso de alta de club (correo de bienvenida con enlace de contraseña vía Firebase Auth, p. ej. enlace de restablecimiento), validador Zod compartido de contraseña. Decidir un único camino de registro y marcar el otro como obsoleto.
-- `routes/firebaseAuth.ts:12` + `FirebaseAuthController.ts:197,244-249`: poner `firebaseAuthMiddleware` en `/firebase/register`, validar el cuerpo con Zod (`role: z.enum(['student','professor'])`) y leer uid/correo del token. Prioridad crítica: se puede entregar antes que el resto de la spec (hotfix).
+- `routes/firebaseAuth.ts:12` + `FirebaseAuthController.ts:197,244-249`: poner `firebaseAuthMiddleware` en `/firebase/register`, validar el cuerpo con Zod (`role: z.enum(['student','professor'])`) y leer uid/correo del token. Prioridad crítica y urgente: tarea 0 aprobable sola, en PR aparte (`fix/002-firebase-register`), antes que el resto de la spec. Pre-despliegue: confirmar que la app envía token al registrar y revisar usuarios `super_admin`/`tenant_admin` existentes que nadie creó.
 - Landing: `landing/src/app/core/layout/header/header.html:25,65` -> botón "Ingresar" prominente; URL desde `environment` de Angular.
 - Mobile: pantalla de elección de rol tras primer ingreso con Google; pantalla "Pendiente de invitación"; `app_router.dart` para ambos casos.
 

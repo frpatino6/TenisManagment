@@ -25,6 +25,11 @@ Stripe, reembolsos a tarjeta, comisiones de la plataforma.
 9. WHEN se persisten `integrityKey` o `eventsKey`, THE SYSTEM SHALL guardarlas cifradas y descifrarlas solo en el adaptador de Wompi y la verificación del webhook.
 10. WHEN una actualización de config llega sin llaves nuevas, THE SYSTEM SHALL conservar las existentes sin sobrescribirlas con valores enmascarados.
 
+11. WHEN un club con Wompi activo no tiene `eventsKey` al desplegarse el rechazo de avisos sin firma (001), THE SYSTEM SHALL marcar su cobro online como "pendiente de configurar", ocultar el pago con tarjeta y permitir pago manual.
+
+## Nota de migración de clave Wompi (propuesta, pendiente de confirmar por el dueño)
+(a) Consulta de solo lectura para contar clubes con Wompi activo y sin `eventsKey`; (b) pedirles la clave y cargarla a mano; (c) desplegar el rechazo de avisos sin firma (001); (d) los que sigan sin clave quedan en "cobro online pendiente de configurar" y usan pago manual. Pagos online a medias se concilian a mano consultando a Wompi. Supuesto, por verificar: en producción hay 0 o 1 clubes con cobros reales.
+
 ## Dependencias
 Depende de 001 (firma del webhook obligatoria). No activar autoservicio antes.
 

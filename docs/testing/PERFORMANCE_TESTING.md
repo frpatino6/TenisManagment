@@ -726,6 +726,6 @@ Performance varies wildly between runs
 Para preguntas o problemas relacionados con estos tests:
 
 - **Issue Tracker**: [Linear - TEN-80](https://linear.app/tennis-management-system/issue/TEN-80)
-- **Documentación**: `/docs/PERFORMANCE_TESTING.md`
+- **Documentación**: `PERFORMANCE_TESTING.md`
 - **Tests**: `/src/__tests__/e2e/edge-cases-and-performance.test.ts`
 

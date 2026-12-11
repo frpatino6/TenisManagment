@@ -499,7 +499,7 @@ npm run test:ci-safe
 - **Config Integration**: `config/jest/jest.integration.config.js`
 - **Config E2E**: `config/jest/jest.e2e.config.js`
 - **Setup Global**: `src/__tests__/jest.setup.js`
-- **Documentación**: `TESTING.md`
+- **Documentación**: `BACKEND_TESTING.md`
 
 ---
 

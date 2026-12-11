@@ -345,5 +345,5 @@ Si encuentras problemas, revisa:
 1. Los logs de la app
 2. Los logs del backend
 3. La configuración en `app_config.dart`
-4. Este documento: `TESTING_ENVIRONMENTS.md`
+4. Este documento: `MOBILE_TESTING_ENVIRONMENTS.md`
 

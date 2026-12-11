@@ -30,9 +30,7 @@ backend/
 │       ├── mcp-config.json
 │       ├── package-mcp.json
 │       └── env.mcp.example
-├── docs/                         # Documentación
-│   └── deployment/               # Documentación de despliegue
-│       └── MCP_DEPLOY_README.md
+├── (documentación en ../docs/)
 ├── .env.example                  # Variables de entorno de ejemplo
 ├── package.json                  # Dependencias y scripts
 ├── tsconfig.json                 # Configuración de TypeScript
@@ -145,8 +143,8 @@ CORS_ORIGINS=https://your-frontend-url
 
 ## 📚 Documentación
 
-- [Configuración de Firebase](FIREBASE_SETUP.md)
-- [Documentación del Servidor MCP](docs/deployment/MCP_DEPLOY_README.md)
+- [Configuración de Firebase](../docs/deployment/FIREBASE_SETUP.md)
+- [Documentación del Servidor MCP](../docs/deployment/MCP_DEPLOY_README.md)
 
 ## 🛡️ Seguridad
 
@@ -208,7 +206,7 @@ npm run test:ci
 
 Para guías detalladas, mejores prácticas, troubleshooting y más:
 
-📖 **[Ver Documentación Completa de Testing](TESTING.md)**
+📖 **[Ver Documentación Completa de Testing](../docs/testing/BACKEND_TESTING.md)**
 
 La documentación incluye:
 - Cómo ejecutar tests

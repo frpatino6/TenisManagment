@@ -1,32 +1,19 @@
-# 📚 Documentation
+# 📚 Documentación
 
-Documentación del proyecto Tennis Management.
+Toda la documentación del proyecto Tennis Management vive aquí. Los README de cada
+módulo (`backend/`, `mobile/`, `landing/`, `mobile/lib/core/**`) se quedan junto al código.
 
-## 📂 Estructura
+| Carpeta | Contenido |
+|---|---|
+| `architecture/` | Diseños y planes: módulo Academy, multi-tenancy, refactors de backend y mobile |
+| `analysis/` | Análisis de producto y técnicos: SaaS, super admin, tenant admin, contratación de profesor, conflictos de cancha, pagos duplicados, Wompi |
+| `deployment/` | Despliegue y configuración: Firebase, GCP, MCP, landing, iOS schemes, versionado |
+| `deployment/ci-cd/` | CI/CD y GitHub Actions |
+| `testing/` | Estrategia y estado de tests (backend, mobile, UAT, performance) |
+| `guides/` | Guías de usuarios/perfiles, flujo push/PR, prompt del video demo |
+| `linear/` | Instrucciones y scripts de gestión con Linear |
+| `sprints/` | Planes de sprint y retrospectivas |
 
-### `sprints/`
-Documentación específica de sprints, incluyendo planes de trabajo y retrospectivas.
-
-## 📋 Contenido
-
-- **Planes de trabajo diarios** para cada sprint
-- **Retrospectivas** y lecciones aprendidas
-- **Métricas** y seguimiento de progreso
-- **Guías** de implementación y mejores prácticas
-
-## 🎯 Sprints Disponibles
-
-### Sprint 1 - Multi-Tenancy Foundation
-- **Archivo**: `sprints/sprint-1-daily-plan.md`
-- **Duración**: 2 semanas (3-17 de octubre, 2025)
-- **Story Points**: 16
-- **Objetivo**: Implementar la base de multi-tenancy
-
-## 📊 Métricas de Sprints
-
-Cada sprint incluye:
-- Plan de trabajo diario detallado
-- Criterios de aceptación
-- Métricas de progreso
-- Riesgos y mitigaciones
-- Notas diarias de seguimiento
+## Sprints
+- Sprint 1 (Multi-Tenancy Foundation): `sprints/sprint-1-daily-plan.md`
+- Planificación general: `sprints/sprint-planning.md`

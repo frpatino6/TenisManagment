@@ -80,7 +80,7 @@ Ve a **Settings > Secrets and variables > Actions** en tu repositorio y agrega:
 - `.github/workflows/deploy-backend.yml` - Solo backend
 - `.github/workflows/deploy-frontend.yml` - Solo frontend
 - `render.yaml` - Configuración de Render
-- `.github/CI-CD-SETUP.md` - Guía detallada de configuración
+- `CI-CD-SETUP.md` - Guía detallada de configuración
 
 ## 🔍 Monitoreo
 

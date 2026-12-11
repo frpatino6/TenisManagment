@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tennis_management/main_common.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:tennis_management/core/config/firebase_config.dart';
+import 'test_credentials.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -37,7 +38,7 @@ void main() {
       final passwordInput = find.byType(TextFormField).at(1);
 
       await tester.enterText(emailInput, 'cliente1@gmail.com');
-      await tester.enterText(passwordInput, 's4ntiago');
+      await tester.enterText(passwordInput, testUserPassword);
       await tester.pumpAndSettle();
 
       // Find Login Button

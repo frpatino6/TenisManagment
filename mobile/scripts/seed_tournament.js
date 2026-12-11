@@ -2,7 +2,8 @@
 const { MongoClient, ObjectId } = require('mongodb');
 
 async function run() {
-    const uri = "mongodb+srv://frpatino6Coffe:s4ntiago@mycoffecluster.yerjpro.mongodb.net/tennis_mgmt";
+    if (!process.env.MONGO_URI) throw new Error('MONGO_URI es requerido');
+    const uri = process.env.MONGO_URI;
     const client = new MongoClient(uri);
 
     try {

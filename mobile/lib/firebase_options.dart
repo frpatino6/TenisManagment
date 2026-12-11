@@ -61,8 +61,8 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyC...', // Reemplazar con tu API key de iOS
-    appId: '1:147485418255:ios:...', // Reemplazar con tu App ID de iOS
+    apiKey: 'AIzaSyBDOsroi3dRYlGZBtNdx2ikZMcO5MUpMKQ'
+    appId: '1:147485418255:ios:d3186a747d1cc1daae147a'
     messagingSenderId: '147485418255',
     projectId: 'tennis-management-fcd54',
     storageBucket: 'tennis-management-fcd54.appspot.com',

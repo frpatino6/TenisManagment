@@ -9,6 +9,7 @@ import 'package:tennis_management/core/config/app_config.dart';
 import 'package:tennis_management/core/config/environment.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'test_credentials.dart';
 
 /// Test de integración E2E completo del flujo de balance y pagos
 ///
@@ -430,7 +431,7 @@ void main() {
         await loginAsUser(
           tester,
           email: 'cliente1@gmail.com',
-          password: 's4ntiago',
+          password: testUserPassword,
         );
 
         // ========== PHASE 2: Make Court Booking ==========
@@ -501,7 +502,7 @@ void main() {
         await loginAsUser(
           tester,
           email: 'cliente1@gmail.com',
-          password: 's4ntiago',
+          password: testUserPassword,
         );
 
         // ========== PHASE 11: Verify Final Balance ==========

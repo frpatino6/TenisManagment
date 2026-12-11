@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "firebase": {
+      "type": "stdio",
+      "command": "firebase",
+      "args": ["mcp", "--dir", "mobile", "--only", "core,auth"]
+    }
+  }
+}

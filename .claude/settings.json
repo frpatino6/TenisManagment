@@ -1,0 +1,47 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-dangerous.py\"",
+            "statusMessage": "Verificando comando..."
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-secrets.py\"",
+            "statusMessage": "Verificando archivo..."
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/format-dart.py\""
+          },
+          {
+            "type": "command",
+            "command": "file=$(jq -r '.tool_input.file_path'); echo \"$file\" | grep -q '\\.dart$' && command -v flutter > /dev/null 2>&1 && cd \"$CLAUDE_PROJECT_DIR/mobile\" && flutter analyze --no-fatal-warnings 2>&1 | tail -10 || true",
+            "statusMessage": "Analizando Dart..."
+          },
+          {
+            "type": "command",
+            "command": "file=$(jq -r '.tool_input.file_path'); echo \"$file\" | grep -qE 'backend/src/.*\\.ts$' && cd \"$CLAUDE_PROJECT_DIR/backend\" && npx eslint --max-warnings=0 \"$file\" 2>&1 | tail -15 || true",
+            "statusMessage": "Analizando TypeScript..."
+          }
+        ]
+      }
+    ]
+  }
+}

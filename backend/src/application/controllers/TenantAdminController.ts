@@ -8,6 +8,7 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import { TenantService, UpdateTenantInput } from '../services/TenantService';
+import { DirectoryListingBodySchema } from '../dtos/joinRequest';
 import { TenantModel } from '../../infrastructure/database/models/TenantModel';
 import { TenantAdminModel } from '../../infrastructure/database/models/TenantAdminModel';
 import { ProfessorTenantModel } from '../../infrastructure/database/models/ProfessorTenantModel';
@@ -67,6 +68,7 @@ export class TenantAdminController {
         domain: tenant.domain,
         config: tenant.config,
         isActive: tenant.isActive,
+        listedInDirectory: tenant.listedInDirectory ?? true,
         createdAt: tenant.createdAt,
         updatedAt: tenant.updatedAt,
       });
@@ -2823,6 +2825,33 @@ export class TenantAdminController {
       res.json({ success: true, data: { code } });
     } catch (error) {
       logger.error('Error regenerando código del club', { error: (error as Error).message });
+      res.status(500).json({ success: false, message: 'Error interno del servidor' });
+    }
+  };
+
+  updateDirectoryListing = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const tenantId = req.tenantId;
+      if (!tenantId) {
+        res.status(400).json({ success: false, message: 'Tenant ID requerido' });
+        return;
+      }
+      const body = DirectoryListingBodySchema.safeParse(req.body);
+      if (!body.success) {
+        res.status(400).json({ success: false, message: 'Datos inválidos', errors: body.error.issues });
+        return;
+      }
+      const listedInDirectory = await this.tenantService.setListedInDirectory(
+        tenantId,
+        body.data.listedInDirectory,
+      );
+      if (listedInDirectory === null) {
+        res.status(404).json({ success: false, message: 'Club no encontrado' });
+        return;
+      }
+      res.json({ success: true, data: { listedInDirectory } });
+    } catch (error) {
+      logger.error('Error actualizando visibilidad en directorio', { error: (error as Error).message });
       res.status(500).json({ success: false, message: 'Error interno del servidor' });
     }
   };

@@ -4,15 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/services/http_client.dart';
 import '../../../../core/exceptions/exceptions.dart';
+import '../models/directory_tenant_model.dart';
 import '../models/tenant_model.dart';
 
 /// Service for managing tenant (center) operations
 class TenantService {
   String get _baseUrl => AppConfig.apiBaseUrl;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseAuth _auth;
   final AppHttpClient _http;
 
-  TenantService(this._http);
+  TenantService(this._http, {FirebaseAuth? auth})
+    : _auth = auth ?? FirebaseAuth.instance;
 
   /// Get all available active tenants for selection
   /// Returns all active tenants that can be selected
@@ -197,6 +199,51 @@ class TenantService {
 
     final data = json.decode(response.body) as Map<String, dynamic>;
     return (data['data'] as Map<String, dynamic>)['id'] as String;
+  }
+
+  Future<Map<String, String>> _authHeaders() async {
+    final idToken = await _auth.currentUser?.getIdToken(true);
+    if (idToken == null) {
+      throw AuthException.notAuthenticated();
+    }
+    return {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer $idToken',
+    };
+  }
+
+  Future<List<DirectoryTenant>> getDirectory() async {
+    final response = await _http.get(
+      Uri.parse('$_baseUrl/student-dashboard/tenants/directory'),
+      headers: await _authHeaders(),
+    );
+    if (response.statusCode != 200) {
+      throw NetworkException.serverError(
+        message: 'Error al obtener el directorio de clubes',
+        statusCode: response.statusCode,
+      );
+    }
+    final data = json.decode(response.body) as Map<String, dynamic>;
+    return (data['data'] as List<dynamic>? ?? [])
+        .map((item) => DirectoryTenant.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<String> joinTenant(String tenantId) async {
+    final response = await _http.post(
+      Uri.parse('$_baseUrl/student-dashboard/tenants/$tenantId/join'),
+      headers: await _authHeaders(),
+    );
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      final data = json.decode(response.body) as Map<String, dynamic>;
+      return (data['data'] as Map<String, dynamic>)['tenantId'] as String;
+    }
+    final message = switch (response.statusCode) {
+      404 => 'Este club ya no está disponible',
+      429 => 'Demasiadas peticiones. Inténtalo de nuevo más tarde',
+      _ => 'No se pudo unir al club',
+    };
+    throw JoinTenantException(message, response.statusCode);
   }
 }
 

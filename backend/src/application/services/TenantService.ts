@@ -15,6 +15,7 @@ import { AuthUserModel, UserRole } from '../../infrastructure/database/models/Au
 import { ProfessorModel } from '../../infrastructure/database/models/ProfessorModel';
 import { StudentModel } from '../../infrastructure/database/models/StudentModel';
 import { Logger } from '../../infrastructure/services/Logger';
+import { MAX_ACTIVE_TENANTS_PER_STUDENT, TenantMembershipLimitError } from './TenantMembershipLimitError';
 
 const logger = new Logger({ module: 'TenantService' });
 
@@ -67,6 +68,12 @@ export function mergeTenantConfig<T extends { payments?: { wompi?: object } }>(c
       : undefined;
 
   return { ...current, ...changes, ...(payments && { payments }) };
+}
+
+export interface DirectoryTenant {
+  id: string;
+  name: string;
+  logo: string | null;
 }
 
 export class TenantService {
@@ -456,6 +463,46 @@ export class TenantService {
 
     await this.addStudentToTenant(studentId, tenant._id.toString());
     return { id: tenant._id.toString(), name: tenant.name };
+  }
+
+  async listDirectory(): Promise<DirectoryTenant[]> {
+    const tenants = await TenantModel.find({ isActive: true, listedInDirectory: { $ne: false } })
+      .select('_id name config.logo')
+      .lean();
+    return tenants.map((tenant) => ({
+      id: tenant._id.toString(),
+      name: tenant.name,
+      logo: tenant.config?.logo ?? null,
+    }));
+  }
+
+  async joinStudentToDirectoryTenant(
+    studentId: string,
+    tenantId: string,
+  ): Promise<{ id: string; name: string; created: boolean } | null> {
+    const tenant = await TenantModel.findOne({
+      _id: tenantId,
+      isActive: true,
+      listedInDirectory: { $ne: false },
+    }).select('_id name');
+    if (!tenant) return null;
+
+    const created = !(await this.isStudentMember(studentId, tenantId));
+    if (created) {
+      const activeCount = await StudentTenantModel.countDocuments({ studentId, isActive: true });
+      if (activeCount >= MAX_ACTIVE_TENANTS_PER_STUDENT) throw new TenantMembershipLimitError();
+    }
+    await this.addStudentToTenant(studentId, tenantId);
+    return { id: tenant._id.toString(), name: tenant.name, created };
+  }
+
+  async setListedInDirectory(tenantId: string, listedInDirectory: boolean): Promise<boolean | null> {
+    const tenant = await TenantModel.findByIdAndUpdate(
+      tenantId,
+      { $set: { listedInDirectory } },
+      { new: true },
+    ).select('listedInDirectory');
+    return tenant ? tenant.listedInDirectory : null;
   }
 
   async getJoinCode(tenantId: string): Promise<string> {

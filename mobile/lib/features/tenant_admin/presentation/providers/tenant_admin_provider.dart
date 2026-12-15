@@ -510,3 +510,27 @@ final debtReportProvider = FutureProvider.autoDispose<TenantDebtReportModel>((
 
   return await repository.getDebtReport(search: search.isEmpty ? null : search);
 });
+
+class DirectoryListingNotifier extends Notifier<bool> {
+  @override
+  bool build() =>
+      ref.watch(tenantInfoProvider).value?.listedInDirectory ?? true;
+
+  Future<void> setListed(bool listed) async {
+    final previous = state;
+    state = listed;
+    try {
+      state = await ref
+          .read(tenantAdminRepositoryProvider)
+          .setListedInDirectory(listed);
+    } catch (_) {
+      state = previous;
+      rethrow;
+    }
+  }
+}
+
+final directoryListingProvider =
+    NotifierProvider<DirectoryListingNotifier, bool>(
+      DirectoryListingNotifier.new,
+    );

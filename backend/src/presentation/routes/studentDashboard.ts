@@ -2,6 +2,7 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { StudentDashboardController } from '../../application/controllers/StudentDashboardController';
 import { firebaseAuthMiddleware } from '../../application/middleware/firebaseAuth';
+import { requireRole } from '../../application/middleware/auth';
 import { extractTenantId, requireTenantAccessIfPresent } from '../../application/middleware/tenant';
 import { TenantService } from '../../application/services/TenantService';
 
@@ -12,6 +13,18 @@ const joinLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
   skipSuccessfulRequests: true,
+  keyGenerator: (req) => req.user?.id ?? req.ip ?? '',
+  message: { success: false, message: 'Demasiados intentos. Espera 15 minutos.' },
+});
+const directoryLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  keyGenerator: (req) => req.user?.id ?? req.ip ?? '',
+  message: { success: false, message: 'Demasiadas peticiones. Intenta más tarde.' },
+});
+const joinTenantLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
   keyGenerator: (req) => req.user?.id ?? req.ip ?? '',
   message: { success: false, message: 'Demasiados intentos. Espera 15 minutos.' },
 });
@@ -30,6 +43,8 @@ router.get('/professors/:professorId/schedules', requireClubMember, controller.g
 router.get('/tenants/:tenantId/schedules', requireClubMember, controller.getTenantSchedules); // TEN-90: Horarios de un centro
 router.get('/all-available-schedules', requireClubMember, controller.getAllAvailableSchedules); // TEN-90: Todos los horarios disponibles agrupados
 router.post('/tenants/join', joinLimiter, controller.joinTenantByCode);
+router.get('/tenants/directory', requireRole('student'), directoryLimiter, controller.getTenantDirectory);
+router.post('/tenants/:tenantId/join', requireRole('student'), joinTenantLimiter, controller.joinTenantFromDirectory);
 router.get('/tenants', controller.getMyTenants); // TEN-91: Tenants del estudiante
 router.get('/tenants/available', controller.getAvailableTenants); // TEN-91: Todos los centros disponibles
 router.get('/courts', requireClubMember, controller.getCourts); // TEN-96: Canchas disponibles del centro activo

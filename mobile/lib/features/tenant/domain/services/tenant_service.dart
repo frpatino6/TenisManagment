@@ -164,7 +164,6 @@ class TenantService {
     }
   }
 
-  /// Search for a tenant by code/slug
   /// Une al alumno al club del [code] que comparte el administrador.
   /// Devuelve el id del club, o `null` si el código no es válido.
   Future<String?> joinTenantByCode(String code) async {
@@ -183,6 +182,12 @@ class TenantService {
     );
 
     if (response.statusCode == 403) return null;
+    if (response.statusCode == 429) {
+      throw NetworkException.serverError(
+        message: 'Demasiados intentos. Espera 15 minutos.',
+        statusCode: response.statusCode,
+      );
+    }
     if (response.statusCode != 200) {
       throw NetworkException.serverError(
         message: 'Error al unirse al centro',

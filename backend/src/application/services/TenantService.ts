@@ -50,6 +50,25 @@ export interface TenantAccessResult {
   reason?: string;
 }
 
+/**
+ * Une la configuración nueva con la guardada: lo que el request no envía
+ * (en particular las claves de pago) se conserva.
+ */
+export function mergeTenantConfig<T extends { payments?: { wompi?: object } }>(current: T | undefined, changes: T): T {
+  const payments =
+    current?.payments || changes.payments
+      ? {
+          ...current?.payments,
+          ...changes.payments,
+          ...((current?.payments?.wompi || changes.payments?.wompi) && {
+            wompi: { ...current?.payments?.wompi, ...changes.payments?.wompi },
+          }),
+        }
+      : undefined;
+
+  return { ...current, ...changes, ...(payments && { payments }) };
+}
+
 export class TenantService {
   /**
    * Crear un nuevo tenant (solo Super Admin)
@@ -164,10 +183,14 @@ export class TenantService {
         }
       }
 
+      const changes = input.config
+        ? { ...input, config: mergeTenantConfig(tenant.toObject().config, input.config) }
+        : input;
+
       // Actualizar tenant
       const updated = await TenantModel.findByIdAndUpdate(
         tenantId,
-        { $set: input },
+        { $set: changes },
         { new: true, runValidators: true },
       );
 
@@ -416,9 +439,6 @@ export class TenantService {
     }
   }
 
-  /**
-   * Agregar estudiante a tenant (se llama automáticamente en primera reserva)
-   */
   async isStudentMember(studentId: string, tenantId: string): Promise<boolean> {
     const link = await StudentTenantModel.findOne({ studentId, tenantId, isActive: true });
     return Boolean(link);
@@ -452,6 +472,9 @@ export class TenantService {
     return joinCode;
   }
 
+  /**
+   * Agregar estudiante a tenant (se llama automáticamente en primera reserva)
+   */
   async addStudentToTenant(
     studentId: string,
     tenantId: string,

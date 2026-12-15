@@ -8,7 +8,13 @@ import { TenantService } from '../../application/services/TenantService';
 const router = Router();
 const requireClubMember = requireTenantAccessIfPresent(new TenantService());
 const controller = new StudentDashboardController();
-const joinLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10 });
+const joinLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => req.user?.id ?? req.ip ?? '',
+  message: { success: false, message: 'Demasiados intentos. Espera 15 minutos.' },
+});
 
 // All routes use Firebase authentication
 router.use(firebaseAuthMiddleware);

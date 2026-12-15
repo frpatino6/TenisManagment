@@ -21,11 +21,29 @@ export class ProfessorDashboardController {
   private bookingService = new BookingService();
   private balanceService = new BalanceService();
 
+  private async findClubIds(professorId: Types.ObjectId, tenantId?: string) {
+    if (tenantId) return [new Types.ObjectId(tenantId)];
+    const links = await ProfessorTenantModel.find({ professorId, isActive: true });
+    return links.map((link) => link.tenantId);
+  }
+
+  /** Saldo de cada alumno solo en los clubes consultados, nunca el global. */
+  private async findClubBalances(professorId: Types.ObjectId, studentIds: unknown[], tenantId?: string) {
+    const links = await StudentTenantModel.find({
+      studentId: { $in: studentIds },
+      tenantId: { $in: await this.findClubIds(professorId, tenantId) },
+    });
+    const balances = new Map<string, number>();
+    for (const link of links) {
+      const id = link.studentId.toString();
+      balances.set(id, (balances.get(id) ?? 0) + link.balance);
+    }
+    return balances;
+  }
+
   /** Alumnos con reserva con este profesor, en el club del request o en sus clubes activos. */
   private async findStudentIds(professorId: Types.ObjectId, tenantId?: string) {
-    const tenantIds = tenantId
-      ? [new Types.ObjectId(tenantId)]
-      : (await ProfessorTenantModel.find({ professorId, isActive: true })).map((link) => link.tenantId);
+    const tenantIds = await this.findClubIds(professorId, tenantId);
     const scheduleIds = await ScheduleModel.find({
       professorId,
       tenantId: { $in: tenantIds },
@@ -130,13 +148,15 @@ export class ProfessorDashboardController {
       const studentIds = await this.findStudentIds(professor._id, req.tenantId);
       const students = await StudentModel.find({ _id: { $in: studentIds } });
 
+      const balances = await this.findClubBalances(professor._id, studentIds, req.tenantId);
+
       const studentsData = students.map((student) => ({
         id: student._id.toString(),
         name: student.name,
         email: student.email,
         phone: student.phone,
         membershipType: student.membershipType,
-        balance: student.balance,
+        balance: balances.get(student._id.toString()) ?? 0,
       }));
 
       res.json({ items: studentsData });

@@ -24,6 +24,7 @@ router.use(requireSuperAdmin);
 
 // CRUD de tenants
 router.post('/tenants', controller.createTenant);
+router.post('/tenants/:id/admin-invite', controller.resendAdminInvite);
 router.get('/tenants', controller.listTenants);
 router.get('/tenants/:id', controller.getTenant);
 router.put('/tenants/:id', controller.updateTenant);

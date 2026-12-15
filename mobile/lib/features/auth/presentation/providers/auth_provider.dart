@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../../../../core/exceptions/auth_exception.dart';
 import '../../domain/models/user_model.dart';
 import '../../domain/services/auth_service.dart';
 
@@ -67,6 +68,22 @@ final authErrorProvider = NotifierProvider<AuthErrorNotifier, String?>(
   () => AuthErrorNotifier(),
 );
 
+class RoleRequiredNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void setRequired(bool value) {
+    state = value;
+  }
+}
+
+final roleRequiredProvider = NotifierProvider<RoleRequiredNotifier, bool>(
+  () => RoleRequiredNotifier(),
+);
+
+bool _isRoleRequired(Object e) =>
+    e is AuthException && e.code == AuthService.roleRequiredCode;
+
 class AuthNotifier extends Notifier<AsyncValue<UserModel?>> {
   @override
   AsyncValue<UserModel?> build() {
@@ -112,6 +129,10 @@ class AuthNotifier extends Notifier<AsyncValue<UserModel?>> {
       // This ensures the state is updated immediately instead of waiting for the stream
       state = AsyncValue.data(userModel);
     } catch (e) {
+      if (_isRoleRequired(e)) {
+        ref.read(roleRequiredProvider.notifier).setRequired(true);
+        return;
+      }
       ref.read(authErrorProvider.notifier).setError(e.toString());
       rethrow;
     } finally {
@@ -131,8 +152,49 @@ class AuthNotifier extends Notifier<AsyncValue<UserModel?>> {
       // This ensures the state is updated immediately instead of waiting for the stream
       state = AsyncValue.data(userModel);
     } catch (e) {
+      if (_isRoleRequired(e)) {
+        ref.read(roleRequiredProvider.notifier).setRequired(true);
+        return;
+      }
       ref.read(authErrorProvider.notifier).setError(e.toString());
       rethrow;
+    } finally {
+      ref.read(authLoadingProvider.notifier).setLoading(false);
+    }
+  }
+
+  Future<void> completeRoleSelection(String role) async {
+    try {
+      ref.read(authLoadingProvider.notifier).setLoading(true);
+      ref.read(authErrorProvider.notifier).setError(null);
+
+      final userModel = await ref
+          .read(authServiceProvider)
+          .completeRoleSelection(role);
+      state = AsyncValue.data(userModel);
+      ref.read(roleRequiredProvider.notifier).setRequired(false);
+    } catch (e) {
+      ref.read(authErrorProvider.notifier).setError(e.toString());
+      rethrow;
+    } finally {
+      ref.read(authLoadingProvider.notifier).setLoading(false);
+    }
+  }
+
+  Future<void> cancelRoleSelection() async {
+    ref.read(roleRequiredProvider.notifier).setRequired(false);
+    await signOut();
+  }
+
+  Future<void> refreshUser() async {
+    try {
+      ref.read(authLoadingProvider.notifier).setLoading(true);
+      ref.read(authErrorProvider.notifier).setError(null);
+
+      final userModel = await ref.read(authServiceProvider).getUserInfo();
+      state = AsyncValue.data(userModel);
+    } catch (e) {
+      ref.read(authErrorProvider.notifier).setError(e.toString());
     } finally {
       ref.read(authLoadingProvider.notifier).setLoading(false);
     }

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/auth/presentation/screens/choose_role_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
+import '../../features/auth/presentation/screens/pending_invitation_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/professor/presentation/screens/professor_home_screen.dart';
@@ -58,6 +60,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
   final tenantState = ref.watch(tenantNotifierProvider);
   final hasTenant = ref.watch(hasTenantProvider);
+  final roleRequired = ref.watch(roleRequiredProvider);
 
   return GoRouter(
     initialLocation: '/login',
@@ -70,6 +73,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         error: (_, _) => null,
       );
       final user = userFromNotifier ?? userFromStream;
+
+      if (roleRequired) {
+        return currentPath == '/choose-role' ? null : '/choose-role';
+      }
+      if (currentPath == '/choose-role') return '/login';
+
+      if (user != null && user.isProfessor && user.pendingInvitation) {
+        return currentPath == '/pending-invitation'
+            ? null
+            : '/pending-invitation';
+      }
+      if (currentPath == '/pending-invitation') {
+        return user == null ? '/login' : RoleRoutePolicy.homeFor(user.role);
+      }
 
       if (user != null) {
         final forbidden = RoleRoutePolicy.redirectFor(user.role, currentPath);
@@ -147,6 +164,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/login',
         name: 'login',
         builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: '/choose-role',
+        name: 'choose-role',
+        builder: (context, state) => const ChooseRoleScreen(),
+      ),
+      GoRoute(
+        path: '/pending-invitation',
+        name: 'pending-invitation',
+        builder: (context, state) => const PendingInvitationScreen(),
       ),
       GoRoute(
         path: '/register',

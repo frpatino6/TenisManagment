@@ -1,0 +1,108 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:tennis_management/core/providers/tenant_provider.dart';
+import 'package:tennis_management/core/router/app_router.dart';
+import 'package:tennis_management/features/auth/domain/models/user_model.dart';
+import 'package:tennis_management/features/auth/presentation/providers/auth_provider.dart';
+
+class FakeAuthNotifier extends AuthNotifier {
+  final UserModel? user;
+
+  FakeAuthNotifier(this.user);
+
+  @override
+  AsyncValue<UserModel?> build() => AsyncValue.data(user);
+
+  @override
+  Future<void> signOut() async {}
+}
+
+class FakeTenantNotifier extends TenantNotifier {
+  @override
+  AsyncValue<String?> build() => const AsyncValue.data('tenant-1');
+}
+
+void main() {
+  group('appRouter redirect', () {
+    const pendingProfessor = UserModel(
+      id: '1',
+      email: 'p@b.com',
+      name: 'P',
+      role: 'professor',
+      pendingInvitation: true,
+    );
+
+    Future<GoRouter> pumpRouter(
+      WidgetTester tester, {
+      UserModel? user,
+      bool roleRequired = false,
+    }) async {
+      final container = ProviderContainer(
+        overrides: [
+          authNotifierProvider.overrideWith(() => FakeAuthNotifier(user)),
+          authStateProvider.overrideWith((ref) => Stream.value(user)),
+          tenantNotifierProvider.overrideWith(() => FakeTenantNotifier()),
+        ],
+      );
+      addTearDown(container.dispose);
+      if (roleRequired) {
+        container.read(roleRequiredProvider.notifier).setRequired(true);
+      }
+      final router = container.read(appRouterProvider);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return router;
+    }
+
+    String location(GoRouter router) =>
+        router.routerDelegate.currentConfiguration.uri.path;
+
+    testWidgets('should redirect pending professor to pending invitation', (
+      tester,
+    ) async {
+      final router = await pumpRouter(tester, user: pendingProfessor);
+
+      expect(location(router), equals('/pending-invitation'));
+      expect(find.text('Pendiente de invitación'), findsOneWidget);
+    });
+
+    testWidgets('should keep pending professor out of other routes', (
+      tester,
+    ) async {
+      final router = await pumpRouter(tester, user: pendingProfessor);
+
+      router.go('/professor-home');
+      await tester.pumpAndSettle();
+
+      expect(location(router), equals('/pending-invitation'));
+    });
+
+    testWidgets(
+      'should send unauthenticated user from pending invitation to login',
+      (tester) async {
+        final router = await pumpRouter(tester);
+
+        router.go('/pending-invitation');
+        await tester.pumpAndSettle();
+
+        expect(location(router), equals('/login'));
+      },
+    );
+
+    testWidgets('should redirect to choose role when role is required', (
+      tester,
+    ) async {
+      final router = await pumpRouter(tester, roleRequired: true);
+
+      expect(location(router), equals('/choose-role'));
+      expect(find.text('Soy estudiante'), findsOneWidget);
+    });
+  });
+}

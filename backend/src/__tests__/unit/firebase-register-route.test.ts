@@ -18,7 +18,11 @@ jest.mock('../../infrastructure/database/models/StudentModel', () => ({
 }));
 
 jest.mock('../../infrastructure/database/models/ProfessorModel', () => ({
-  ProfessorModel: { create: jest.fn() },
+  ProfessorModel: { create: jest.fn(), findOne: jest.fn() },
+}));
+
+jest.mock('../../infrastructure/database/models/ProfessorTenantModel', () => ({
+  ProfessorTenantModel: { findOne: jest.fn() },
 }));
 
 jest.mock('../../infrastructure/services/JwtService', () => ({
@@ -111,6 +115,41 @@ describe('POST /api/auth/firebase/register', () => {
       email: 'ana@test.com',
       name: 'Ana',
       role,
+    });
+  });
+
+  describe('linking an existing account by email', () => {
+    const existing = () => ({
+      _id: 'user-9',
+      email: 'ana@test.com',
+      role: 'student',
+      name: 'Ana',
+      firebaseUid: undefined as string | undefined,
+      save: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
+    });
+
+    it.each([false, undefined])('responds 403 and does not save the uid when email_verified is %s', async (verified) => {
+      mockVerifyIdToken.mockResolvedValue({ uid: 'uid-1', email: 'ana@test.com', email_verified: verified });
+      const user = existing();
+      jest.mocked(AuthUserModel.findOne).mockResolvedValue(user as never);
+
+      const res = await register(body);
+
+      expect(res.status).toBe(403);
+      expect(user.firebaseUid).toBeUndefined();
+      expect(user.save).not.toHaveBeenCalled();
+    });
+
+    it('links the uid when email_verified is true', async () => {
+      mockVerifyIdToken.mockResolvedValue({ uid: 'uid-1', email: 'ana@test.com', email_verified: true });
+      const user = existing();
+      jest.mocked(AuthUserModel.findOne).mockResolvedValue(user as never);
+
+      const res = await register(body);
+
+      expect(res.status).toBe(200);
+      expect(user.firebaseUid).toBe('uid-1');
+      expect(user.save).toHaveBeenCalled();
     });
   });
 });

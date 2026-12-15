@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { environment } from '../../../../environments/environment';
 import { UiButtonComponent } from '../../../shared/components/ui-button/ui-button';
 
 @Component({
@@ -11,6 +12,7 @@ import { UiButtonComponent } from '../../../shared/components/ui-button/ui-butto
   styleUrl: './header.scss'
 })
 export class HeaderComponent {
+  readonly appUrl = environment.appUrl;
   isMenuOpen = false;
 
   toggleMenu() {

@@ -102,9 +102,9 @@ describe('SuperAdminController', () => {
       await controller.createTenant(mockRequest as Request, mockResponse as Response);
 
       expect(mockResponse.status).toHaveBeenCalledWith(400);
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        error: 'name, adminEmail y adminName son requeridos',
-      });
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({ error: 'Datos inválidos' }),
+      );
     });
 
     it('should return 409 if email already exists', async () => {

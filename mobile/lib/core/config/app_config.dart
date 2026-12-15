@@ -37,11 +37,11 @@ class AppConfig {
         }
 
       case Environment.production:
-        return 'https://tenis-uat.casacam.net';
+        return 'https://tenismanagment.onrender.com';
 
       case Environment.uat:
         // TEMP: Apuntando a Prod mientras se resuelve el servicio UAT dedicado
-        return 'https://tenis-uat.casacam.net';
+        return 'https://tenismanagment.onrender.com';
     }
   }
 

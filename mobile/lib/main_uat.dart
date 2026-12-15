@@ -13,7 +13,7 @@ import 'main_common.dart';
 /// - ./scripts/run_uat.sh
 ///
 /// Configuración:
-/// - Backend: https://tenis-uat.casacam.net
+/// - Backend: https://tenismanagment.onrender.com
 /// - Firebase: tennis-management-fcd54 (Mismo que prod por ahora)
 /// - Debug logs: Habilitados
 /// - App name: "Tennis UAT"

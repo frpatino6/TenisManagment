@@ -115,3 +115,29 @@ export const firebaseAuthMiddleware = async (req: Request, res: Response, next: 
     res.status(401).json({ error: 'Invalid token', details: message });
   }
 };
+
+/**
+ * Exige un token Firebase válido sin requerir que el usuario exista en la base
+ * (registro). Deja el token decodificado en res.locals.firebaseToken.
+ */
+export const firebaseTokenMiddleware = async (req: Request, res: Response, next: NextFunction) => {
+  if (!config.firebase.enabled) {
+    return res.status(503).json({ error: 'Firebase auth disabled' });
+  }
+
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'No token provided' });
+  }
+
+  try {
+    res.locals.firebaseToken = await admin.auth().verifyIdToken(authHeader.slice('Bearer '.length));
+  } catch (error) {
+    logger.warn('Invalid token on registration', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return res.status(401).json({ error: 'Invalid token' });
+  }
+
+  next();
+};

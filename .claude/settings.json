@@ -41,7 +41,22 @@
             "statusMessage": "Analizando TypeScript..."
           }
         ]
+      },
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/codegraph-sync.sh"
+          }
+        ]
       }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "mcp__codegraph__codegraph_explore",
+      "Bash(codegraph explore:*)"
     ]
   }
 }

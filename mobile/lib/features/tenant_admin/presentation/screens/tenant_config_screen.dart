@@ -25,6 +25,9 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
   final _individualPriceController = TextEditingController();
   final _groupPriceController = TextEditingController();
   final _courtRentalController = TextEditingController();
+  final _cancellationWindowController = TextEditingController(
+    text: defaultCancellationWindowHours.toString(),
+  );
   final _logoUrlController = TextEditingController(
     text: "https://www.logoestilo.com/doc-logos/bluepadel_g.jpg",
   );
@@ -39,6 +42,7 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
   // Accordion expansion states
   bool _isBasicInfoExpanded = true;
   bool _isPricingExpanded = false;
+  bool _isCancellationExpanded = false;
   bool _isOperatingHoursExpanded = false;
   bool _isBrandingExpanded = false;
 
@@ -50,6 +54,7 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
     _individualPriceController.dispose();
     _groupPriceController.dispose();
     _courtRentalController.dispose();
+    _cancellationWindowController.dispose();
     _logoUrlController.dispose();
     _websiteController.dispose();
     _addressController.dispose();
@@ -74,6 +79,11 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
       _groupPriceController.text = '35000';
       _courtRentalController.text = '25000';
     }
+
+    _cancellationWindowController.text =
+        (tenant.config?.cancellationWindowHours ??
+                defaultCancellationWindowHours)
+            .toString();
 
     // Load operating hours
     final operatingHours = tenant.config?.operatingHours;
@@ -305,6 +315,32 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
                   label: 'Alquiler de Cancha',
                   icon: Icons.sports_tennis,
                   onChanged: (_) => _markAsChanged(),
+                ),
+              ],
+            ),
+            const Gap(16),
+            _buildAccordionSection(
+              context,
+              title: 'Cancelaciones',
+              icon: Icons.event_busy,
+              isExpanded: _isCancellationExpanded,
+              subtitle: _getCancellationSubtitle(),
+              onExpansionChanged: (value) {
+                setState(() {
+                  _isCancellationExpanded = value;
+                });
+              },
+              children: [
+                _buildCancellationWindowField(),
+                const Gap(8),
+                Text(
+                  'Si el estudiante cancela con más horas de anticipación que este plazo, '
+                  'lo pagado vuelve a su saldo del club. Con menos horas no hay devolución. '
+                  'Si cancela el profesor o el club, siempre se devuelve.',
+                  style: GoogleFonts.inter(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -592,6 +628,35 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
     if (court != null) prices.add('Cancha: ${_formatPrice(court)}');
 
     return prices.join(' • ');
+  }
+
+  String _getCancellationSubtitle() {
+    final hours = int.tryParse(_cancellationWindowController.text.trim());
+    if (hours == null) return 'No configurado';
+    return 'Devolución hasta $hours h antes';
+  }
+
+  Widget _buildCancellationWindowField() {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return TextFormField(
+      controller: _cancellationWindowController,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      onChanged: (_) => _markAsChanged(),
+      style: GoogleFonts.inter(fontSize: 16, color: colorScheme.onSurface),
+      decoration: InputDecoration(
+        labelText: 'Horas para cancelar con devolución',
+        helperText:
+            'Entre $minCancellationWindowHours y $maxCancellationWindowHours horas',
+        prefixIcon: Icon(Icons.timer_outlined, color: colorScheme.primary),
+        suffixText: 'h',
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        filled: true,
+        fillColor: colorScheme.surfaceContainerHighest,
+      ),
+      validator: validateCancellationWindowHours,
+    );
   }
 
   String _getOperatingHoursSubtitle() {
@@ -955,6 +1020,13 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
     if (!_formKey.currentState!.validate()) {
       return;
     }
+    if (validateCancellationWindowHours(_cancellationWindowController.text) !=
+        null) {
+      setState(() {
+        _isCancellationExpanded = true;
+      });
+      return;
+    }
 
     setState(() {
       _isLoading = true;
@@ -989,6 +1061,9 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
             : _addressController.text.trim(),
         basePricing: basePricing,
         operatingHours: existingConfig.operatingHours,
+        cancellationWindowHours: int.parse(
+          _cancellationWindowController.text.trim(),
+        ),
       );
 
       await repository.updateTenantConfig(

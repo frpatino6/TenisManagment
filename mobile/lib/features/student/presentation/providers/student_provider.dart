@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/services/http_client.dart';
 import '../../domain/models/recent_activity_model.dart';
 import '../../domain/models/booking_model.dart';
+import '../../domain/models/cancellation_models.dart';
 import '../../domain/models/student_payment_model.dart';
 import '../../domain/repositories/student_repository.dart';
 import '../../infrastructure/repositories/student_repository_impl.dart';
@@ -87,6 +88,12 @@ final studentBookingsProvider = FutureProvider.autoDispose<List<BookingModel>>((
   final repository = ref.watch(studentRepositoryProvider);
   return repository.getBookings();
 });
+
+final cancellationPreviewProvider = FutureProvider.autoDispose
+    .family<CancellationPreviewModel, String>((ref, bookingId) async {
+      final repository = ref.watch(studentRepositoryProvider);
+      return repository.getCancellationPreview(bookingId);
+    });
 
 final upcomingBookingsProvider = FutureProvider.autoDispose
     .family<List<BookingModel>, String?>((ref, serviceTypeFilter) async {

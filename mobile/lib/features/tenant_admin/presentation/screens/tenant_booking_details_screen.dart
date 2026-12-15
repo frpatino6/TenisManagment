@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/constants/app_strings.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/widgets/error_widget.dart';
 import '../../../../core/utils/currency_utils.dart';
@@ -515,6 +516,8 @@ class _TenantBookingDetailsScreenState
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text('¿Estás seguro de que quieres cancelar esta reserva?'),
+            const Gap(8),
+            const Text(AppStrings.adminCancelRefundNote),
             const Gap(16),
             TextField(
               controller: reasonController,

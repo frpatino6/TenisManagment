@@ -285,20 +285,13 @@ void main() {
     group('cancelBooking', () {
       test('should cancel booking successfully', () async {
         when(
-          () => mockRepository.cancelBooking(
-            any(),
-            reason: any(named: 'reason'),
-            penaltyAmount: any(named: 'penaltyAmount'),
-          ),
+          () =>
+              mockRepository.cancelBooking(any(), reason: any(named: 'reason')),
         ).thenAnswer((_) async => {});
 
         final notifier = container.read(professorNotifierProvider.notifier);
 
-        await notifier.cancelBooking(
-          'schedule-1',
-          reason: 'Reason',
-          penaltyAmount: 10.0,
-        );
+        await notifier.cancelBooking('schedule-1', reason: 'Reason');
 
         final state = container.read(professorNotifierProvider);
         expect(state.hasValue, isTrue);
@@ -307,11 +300,8 @@ void main() {
 
       test('should cancel booking without optional parameters', () async {
         when(
-          () => mockRepository.cancelBooking(
-            any(),
-            reason: any(named: 'reason'),
-            penaltyAmount: any(named: 'penaltyAmount'),
-          ),
+          () =>
+              mockRepository.cancelBooking(any(), reason: any(named: 'reason')),
         ).thenAnswer((_) async => {});
 
         final notifier = container.read(professorNotifierProvider.notifier);

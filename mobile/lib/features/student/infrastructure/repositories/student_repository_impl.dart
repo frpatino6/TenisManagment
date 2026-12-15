@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:http/http.dart' as http;
 import '../../../../core/config/app_config.dart';
 import '../../../../core/services/http_client.dart';
 import '../../../../core/exceptions/exceptions.dart';
 import '../../domain/repositories/student_repository.dart';
 import '../../domain/models/recent_activity_model.dart';
 import '../../domain/models/booking_model.dart';
+import '../../domain/models/cancellation_models.dart';
 import '../../domain/models/student_payment_model.dart';
 
 /// Infrastructure implementation of [StudentRepository]
@@ -204,5 +206,74 @@ class StudentRepositoryImpl implements StudentRepository {
     } catch (e) {
       throw NetworkException.serverError(message: 'Error inesperado: $e');
     }
+  }
+
+  @override
+  Future<CancellationPreviewModel> getCancellationPreview(
+    String bookingId,
+  ) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final uri = Uri.parse(
+        '$_baseUrl/student-dashboard/bookings/$bookingId/cancellation-preview',
+      );
+
+      final response = await _httpClient.get(uri, headers: headers);
+
+      if (response.statusCode == 200) {
+        return CancellationPreviewModel.fromJson(_decodeData(response));
+      }
+      throw _cancellationError(response, 'Error al consultar la cancelación');
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      throw NetworkException.serverError(message: 'Error inesperado: $e');
+    }
+  }
+
+  @override
+  Future<CancellationResultModel> cancelBooking(String bookingId) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final uri = Uri.parse(
+        '$_baseUrl/student-dashboard/bookings/$bookingId/cancel',
+      );
+
+      final response = await _httpClient.post(uri, headers: headers);
+
+      if (response.statusCode == 200) {
+        return CancellationResultModel.fromJson(_decodeData(response));
+      }
+      throw _cancellationError(response, 'Error al cancelar la reserva');
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      throw NetworkException.serverError(message: 'Error inesperado: $e');
+    }
+  }
+
+  Map<String, dynamic> _decodeData(http.Response response) {
+    final body = json.decode(response.body) as Map<String, dynamic>;
+    return body['data'] as Map<String, dynamic>? ?? <String, dynamic>{};
+  }
+
+  AppException _cancellationError(http.Response response, String fallback) {
+    final status = response.statusCode;
+    if (status == 401) return AuthException.tokenExpired();
+    if (status >= 500) {
+      return NetworkException.serverError(statusCode: status);
+    }
+
+    String? serverMessage;
+    try {
+      final body = json.decode(response.body) as Map<String, dynamic>;
+      serverMessage = body['message'] as String?;
+    } catch (_) {
+      serverMessage = null;
+    }
+    return DomainException(
+      serverMessage ?? fallback,
+      code: 'CANCELLATION_$status',
+    );
   }
 }

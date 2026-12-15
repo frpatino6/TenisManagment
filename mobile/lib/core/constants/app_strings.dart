@@ -244,6 +244,12 @@ class AppStrings {
   static const String high = 'Alta';
 
   // ============================================
+  // Cancellation
+  // ============================================
+  static const String adminCancelRefundNote =
+      'Lo que se haya pagado se devolverá al saldo del estudiante.';
+
+  // ============================================
   // Helper Methods
   // ============================================
   /// Replaces {name} placeholder with actual name

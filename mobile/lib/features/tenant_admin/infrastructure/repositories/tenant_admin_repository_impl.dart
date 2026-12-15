@@ -1080,10 +1080,12 @@ class TenantAdminRepositoryImpl implements TenantAdminRepository {
           'Reserva no encontrada',
           code: 'BOOKING_NOT_FOUND',
         );
-      } else if (response.statusCode == 400) {
+      } else if (response.statusCode == 400 || response.statusCode == 409) {
         final errorData = json.decode(response.body);
         throw ValidationException(
-          errorData['error']?.toString() ?? 'No se puede cancelar la reserva',
+          errorData['message']?.toString() ??
+              errorData['error']?.toString() ??
+              'No se puede cancelar la reserva',
           code: 'CANNOT_CANCEL',
         );
       } else if (response.statusCode >= 500) {

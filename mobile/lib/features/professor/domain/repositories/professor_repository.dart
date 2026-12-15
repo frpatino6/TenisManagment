@@ -103,12 +103,7 @@ abstract class ProfessorRepository {
   /// Cancels a student's booking for a schedule
   /// [scheduleId] The ID of the schedule/booking to cancel
   /// [reason] Optional reason for cancellation
-  /// [penaltyAmount] Optional penalty amount to apply
-  Future<void> cancelBooking(
-    String scheduleId, {
-    String? reason,
-    double? penaltyAmount,
-  });
+  Future<void> cancelBooking(String scheduleId, {String? reason});
 
   /// Joins a tenant (center) as a professor
   /// [tenantId] The ID of the tenant to join

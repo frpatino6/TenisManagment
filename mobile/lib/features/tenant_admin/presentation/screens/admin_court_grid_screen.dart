@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/constants/app_strings.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/widgets/error_widget.dart';
 import '../../domain/models/tenant_booking_model.dart';
@@ -1985,6 +1986,11 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
             Text(
               '¿Cancelar la reserva de ${_studentDisplayName(booking)}?',
               style: TextStyle(color: colorScheme.onSurface),
+            ),
+            const Gap(8),
+            Text(
+              AppStrings.adminCancelRefundNote,
+              style: TextStyle(color: colorScheme.onSurfaceVariant),
             ),
             const Gap(12),
             TextField(

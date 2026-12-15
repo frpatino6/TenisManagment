@@ -1,5 +1,6 @@
 import '../models/recent_activity_model.dart';
 import '../models/booking_model.dart';
+import '../models/cancellation_models.dart';
 import '../models/student_payment_model.dart';
 
 /// Repository interface for student-related data operations
@@ -38,4 +39,11 @@ abstract class StudentRepository {
     DateTime? toDate,
     String? serviceType,
   });
+
+  /// Asks the server what would happen to the money if [bookingId] were
+  /// cancelled now (refund amount, window and reason when not allowed)
+  Future<CancellationPreviewModel> getCancellationPreview(String bookingId);
+
+  /// Cancels the student's booking; the server decides the refund
+  Future<CancellationResultModel> cancelBooking(String bookingId);
 }

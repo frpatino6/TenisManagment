@@ -12,6 +12,10 @@ import { UserPreferencesModel } from '../../infrastructure/database/models/UserP
 import { TenantService } from '../services/TenantService';
 import { BookingService } from '../services/BookingService';
 import { BalanceService } from '../services/BalanceService';
+import { CancelBookingUseCase } from '../use-cases/CancelBookingUseCase';
+import { createCancelBookingUseCase } from '../../infrastructure/di/cancelBookingFactory';
+import { CancelBookingBodySchema } from '../dtos/cancellation';
+import { sendCancellationError, sendValidationError } from './cancellationHttp';
 import { Logger } from '../../infrastructure/services/Logger';
 import { Types } from 'mongoose';
 const logger = new Logger({ controller: 'ProfessorDashboardController' });
@@ -20,6 +24,7 @@ export class ProfessorDashboardController {
   private tenantService = new TenantService();
   private bookingService = new BookingService();
   private balanceService = new BalanceService();
+  private cancelBookingUseCase: CancelBookingUseCase = createCancelBookingUseCase();
 
   private async findClubIds(professorId: Types.ObjectId, tenantId?: string) {
     if (tenantId) return [new Types.ObjectId(tenantId)];
@@ -240,7 +245,7 @@ export class ProfessorDashboardController {
       // Get booking info for each schedule to include price and service type
       const classesData = await Promise.all(
         schedules.map(async (schedule) => {
-          const bookingQuery: any = { scheduleId: schedule._id };
+          const bookingQuery: any = { scheduleId: schedule._id, status: { $ne: 'cancelled' } };
 
           // Filter by tenantId if provided (from middleware)
           if (req.tenantId) {
@@ -395,7 +400,7 @@ export class ProfessorDashboardController {
       // Get booking info for each schedule to include price and service type
       const classesData = await Promise.all(
         todayClasses.map(async (schedule) => {
-          const bookingQuery: any = { scheduleId: schedule._id };
+          const bookingQuery: any = { scheduleId: schedule._id, status: { $ne: 'cancelled' } };
 
           // Filter by tenantId if provided (from middleware)
           if (req.tenantId) {
@@ -609,21 +614,6 @@ export class ProfessorDashboardController {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       logger.error('Error confirming class', { error: message, requestId: req.requestId });
-      res.status(500).json({ error: 'Error interno del servidor' });
-    }
-  };
-
-  // Cancelar clase
-  cancelClass = async (req: Request, res: Response) => {
-    try {
-      const { classId } = req.params;
-      const { reason } = req.body;
-      // TODO: Implement actual class cancellation logic
-      logger.info('Class cancelled', { classId, requestId: req.requestId });
-      res.json({ message: `Class ${classId} cancelled` });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      logger.error('Error canceling class', { error: message, requestId: req.requestId });
       res.status(500).json({ error: 'Error interno del servidor' });
     }
   };
@@ -1353,24 +1343,27 @@ export class ProfessorDashboardController {
         return res.status(400).json({ error: 'Este horario no tiene una reserva' });
       }
 
-      // Update schedule status
-      schedule.status = 'completed';
-      await schedule.save();
-
       // Build booking query with tenantId filter if present
-      const bookingQuery: any = { scheduleId: schedule._id };
+      const bookingQuery: any = {
+        scheduleId: schedule._id,
+        status: { $in: ['pending', 'confirmed'] },
+      };
 
       // Filter by tenantId if provided (from middleware)
       if (req.tenantId) {
         bookingQuery.tenantId = new Types.ObjectId(req.tenantId);
       }
 
-      // Update booking status
       const booking = await BookingModel.findOne(bookingQuery);
-      if (booking) {
-        booking.status = 'completed';
-        await booking.save();
+      if (!booking) {
+        return res.status(409).json({ error: 'Este horario no tiene una reserva vigente' });
       }
+
+      schedule.status = 'completed';
+      await schedule.save();
+
+      booking.status = 'completed';
+      await booking.save();
 
       // Check for existing payment or create a new one
       let payment = null;
@@ -1448,6 +1441,7 @@ export class ProfessorDashboardController {
 
   /**
    * Cancel a booking
+   * El profesor siempre devuelve lo pagado al saldo del estudiante; penaltyAmount se ignora.
    */
   cancelBooking = async (req: Request, res: Response) => {
     try {
@@ -1457,61 +1451,51 @@ export class ProfessorDashboardController {
       }
 
       const { scheduleId } = req.params;
-      const { reason, penaltyAmount } = req.body;
-
       if (!scheduleId) {
         return res.status(400).json({ error: 'scheduleId es requerido' });
+      }
+
+      const body = CancelBookingBodySchema.safeParse(req.body ?? {});
+      if (!body.success) {
+        return sendValidationError(res, body.error);
       }
 
       const owned = await this.findOwnedSchedule(req, res);
       if (!owned) return;
       const { schedule, professor } = owned;
 
-      // Build booking query with tenantId filter if present
-      const bookingQuery: any = { scheduleId: schedule._id };
-
-      // Filter by tenantId if provided (from middleware)
-      if (req.tenantId) {
-        bookingQuery.tenantId = new Types.ObjectId(req.tenantId);
+      const booking =
+        (await BookingModel.findOne({
+          scheduleId: schedule._id,
+          tenantId: schedule.tenantId,
+          status: { $in: ['pending', 'confirmed'] },
+        }).sort({ createdAt: -1 })) ??
+        (await BookingModel.findOne({
+          scheduleId: schedule._id,
+          tenantId: schedule.tenantId,
+          status: 'cancelled',
+          refundStatus: 'pending',
+        }));
+      if (!booking) {
+        return res
+          .status(409)
+          .json({ success: false, message: 'Este horario no tiene una reserva vigente' });
       }
 
-      // Update booking
-      const booking = await BookingModel.findOne(bookingQuery);
-      if (booking) {
-        booking.status = 'cancelled';
-        booking.notes = reason || 'Cancelado por el profesor';
-        await booking.save();
-      }
-
-      // Create penalty payment if amount provided
-      let payment = null;
-      if (penaltyAmount && penaltyAmount > 0 && schedule.studentId && booking) {
-        payment = await PaymentModel.create({
-          studentId: schedule.studentId,
-          professorId: professor._id,
-          bookingId: booking._id,
-          amount: penaltyAmount,
-          date: new Date(),
-          status: 'paid',
-          method: 'cash',
-          description: `Penalización por cancelación - ${reason || 'Sin motivo especificado'}`
-        });
-      }
-
-      // Free up the schedule
-      schedule.studentId = undefined;
-      schedule.isAvailable = true;
-      schedule.status = 'cancelled';
-      await schedule.save();
+      const result = await this.cancelBookingUseCase.execute({
+        bookingId: booking._id.toString(),
+        tenantId: schedule.tenantId.toString(),
+        actor: { type: 'professor', professorId: professor._id.toString() },
+        reason: body.data.reason ?? undefined,
+      });
 
       res.json({
-        message: 'Reserva cancelada exitosamente' + (payment ? ' con penalización registrada' : ''),
-        scheduleId: schedule._id,
-        paymentId: payment?._id
+        success: true,
+        data: { ...result, scheduleId: schedule._id.toString() },
+        message: 'Reserva cancelada exitosamente',
       });
     } catch (error) {
-      logger.error('Error cancelling booking', { error: (error as Error).message });
-      res.status(500).json({ error: 'Error interno del servidor' });
+      sendCancellationError(res, error, logger);
     }
   };
 

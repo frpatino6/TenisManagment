@@ -84,7 +84,7 @@ Si eres **profesor de tenis** en uno o más centros, puedes utilizar:
 ### Acciones sobre Reservas (desde el widget de horarios)
 - **Completar clase**: Marcar una reserva como realizada cuando la clase se impartió
 - **Registrar pago**: Indicar cuando el estudiante pagó la clase (efectivo, transferencia, etc.)
-- **Cancelar reserva**: Cancelar una clase con motivo opcional. Puedes aplicar **penalización** (monto en dinero) cuando el estudiante no asiste o cancela fuera de plazo
+- **Cancelar reserva**: Cancelar una clase con motivo opcional. Lo que el estudiante haya pagado se devuelve siempre a su saldo del club; no hay penalizaciones
 - **Ver detalle**: Consultar información del estudiante y la reserva
 
 ### Precios y Servicios
@@ -171,7 +171,7 @@ Si eres **estudiante o jugador** que toma clases en un centro, tienes acceso a:
 | Perfil | En pocas palabras |
 |--------|-------------------|
 | **Administrador del Centro** | Configura el club (precios, horarios, branding), gestiona profesores, canchas, reservas, pagos y estudiantes. Consulta métricas, reporte de deudas y administra torneos |
-| **Profesor** | Publica horarios, gestiona reservas (completar, cancelar, aplicar penalizaciones), registra pagos, ve estudiantes y sus balances, analiza ganancias y métricas |
+| **Profesor** | Publica horarios, gestiona reservas (completar, cancelar con devolución al saldo del estudiante), registra pagos, ve estudiantes y sus balances, analiza ganancias y métricas |
 | **Estudiante** | Reserva clases o canchas, paga (incluso en línea si el centro lo permite), solicita servicios, participa en ranking y torneos, gestiona favoritos y balance |
 
 ---

@@ -2,7 +2,7 @@
 
 > Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/003-limpieza-pantallas`; nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
 
-Status: Approved | Rama: feature/003-limpieza-pantallas
+Status: Done | Rama: feature/003-limpieza-pantallas
 
 1. flutter-implementer: ocultar botones "próximamente" en estudiante y profesor (archivos listados en requirements). Hecho cuando: grep de "próximamente|en desarrollo" no encuentra botones visibles.
 2. flutter-implementer: mensajes de error en lenguaje simple (helper único y uso en pantallas de reservas y pagos). Files: `mobile/lib/core/`.

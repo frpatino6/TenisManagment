@@ -8,7 +8,7 @@ Solo el dueño cambia una spec a `Status: Approved`. Los agentes no empiezan una
 |---|---|---|---|---|---|
 | 001 | Seguridad y permisos | 1 | Done | Piloto | M |
 | 002 | Acceso y registro | 1 | Done | Piloto | M |
-| 003 | Limpieza de pantallas a medias | 1 | Approved | Piloto | S |
+| 003 | Limpieza de pantallas a medias | 1 | Done | Piloto | S |
 | 004 | Cancelación y reembolsos (mínimo) | 2 | Draft | Piloto | M |
 | 005 | Trazabilidad de dinero (mínimo) | 2 | Draft | Piloto | M |
 | 006 | Avisos y recordatorios (mínimo) | 2 | Draft | Piloto | M |

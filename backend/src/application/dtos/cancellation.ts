@@ -10,9 +10,9 @@ export const BookingIdParamsSchema = z.object({
   id: z.string().regex(OBJECT_ID_PATTERN, 'Id de reserva inválido'),
 });
 
-export const AdminCancelBookingBodySchema = z
+export const CancelBookingBodySchema = z
   .object({
-    reason: z.string().trim().max(500, 'El motivo no puede superar 500 caracteres').optional(),
+    reason: z.string().trim().max(500, 'El motivo no puede superar 500 caracteres').nullish(),
   })
   .passthrough();
 
@@ -24,5 +24,5 @@ export const CancellationPolicySchema = z.object({
     .max(MAX_CANCELLATION_WINDOW_HOURS, `El máximo es ${MAX_CANCELLATION_WINDOW_HOURS} horas`),
 });
 
-export type AdminCancelBookingBodyDto = z.infer<typeof AdminCancelBookingBodySchema>;
+export type CancelBookingBodyDto = z.infer<typeof CancelBookingBodySchema>;
 export type CancellationPolicyDto = z.infer<typeof CancellationPolicySchema>;

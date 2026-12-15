@@ -48,8 +48,8 @@ router.put('/profile', requireClubMember, professorDashboardController.updatePro
 // Confirmar clase
 router.put('/schedule/:classId/confirm', requireClubMember, professorDashboardController.confirmClass);
 
-// Cancelar clase
-router.put('/schedule/:classId/cancel', requireClubMember, professorDashboardController.cancelClass);
+// Cancelar clase (misma lógica que cancel-booking)
+router.put('/schedule/:scheduleId/cancel', requireClubMember, professorDashboardController.cancelBooking);
 
 // Create a new schedule
 router.post('/schedules', requireClubMember, professorDashboardController.createSchedule);

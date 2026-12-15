@@ -885,6 +885,7 @@ describe('TenantAdminController', () => {
       const schedule = await ScheduleModel.create({
         tenantId: new Types.ObjectId(tenantId),
         professorId: new Types.ObjectId(),
+        studentId: student._id,
         date: new Date(),
         startTime: new Date(),
         endTime: new Date(),
@@ -908,12 +909,15 @@ describe('TenantAdminController', () => {
 
       expect(mockResponse.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          status: 'cancelled',
+          success: true,
+          data: expect.objectContaining({ bookingId: booking.id, status: 'cancelled', refundedAmount: 0 }),
         }),
       );
 
       const updatedBooking = await BookingModel.findById(booking._id);
       expect(updatedBooking?.status).toBe('cancelled');
+      expect(updatedBooking?.cancelledBy).toBe('admin');
+      expect(updatedBooking?.cancellationReason).toBe('Test cancellation');
 
       const updatedSchedule = await ScheduleModel.findById(schedule._id);
       expect(updatedSchedule?.isAvailable).toBe(true);

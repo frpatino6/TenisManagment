@@ -18,6 +18,11 @@ import { JoinTenantParamsSchema } from '../dtos/joinRequest';
 import { BookingService } from '../services/BookingService';
 import { BalanceService } from '../services/BalanceService';
 import { ScheduleValidationService } from '../services/ScheduleValidationService';
+import { CancelBookingUseCase, CancellationRequest } from '../use-cases/CancelBookingUseCase';
+import { createCancelBookingUseCase } from '../../infrastructure/di/cancelBookingFactory';
+import { BookingIdParamsSchema } from '../dtos/cancellation';
+import { sendCancellationError, sendValidationError } from './cancellationHttp';
+import { Logger } from '../../infrastructure/services/Logger';
 import { Types } from 'mongoose';
 
 // Default base pricing
@@ -50,11 +55,81 @@ export class StudentDashboardController {
   private tenantService: TenantService;
   private bookingService: BookingService;
   private balanceService: BalanceService;
+  private cancelBookingUseCase: CancelBookingUseCase;
+  private cancellationLogger = new Logger({ controller: 'StudentDashboardController' });
 
-  constructor() {
+  constructor(cancelBookingUseCase: CancelBookingUseCase = createCancelBookingUseCase()) {
     this.tenantService = new TenantService();
     this.bookingService = new BookingService();
     this.balanceService = new BalanceService();
+    this.cancelBookingUseCase = cancelBookingUseCase;
+  }
+
+  /**
+   * GET /api/student-dashboard/bookings/:id/cancellation-preview
+   * Muestra al estudiante qué pasará con su dinero antes de confirmar.
+   */
+  public getCancellationPreview = async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const request = await this.buildStudentCancellationRequest(req, res);
+      if (!request) return;
+
+      const preview = await this.cancelBookingUseCase.preview(request);
+      return res.json({ success: true, data: preview });
+    } catch (error) {
+      return sendCancellationError(res, error, this.cancellationLogger);
+    }
+  };
+
+  /**
+   * POST /api/student-dashboard/bookings/:id/cancel
+   */
+  public cancelBooking = async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const request = await this.buildStudentCancellationRequest(req, res);
+      if (!request) return;
+
+      const result = await this.cancelBookingUseCase.execute(request);
+      const message =
+        result.refundedAmount > 0
+          ? 'Reserva cancelada. El monto pagado fue devuelto a tu saldo del club'
+          : 'Reserva cancelada';
+      return res.json({ success: true, data: result, message });
+    } catch (error) {
+      return sendCancellationError(res, error, this.cancellationLogger);
+    }
+  };
+
+  private async buildStudentCancellationRequest(
+    req: AuthenticatedRequest,
+    res: Response,
+  ): Promise<CancellationRequest | null> {
+    const params = BookingIdParamsSchema.safeParse(req.params);
+    if (!params.success) {
+      sendValidationError(res, params.error);
+      return null;
+    }
+    if (!req.tenantId) {
+      res.status(400).json({ success: false, message: 'X-Tenant-ID es requerido' });
+      return null;
+    }
+    const firebaseUid = req.user?.uid;
+    if (!firebaseUid) {
+      res.status(401).json({ success: false, message: 'Usuario no autenticado' });
+      return null;
+    }
+    const authUser = await AuthUserModel.findOne({ firebaseUid });
+    const student = authUser ? await StudentModel.findOne({ authUserId: authUser._id }) : null;
+    if (!student) {
+      res.status(404).json({ success: false, message: 'Perfil de estudiante no encontrado' });
+      return null;
+    }
+
+    return {
+      bookingId: params.data.id,
+      tenantId: req.tenantId,
+      actor: { type: 'student', studentId: student._id.toString() },
+    };
   }
 
   /**

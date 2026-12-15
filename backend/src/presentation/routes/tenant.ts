@@ -27,6 +27,10 @@ router.get('/me', controller.getTenantInfo);
 router.use(extractTenantId);
 router.use(requireTenantAccess(tenantService));
 
+// Código para que los alumnos se unan al club
+router.get('/join-code', controller.getJoinCode);
+router.post('/join-code/regenerate', controller.regenerateJoinCode);
+
 // Configuración del centro
 router.put('/me', controller.updateTenantConfig);
 router.put('/operating-hours', controller.updateOperatingHours);

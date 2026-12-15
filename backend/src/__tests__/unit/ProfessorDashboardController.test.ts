@@ -136,6 +136,7 @@ describe('ProfessorDashboardController', () => {
       const mockSchedule = {
         _id: 'schedule-id',
         professorId: 'prof-id',
+        tenantId: '507f1f77bcf86cd799439011',
         studentId: 'student-id',
         startTime: new Date(),
         status: 'booked',
@@ -153,6 +154,7 @@ describe('ProfessorDashboardController', () => {
       mockRequest.user = { uid: 'firebase-uid' };
       mockRequest.params = { scheduleId: 'schedule-id' };
       mockRequest.body = { paymentAmount: 50000 };
+      mockRequest.tenantId = '507f1f77bcf86cd799439011';
 
       AuthUserModel.findOne.mockResolvedValue(mockAuthUser);
       ProfessorModel.findOne.mockResolvedValue(mockProfessor);

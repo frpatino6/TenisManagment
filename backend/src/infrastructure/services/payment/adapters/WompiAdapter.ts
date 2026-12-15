@@ -1,5 +1,5 @@
-import { createHash } from 'crypto';
-import { PaymentGateway, PaymentIntent, PaymentResult } from '../../../../domain/services/payment/PaymentGateway';
+import { createHash, timingSafeEqual } from 'crypto';
+import { PaymentGateway, PaymentIntent, PaymentResult, WebhookSignatureError } from '../../../../domain/services/payment/PaymentGateway';
 import { AuthUserDocument } from '../../../database/models/AuthUserModel';
 import { TenantDocument } from '../../../database/models/TenantModel';
 import { Logger } from '../../Logger';
@@ -47,6 +47,33 @@ export class WompiAdapter implements PaymentGateway {
         return config;
     }
 
+    /**
+     * Verifica el checksum del aviso y falla cerrado: sin eventsKey o sin firma se rechaza.
+     * Wompi: SHA256(id + status + amount_in_cents + timestamp + eventsKey)
+     */
+    private verifyWebhookSignature(data: any, eventsKey?: string): void {
+        const reference = data.data.transaction.reference;
+        const checksum: unknown = data.signature?.checksum;
+
+        if (!eventsKey || typeof checksum !== 'string' || !checksum) {
+            this.logger.error('[WompiAdapter] Unverifiable webhook rejected', {
+                reference,
+                hasEventsKey: Boolean(eventsKey),
+            });
+            throw new WebhookSignatureError('Missing signature or events key');
+        }
+
+        const { id, status, amount_in_cents } = data.data.transaction;
+        const rawString = `${id}${status}${amount_in_cents}${data.timestamp}${eventsKey}`;
+        const expected = Buffer.from(createHash('sha256').update(rawString).digest('hex'));
+        const received = Buffer.from(checksum.toLowerCase());
+
+        if (expected.length !== received.length || !timingSafeEqual(expected, received)) {
+            this.logger.error('[WompiAdapter] Invalid webhook signature', { reference });
+            throw new WebhookSignatureError('Invalid signature');
+        }
+    }
+
     private getTransactionsBaseUrl(isTest: boolean): string {
         return isTest
             ? 'https://api-sandbox.wompi.co/v1/transactions/'
@@ -61,6 +88,9 @@ export class WompiAdapter implements PaymentGateway {
         options?: { redirectUrl?: string }
     ): Promise<PaymentIntent> {
         const config = this.getWompiConfig(tenant);
+        if (!config.eventsKey) {
+            throw new Error('Cobro online pendiente de configurar. Usa pago manual.');
+        }
         const reference = this.generateReference();
 
         // Wompi works with cents for COP
@@ -102,27 +132,7 @@ export class WompiAdapter implements PaymentGateway {
         // Wompi sends { event: '...', data: { transaction: ... }, signature: ... }
         const eventData = data.data.transaction;
 
-        // Verify signature using config.eventsKey if available
-        if (config.eventsKey && data.signature && data.signature.checksum) {
-            const { checksum } = data.signature;
-            const timestamp = data.timestamp;
-            const { id, status, amount_in_cents } = eventData;
-
-            // Concatenación según documentación de Wompi: 
-            // id + status + amount_in_cents + timestamp + eventsKey
-            const rawString = `${id}${status}${amount_in_cents}${timestamp}${config.eventsKey}`;
-            const calculatedChecksum = createHash('sha256').update(rawString).digest('hex');
-
-            if (calculatedChecksum !== checksum) {
-                this.logger.error('[WompiAdapter] Invalid webhook signature', {
-                    reference: eventData.reference,
-                    expected: calculatedChecksum,
-                    received: checksum
-                });
-                throw new Error('Invalid signature');
-            }
-            this.logger.info(`[WompiAdapter] Signature verified for ref: ${eventData.reference}`);
-        }
+        this.verifyWebhookSignature(data, config.eventsKey);
 
         const statusMap: Record<string, 'APPROVED' | 'DECLINED' | 'VOIDED' | 'ERROR'> = {
             'APPROVED': 'APPROVED',

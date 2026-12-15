@@ -10,6 +10,7 @@ import '../../../../core/widgets/error_widget.dart';
 import '../../../../core/exceptions/exceptions.dart';
 import '../providers/tenant_admin_provider.dart';
 import '../../domain/models/tenant_metrics_model.dart';
+import '../widgets/join_code_dialog.dart';
 
 class TenantAdminHomeScreen extends ConsumerWidget {
   const TenantAdminHomeScreen({super.key});
@@ -464,6 +465,17 @@ class TenantAdminHomeScreen extends ConsumerWidget {
               icon: Icons.emoji_events,
               color: const Color(0xFFFFD700),
               onTap: () => context.push('/tournaments'),
+            ),
+            _buildQuickActionCard(
+              context,
+              title: 'Código del club',
+              subtitle: 'Invitar alumnos',
+              icon: Icons.qr_code,
+              color: Colors.teal,
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (_) => const JoinCodeDialog(),
+              ),
             ),
           ],
         ),

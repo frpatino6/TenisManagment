@@ -16,7 +16,7 @@ import '../../domain/models/tenant_payment_model.dart';
 import '../../domain/models/tenant_debt_report_model.dart';
 
 /// Infrastructure implementation of [TenantAdminRepository]
-/// 
+///
 /// Handles all HTTP communication, authentication, and data parsing.
 /// This is where all "dirty" infrastructure concerns live.
 class TenantAdminRepositoryImpl implements TenantAdminRepository {
@@ -27,8 +27,8 @@ class TenantAdminRepositoryImpl implements TenantAdminRepository {
   TenantAdminRepositoryImpl({
     required AppHttpClient httpClient,
     FirebaseAuth? auth,
-  })  : _httpClient = httpClient,
-        _auth = auth ?? FirebaseAuth.instance;
+  }) : _httpClient = httpClient,
+       _auth = auth ?? FirebaseAuth.instance;
 
   /// Get authorization headers
   Future<Map<String, String>> _getAuthHeaders() async {
@@ -82,6 +82,38 @@ class TenantAdminRepositoryImpl implements TenantAdminRepository {
         message: 'Error desconocido: ${e.toString()}',
       );
     }
+  }
+
+  @override
+  Future<String> getJoinCode() => _requestJoinCode(regenerate: false);
+
+  @override
+  Future<String> regenerateJoinCode() => _requestJoinCode(regenerate: true);
+
+  Future<String> _requestJoinCode({required bool regenerate}) async {
+    final headers = await _getAuthHeaders();
+    final response = regenerate
+        ? await _httpClient.post(
+            Uri.parse('$_baseUrl/tenant/join-code/regenerate'),
+            headers: headers,
+          )
+        : await _httpClient.get(
+            Uri.parse('$_baseUrl/tenant/join-code'),
+            headers: headers,
+          );
+
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      throw AuthException.tokenExpired();
+    }
+    if (response.statusCode != 200) {
+      throw NetworkException.serverError(
+        statusCode: response.statusCode,
+        message: 'Error al obtener el código del club',
+      );
+    }
+
+    final data = json.decode(response.body) as Map<String, dynamic>;
+    return (data['data'] as Map<String, dynamic>)['code'] as String;
   }
 
   @override

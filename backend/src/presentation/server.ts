@@ -13,9 +13,12 @@ import { config } from '../infrastructure/config';
 import { Logger } from '../infrastructure/services/Logger';
 import { requestIdMiddleware } from '../application/middleware/requestId';
 import { requestLoggerMiddleware } from '../application/middleware/requestLogger';
+import { hideSecrets } from './jsonReplacer';
 
 const app: Application = express();
 const logger = new Logger({ service: 'backend', env: config.nodeEnv });
+
+app.set('json replacer', hideSecrets);
 
 // 1. Security middlewares
 app.use(helmet());

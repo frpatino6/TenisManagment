@@ -21,6 +21,18 @@ export class ProfessorDashboardController {
   private bookingService = new BookingService();
   private balanceService = new BalanceService();
 
+  /** Alumnos con reserva con este profesor, en el club del request o en sus clubes activos. */
+  private async findStudentIds(professorId: Types.ObjectId, tenantId?: string) {
+    const tenantIds = tenantId
+      ? [new Types.ObjectId(tenantId)]
+      : (await ProfessorTenantModel.find({ professorId, isActive: true })).map((link) => link.tenantId);
+    const scheduleIds = await ScheduleModel.find({
+      professorId,
+      tenantId: { $in: tenantIds },
+    }).distinct('_id');
+    return BookingModel.find({ scheduleId: { $in: scheduleIds } }).distinct('studentId');
+  }
+
   // Obtener información del profesor
   getProfessorInfo = async (req: Request, res: Response) => {
     logger.debug('getProfessorInfo called', { requestId: req.requestId });
@@ -66,7 +78,7 @@ export class ProfessorDashboardController {
       }
 
       // Calcular estadísticas reales
-      const totalStudents = await StudentModel.countDocuments({});
+      const totalStudents = (await this.findStudentIds(professor._id, req.tenantId)).length;
 
       // Calcular rating promedio basado en clases completadas
       const completedClasses = await ScheduleModel.countDocuments({
@@ -115,44 +127,16 @@ export class ProfessorDashboardController {
         return res.status(404).json({ error: 'Profesor no encontrado' });
       }
 
-      // Obtener estudiantes reales de la base de datos
-      // Por ahora obtenemos todos los estudiantes, pero en el futuro deberíamos
-      // implementar una relación real entre profesor y estudiantes
-      const students = await StudentModel.find({}).limit(10);
+      const studentIds = await this.findStudentIds(professor._id, req.tenantId);
+      const students = await StudentModel.find({ _id: { $in: studentIds } });
 
-      // Transformar los datos para que coincidan con el formato esperado
-      const studentsData = await Promise.all(students.map(async (student) => {
-        // Obtener la próxima clase del estudiante
-        const nextClass = await ScheduleModel.findOne({
-          studentId: student._id,
-          date: { $gte: new Date() },
-          status: { $in: ['pending', 'confirmed'] }
-        }).sort({ date: 1, startTime: 1 });
-
-        // Contar clases del estudiante
-        const totalClasses = await ScheduleModel.countDocuments({
-          studentId: student._id,
-          status: 'completed'
-        });
-
-        // Calcular progreso basado en clases completadas
-        const progress = totalClasses > 0 ? Math.min(totalClasses / 20, 1.0) : 0.0; // Máximo 20 clases para 100%
-
-        // Determinar nivel basado en progreso
-        let level = 'Principiante';
-        if (progress >= 0.7) level = 'Avanzado';
-        else if (progress >= 0.3) level = 'Intermedio';
-
-        return {
-          id: student._id.toString(),
-          name: student.name,
-          email: student.email,
-          level: level,
-          nextClassDate: nextClass ? nextClass.date.toISOString().split('T')[0] : null,
-          nextClassTime: nextClass ? nextClass.startTime.toTimeString().split(' ')[0].substring(0, 5) : null,
-          totalClasses: totalClasses,
-          progress: progress,
-        };
+      const studentsData = students.map((student) => ({
+        id: student._id.toString(),
+        name: student.name,
+        email: student.email,
+        phone: student.phone,
+        membershipType: student.membershipType,
+        balance: student.balance,
       }));
 
       res.json({ items: studentsData });
@@ -1157,6 +1141,54 @@ export class ProfessorDashboardController {
     }
   };
 
+  /** El club del horario debe ser el del request o, sin header, uno activo del profesor. */
+  private async isScheduleClubAllowed(
+    professorId: Types.ObjectId,
+    scheduleTenantId: Types.ObjectId,
+    requestTenantId?: string,
+  ): Promise<boolean> {
+    if (requestTenantId) return scheduleTenantId?.toString() === requestTenantId;
+
+    const link = await ProfessorTenantModel.findOne({
+      professorId,
+      tenantId: scheduleTenantId,
+      isActive: true,
+    });
+    return Boolean(link);
+  }
+
+  /**
+   * Devuelve el horario solo si es del profesor autenticado y del club del request.
+   * Si no, deja la respuesta de error enviada y devuelve null sin modificar nada.
+   */
+  private async findOwnedSchedule(req: Request, res: Response) {
+    const authUser = await AuthUserModel.findOne({ firebaseUid: req.user?.uid });
+    if (!authUser) {
+      res.status(404).json({ error: 'Usuario no encontrado' });
+      return null;
+    }
+
+    const professor = await ProfessorModel.findOne({ authUserId: authUser._id });
+    if (!professor) {
+      res.status(403).json({ success: false, message: 'No autorizado para este horario' });
+      return null;
+    }
+
+    const schedule = await ScheduleModel.findById(req.params.scheduleId);
+    if (!schedule) {
+      res.status(404).json({ error: 'Horario no encontrado' });
+      return null;
+    }
+
+    const isOwner = schedule.professorId.toString() === professor._id.toString();
+    if (!isOwner || !(await this.isScheduleClubAllowed(professor._id, schedule.tenantId, req.tenantId))) {
+      res.status(403).json({ success: false, message: 'No autorizado para este horario' });
+      return null;
+    }
+
+    return { schedule, professor };
+  }
+
   /**
    * Delete a schedule
    */
@@ -1175,10 +1207,9 @@ export class ProfessorDashboardController {
         return res.status(400).json({ error: 'scheduleId es requerido' });
       }
 
-      const schedule = await ScheduleModel.findById(scheduleId);
-      if (!schedule) {
-        return res.status(404).json({ error: 'Horario no encontrado' });
-      }
+      const owned = await this.findOwnedSchedule(req, res);
+      if (!owned) return;
+      const { schedule } = owned;
 
       // Check if schedule is already booked
       if (!schedule.isAvailable && schedule.studentId) {
@@ -1215,10 +1246,9 @@ export class ProfessorDashboardController {
         return res.status(400).json({ error: 'scheduleId es requerido' });
       }
 
-      const schedule = await ScheduleModel.findById(scheduleId);
-      if (!schedule) {
-        return res.status(404).json({ error: 'Horario no encontrado' });
-      }
+      const owned = await this.findOwnedSchedule(req, res);
+      if (!owned) return;
+      const { schedule } = owned;
 
       // Check if schedule is already booked
       if (schedule.studentId) {
@@ -1261,10 +1291,9 @@ export class ProfessorDashboardController {
         return res.status(400).json({ error: 'scheduleId es requerido' });
       }
 
-      const schedule = await ScheduleModel.findById(scheduleId);
-      if (!schedule) {
-        return res.status(404).json({ error: 'Horario no encontrado' });
-      }
+      const owned = await this.findOwnedSchedule(req, res);
+      if (!owned) return;
+      const { schedule } = owned;
 
       schedule.isBlocked = false;
       schedule.blockReason = undefined;
@@ -1296,25 +1325,9 @@ export class ProfessorDashboardController {
         return res.status(400).json({ error: 'scheduleId es requerido' });
       }
 
-      const authUser = await AuthUserModel.findOne({ firebaseUid });
-      if (!authUser) {
-        return res.status(404).json({ error: 'Usuario no encontrado' });
-      }
-
-      const professor = await ProfessorModel.findOne({ authUserId: authUser._id });
-      if (!professor) {
-        return res.status(404).json({ error: 'Perfil de profesor no encontrado' });
-      }
-
-      // Find schedule and verify it belongs to this professor
-      const schedule = await ScheduleModel.findById(scheduleId);
-      if (!schedule) {
-        return res.status(404).json({ error: 'Horario no encontrado' });
-      }
-
-      if (schedule.professorId.toString() !== professor._id.toString()) {
-        return res.status(403).json({ error: 'No autorizado para completar esta clase' });
-      }
+      const owned = await this.findOwnedSchedule(req, res);
+      if (!owned) return;
+      const { schedule, professor } = owned;
 
       if (!schedule.studentId) {
         return res.status(400).json({ error: 'Este horario no tiene una reserva' });
@@ -1430,25 +1443,9 @@ export class ProfessorDashboardController {
         return res.status(400).json({ error: 'scheduleId es requerido' });
       }
 
-      const authUser = await AuthUserModel.findOne({ firebaseUid });
-      if (!authUser) {
-        return res.status(404).json({ error: 'Usuario no encontrado' });
-      }
-
-      const professor = await ProfessorModel.findOne({ authUserId: authUser._id });
-      if (!professor) {
-        return res.status(404).json({ error: 'Perfil de profesor no encontrado' });
-      }
-
-      // Find schedule
-      const schedule = await ScheduleModel.findById(scheduleId);
-      if (!schedule) {
-        return res.status(404).json({ error: 'Horario no encontrado' });
-      }
-
-      if (schedule.professorId.toString() !== professor._id.toString()) {
-        return res.status(403).json({ error: 'No autorizado para cancelar esta reserva' });
-      }
+      const owned = await this.findOwnedSchedule(req, res);
+      if (!owned) return;
+      const { schedule, professor } = owned;
 
       // Build booking query with tenantId filter if present
       const bookingQuery: any = { scheduleId: schedule._id };

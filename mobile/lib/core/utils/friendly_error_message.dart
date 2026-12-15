@@ -26,6 +26,9 @@ class FriendlyErrorMessage {
     if (error is AuthException && error.code == 'TOKEN_EXPIRED') {
       return _sessionExpired;
     }
+    if (error is AppException && error.userMessage.isNotEmpty) {
+      return error.userMessage;
+    }
     return _generic;
   }
 

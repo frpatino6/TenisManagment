@@ -90,6 +90,66 @@ void main() {
     );
 
     test(
+      'should throw AuthException with retry message on too-many-requests',
+      () async {
+        when(
+          () => mockFirebaseAuth.sendPasswordResetEmail(
+            email: any(named: 'email'),
+          ),
+        ).thenThrow(FirebaseAuthException(code: 'too-many-requests'));
+
+        expect(
+          () => authService.sendPasswordResetEmail('jugador@example.com'),
+          throwsA(
+            isA<AuthException>()
+                .having(
+                  (e) => e.message,
+                  'message',
+                  'Hiciste demasiados intentos. Espera unos minutos e inténtalo de nuevo',
+                )
+                .having((e) => e.code, 'code', 'too-many-requests'),
+          ),
+        );
+      },
+    );
+
+    test('should complete silently when the user does not exist', () async {
+      when(
+        () =>
+            mockFirebaseAuth.sendPasswordResetEmail(email: any(named: 'email')),
+      ).thenThrow(FirebaseAuthException(code: 'user-not-found'));
+
+      await expectLater(
+        authService.sendPasswordResetEmail('desconocido@example.com'),
+        completes,
+      );
+    });
+
+    test(
+      'should throw AuthException with generic message on non Firebase error',
+      () async {
+        when(
+          () => mockFirebaseAuth.sendPasswordResetEmail(
+            email: any(named: 'email'),
+          ),
+        ).thenThrow(Exception('socket closed'));
+
+        expect(
+          () => authService.sendPasswordResetEmail('jugador@example.com'),
+          throwsA(
+            isA<AuthException>()
+                .having(
+                  (e) => e.message,
+                  'message',
+                  'No pudimos enviar el correo. Inténtalo de nuevo más tarde',
+                )
+                .having((e) => e.code, 'code', 'PASSWORD_RESET_FAILED'),
+          ),
+        );
+      },
+    );
+
+    test(
       'should throw generic AuthException on unknown Firebase error',
       () async {
         when(

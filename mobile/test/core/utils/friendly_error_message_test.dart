@@ -59,6 +59,30 @@ void main() {
       );
     });
 
+    test('should show the message of a validation error', () {
+      final message = FriendlyErrorMessage.from(
+        ValidationException('El nombre es obligatorio'),
+      );
+
+      expect(message, 'El nombre es obligatorio');
+    });
+
+    test('should show the message of a domain error', () {
+      final message = FriendlyErrorMessage.from(
+        DomainException('No hay cupos disponibles'),
+      );
+
+      expect(message, 'No hay cupos disponibles');
+    });
+
+    test('should explain a 404 as not found', () {
+      final message = FriendlyErrorMessage.from(
+        NetworkException.serverError(statusCode: 404),
+      );
+
+      expect(message, 'No encontramos lo que buscabas.');
+    });
+
     test('should use a generic message for unknown errors without codes', () {
       final message = FriendlyErrorMessage.from(Exception('boom: null check'));
 

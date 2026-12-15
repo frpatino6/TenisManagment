@@ -24,6 +24,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   bool _rememberMe = false;
+  bool _isSendingReset = false;
 
   @override
   void dispose() {
@@ -226,7 +227,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
             ),
             TextButton(
-              onPressed: _handlePasswordReset,
+              onPressed: _isSendingReset ? null : _handlePasswordReset,
               child: const Text('¿Olvidaste tu contraseña?'),
             ),
           ],
@@ -381,6 +382,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       return;
     }
 
+    setState(() => _isSendingReset = true);
     try {
       await ref
           .read(authNotifierProvider.notifier)
@@ -396,6 +398,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       messenger.showSnackBar(
         SnackBar(content: Text(e.message), backgroundColor: colorScheme.error),
       );
+    } finally {
+      if (mounted) setState(() => _isSendingReset = false);
     }
   }
 

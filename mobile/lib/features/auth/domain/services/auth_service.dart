@@ -633,12 +633,19 @@ class AuthService {
             'Hiciste demasiados intentos. Espera unos minutos e inténtalo de nuevo',
             code: e.code,
           );
+        case 'user-not-found':
+          return;
         default:
           throw AuthException(
             'No pudimos enviar el correo. Inténtalo de nuevo más tarde',
             code: e.code,
           );
       }
+    } catch (_) {
+      throw AuthException(
+        'No pudimos enviar el correo. Inténtalo de nuevo más tarde',
+        code: 'PASSWORD_RESET_FAILED',
+      );
     }
   }
 

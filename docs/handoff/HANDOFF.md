@@ -69,3 +69,58 @@ Restricciones: no commitear sin pedirlo; no tocar otras bases del cluster Atlas;
 Pendiente del usuario: rotar contraseña de Atlas (está en el historial de git).
 
 ---
+
+## Handoff: 2026-12-14
+
+### Current Task State
+Spec 001 (seguridad y permisos) terminada y **mergeada** a `main` (PR #163, `fb719319`; backend 3.1.0). Spec 002: solo la tarea 0 (hotfix de `/firebase/register`) hecha, **sin commit**, en el worktree `/Users/fernando/Developer/Apps/TenisManagment-002` (rama `fix/002-firebase-register`, creada antes del merge). No se comprobó si el merge desplegó algo.
+
+### Key Decisions
+- El usuario pidió la 002 sin subagentes; la 001 se hizo directamente con Sonnet. La app no la usa nadie todavía.
+- El usuario prefiere trabajar en el repo principal, no en worktrees.
+- 001: alumnos se unen a un club con código (sin lista abierta); Wompi sin firma o sin `eventsKey` se rechaza; `/api/professor` y `/api/student` eliminadas; secretos de pago ocultos en el JSON (`backend/src/presentation/jsonReplacer.ts`).
+- Las specs 001 y 002 siguen marcadas `Draft` en `docs/specs/`.
+
+### Modified Files
+- 001: ver PR #163.
+- 002 (sin commit): `FirebaseAuthController.ts`, `dtos/auth.ts`, `middleware/firebaseAuth.ts`, `routes/firebaseAuth.ts`, `mobile/.../auth_service.dart`, sus tests y `firebase-register-route.test.ts`.
+
+### Blockers / Open Questions
+- **URGENTE:** el repo es público y la contraseña actual de MongoDB Atlas (usuario `frpatino6Coffe`) está en su historial. La cambia el usuario en Atlas > Database Access. Luego actualizar `MONGO_URI` en `backend/.env`, en `/Users/fernando/Developer/Apps/admin-environments/backend/.env` y donde haya despliegues. Se ofreció poner el repo en privado; sin respuesta.
+- 002: ¿profesores solo por invitación? ¿correo de bienvenida con Firebase Auth?
+- Aviso de GitGuardian por la clave iOS de Firebase: clave de cliente, sin acción.
+
+### Next Steps
+1. Cambiar la contraseña de Atlas.
+2. 002 tarea 0: traer `main` a la rama, commit, PR. La app actual no envía token: desplegar backend y app a la vez.
+3. Menores de la revisión de la 001: error 500 en vez de 4xx al iniciar pago sin `eventsKey`; `any` en `verifyWebhookSignature`; tests de `joinTenantByCode` y `_requestJoinCode`; dos comentarios mal ubicados.
+4. Subir `mobile/pubspec.yaml` (3.0.1) antes de desplegar la web.
+5. Probar los tres roles en el simulador.
+6. Resto de la spec 002.
+
+### Critical Context
+- El backend vincula cuentas por correo sin exigir correo verificado (riesgo abierto, añadir a 002).
+- Wompi en `tennis_mgmt`: solo claves de prueba, cobro apagado, 0 transacciones.
+- Varias llamadas del profesor en la app no envían `X-Tenant-ID`; el backend lo tolera a propósito.
+- `flutter analyze` muestra miles de errores de `mobile/build/ios` (generados); ignorar.
+- Entorno local: ver el handoff del 2026-12-10.
+
+### Model Summary
+- 001 mergeada (PR #163), backend 3.1.0, 707 tests backend y 463 Flutter en la rama.
+- Sin probar en simulador ni contra Wompi/Firebase reales.
+- 002 tarea 0 sin commit en worktree aparte.
+- Contraseña de Atlas expuesta en repo público: pendiente.
+- Nadie usa la app.
+- Menores de la revisión pendientes.
+- Specs en `Draft`.
+- Despliegue tras el merge sin verificar.
+
+### Handoff Context (paste into next session)
+Lee `AGENTS.md` y este archivo. `main` incluye la spec 001.
+Pregunta primero si ya cambió la contraseña de Atlas.
+Luego: `cd ../TenisManagment-002 && git status` para terminar la tarea 0 de la 002.
+Tests: `cd backend && npm test`; `cd mobile && flutter test`.
+Responder en español, corto y en lenguaje sencillo; hacer solo lo pedido.
+No commitear ni desplegar sin pedirlo. En Atlas tocar solo `tennis_mgmt`.
+
+---

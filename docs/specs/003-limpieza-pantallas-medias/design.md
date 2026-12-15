@@ -1,6 +1,6 @@
 # Diseño 003
 
-Status: Draft
+Status: Approved
 
 ## Capas
 Solo Flutter. Quitar o condicionar los widgets listados en requirements. Un helper de mensajes de error amigable en `core/` (reutilizar si ya existe antes de crear). Sin cambios de backend ni de API ni de datos.

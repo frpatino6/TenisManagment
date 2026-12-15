@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../providers/payment_providers.dart';
-import '../../../../core/exceptions/exceptions.dart';
+import '../../../../core/utils/friendly_error_message.dart';
 import '../../../student/presentation/providers/student_provider.dart';
 import '../../../booking/presentation/providers/booking_provider.dart';
 import '../../../../core/constants/timeouts.dart';
@@ -233,13 +233,9 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
 
                         if (context.mounted && paymentState.hasError) {
                           final error = paymentState.error;
-                          final message = error is AppException
-                              ? error.userMessage
-                              : error?.toString() ?? "Desconocido";
-
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Error al iniciar pago: $message'),
+                              content: Text(FriendlyErrorMessage.from(error)),
                             ),
                           );
                         }

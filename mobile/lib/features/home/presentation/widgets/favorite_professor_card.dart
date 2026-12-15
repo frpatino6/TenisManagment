@@ -292,7 +292,7 @@ class FavoriteProfessorCard extends ConsumerWidget {
         return DateFormat('EEE d MMM, HH:mm', 'es').format(startTime);
       }
     } catch (e) {
-      return 'Próximamente';
+      return 'Por confirmar';
     }
   }
 }

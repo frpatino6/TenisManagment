@@ -616,8 +616,29 @@ class AuthService {
   Future<void> sendPasswordResetEmail(String email) async {
     try {
       await _firebaseAuth.sendPasswordResetEmail(email: email);
-    } catch (e) {
-      rethrow;
+    } on FirebaseAuthException catch (e) {
+      switch (e.code) {
+        case 'invalid-email':
+          throw AuthException(
+            'Escribe un correo electrónico válido',
+            code: e.code,
+          );
+        case 'network-request-failed':
+          throw AuthException(
+            'Revisa tu conexión a internet e inténtalo de nuevo',
+            code: e.code,
+          );
+        case 'too-many-requests':
+          throw AuthException(
+            'Hiciste demasiados intentos. Espera unos minutos e inténtalo de nuevo',
+            code: e.code,
+          );
+        default:
+          throw AuthException(
+            'No pudimos enviar el correo. Inténtalo de nuevo más tarde',
+            code: e.code,
+          );
+      }
     }
   }
 

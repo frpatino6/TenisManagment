@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/exceptions/app_exception.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/custom_button.dart';
@@ -225,16 +226,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
             ),
             TextButton(
-              onPressed: () {
-                // TODO: TEN-109 - Implementar recuperación de contraseña
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Función de recuperación de contraseña próximamente',
-                    ),
-                  ),
-                );
-              },
+              onPressed: _handlePasswordReset,
               child: const Text('¿Olvidaste tu contraseña?'),
             ),
           ],
@@ -369,6 +361,41 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
     } catch (_) {
       // Error handled by provider
+    }
+  }
+
+  Future<void> _handlePasswordReset() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
+    final email = _emailController.text.trim();
+
+    if (email.isEmpty) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: const Text(
+            'Escribe tu correo arriba para enviarte el enlace de recuperación',
+          ),
+          backgroundColor: colorScheme.error,
+        ),
+      );
+      return;
+    }
+
+    try {
+      await ref
+          .read(authNotifierProvider.notifier)
+          .sendPasswordResetEmail(email);
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Te enviamos un correo para restablecer tu contraseña. Revisa tu bandeja de entrada',
+          ),
+        ),
+      );
+    } on AppException catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(e.message), backgroundColor: colorScheme.error),
+      );
     }
   }
 

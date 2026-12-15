@@ -65,6 +65,18 @@ void main() {
       expect(find.text('Continuar con Google'), findsOneWidget);
     });
 
+    testWidgets('should display forgot password action', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(child: MaterialApp(home: LoginScreen())),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(find.text('¿Olvidaste tu contraseña?'), findsOneWidget);
+    });
+
     testWidgets('should display register link', (WidgetTester tester) async {
       await tester.pumpWidget(
         ProviderScope(child: MaterialApp(home: LoginScreen())),

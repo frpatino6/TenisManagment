@@ -202,42 +202,6 @@ class StudentProfileScreen extends ConsumerWidget {
               ),
             ),
           ),
-
-          const Gap(32),
-
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    // TODO: Implementar contacto
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Función de contacto próximamente'),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.message),
-                  label: const Text('Contactar'),
-                ),
-              ),
-              const Gap(12),
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    // TODO: Implementar ver clases
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Función de clases próximamente'),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.calendar_today),
-                  label: const Text('Ver Clases'),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );

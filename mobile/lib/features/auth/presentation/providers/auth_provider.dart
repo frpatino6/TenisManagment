@@ -233,6 +233,10 @@ class AuthNotifier extends Notifier<AsyncValue<UserModel?>> {
     }
   }
 
+  Future<void> sendPasswordResetEmail(String email) {
+    return ref.read(authServiceProvider).sendPasswordResetEmail(email);
+  }
+
   Future<void> signOut() async {
     try {
       ref.read(authLoadingProvider.notifier).setLoading(true);

@@ -81,6 +81,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       }
       if (currentPath == '/choose-role') return '/login';
 
+      if (currentPath == '/ranking') {
+        return user == null ? '/login' : RoleRoutePolicy.homeFor(user.role);
+      }
+
       if (user != null && user.isProfessor && user.pendingInvitation) {
         return currentPath == '/pending-invitation'
             ? null

@@ -790,9 +790,7 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
 
   void _cancelBooking(BookingModel booking) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Funcionalidad de cancelación en desarrollo'),
-      ),
+      const SnackBar(content: Text('Para cancelar, contacta al club')),
     );
   }
 }

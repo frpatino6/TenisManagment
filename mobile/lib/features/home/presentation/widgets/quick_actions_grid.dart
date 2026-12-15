@@ -195,15 +195,6 @@ class QuickActionsGrid extends StatelessWidget {
         },
       ),
       QuickAction(
-        title: 'Ranking',
-        subtitle: 'Ver posiciones y puntuaciones',
-        icon: Icons.leaderboard,
-        color: const Color(0xFFCCFF00),
-        onTap: () {
-          context.push('/ranking');
-        },
-      ),
-      QuickAction(
         title: 'Torneos',
         subtitle: 'Inscríbete y compite',
         icon: Icons.emoji_events,

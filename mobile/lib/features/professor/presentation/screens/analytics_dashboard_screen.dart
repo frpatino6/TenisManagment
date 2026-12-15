@@ -111,8 +111,6 @@ class _AnalyticsDashboardScreenState
             _buildMetricsSection(context, analytics.metrics),
             const Gap(24),
             _buildChartsSection(context, analytics.charts),
-            const Gap(24),
-            _buildQuickActionsSection(context),
           ],
         ),
       ),
@@ -241,66 +239,6 @@ class _AnalyticsDashboardScreenState
             padding: const EdgeInsets.only(bottom: 16),
             child: AnalyticsChartWidget(chartData: chart, height: 250),
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildQuickActionsSection(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Acciones Rápidas',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: colorScheme.onSurface,
-          ),
-        ),
-        const Gap(12),
-        Row(
-          children: [
-            Expanded(
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  // TODO: Export data
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Función de exportar en desarrollo'),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.download),
-                label: const Text('Exportar Datos'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: colorScheme.primary,
-                  foregroundColor: colorScheme.onPrimary,
-                ),
-              ),
-            ),
-            const Gap(12),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  // TODO: Share report
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Función de compartir en desarrollo'),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.share),
-                label: const Text('Compartir'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: colorScheme.primary,
-                  side: BorderSide(color: colorScheme.primary),
-                ),
-              ),
-            ),
-          ],
         ),
       ],
     );

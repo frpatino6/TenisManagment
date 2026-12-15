@@ -5,6 +5,7 @@ import 'package:gap/gap.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/utils/currency_utils.dart';
+import '../../../../core/utils/friendly_error_message.dart';
 import '../../../../core/constants/timeouts.dart';
 import '../../domain/models/booking_model.dart';
 import '../../domain/models/service_type.dart';
@@ -352,7 +353,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                                             ).showSnackBar(
                                               SnackBar(
                                                 content: Text(
-                                                  'Error: ${e.toString()}',
+                                                  FriendlyErrorMessage.from(e),
                                                 ),
                                                 backgroundColor:
                                                     colorScheme.error,
@@ -932,7 +933,10 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(error.toString(), style: GoogleFonts.inter()),
+          content: Text(
+            FriendlyErrorMessage.from(error),
+            style: GoogleFonts.inter(),
+          ),
           backgroundColor: Colors.red,
         ),
       );
@@ -989,7 +993,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
             ),
             const Gap(8),
             Text(
-              error.toString(),
+              FriendlyErrorMessage.from(error),
               style: GoogleFonts.inter(
                 fontSize: 14,
                 color: colorScheme.onSurfaceVariant,

@@ -14,6 +14,8 @@ import '../models/user_model.dart';
 /// Handles Firebase Auth, Google Sign-In, and backend API communication
 /// Manages user session state and authentication flows
 class AuthService {
+  static const roleRequiredCode = 'ROLE_REQUIRED';
+
   String get _baseUrl => AppConfig.authBaseUrl;
 
   final FirebaseAuth _firebaseAuth;
@@ -282,7 +284,7 @@ class AuthService {
               throw ValidationException.invalidField(
                 field: 'password',
                 reason:
-                    'La contraseña es muy débil. Debe tener al menos 6 caracteres',
+                    'La contraseña es muy débil. Debe tener al menos 8 caracteres y un número',
               );
             case 'invalid-email':
               throw ValidationException.invalidField(
@@ -395,7 +397,15 @@ class AuthService {
     }
   }
 
-  Future<UserModel> _authenticateWithBackend(User user) async {
+  Future<UserModel> completeRoleSelection(String role) async {
+    final user = currentFirebaseUser;
+    if (user == null) {
+      throw AuthException.notAuthenticated();
+    }
+    return _authenticateWithBackend(user, role: role);
+  }
+
+  Future<UserModel> _authenticateWithBackend(User user, {String? role}) async {
     _logger.debug('Autenticando con backend', {'userId': user.uid});
     try {
       // Wait a moment to ensure token is ready
@@ -422,7 +432,10 @@ class AuthService {
           .post(
             url,
             headers: {'Content-Type': 'application/json'},
-            body: json.encode({'idToken': idToken}),
+            body: json.encode({
+              'idToken': idToken,
+              if (role != null) 'role': role,
+            }),
           )
           .timeout(
             Timeouts.httpRequest,
@@ -446,10 +459,19 @@ class AuthService {
         String errorMessage;
         try {
           final errorData = json.decode(errorBody) as Map<String, dynamic>;
+          if (response.statusCode == 409 &&
+              errorData['code'] == roleRequiredCode) {
+            throw AuthException(
+              errorData['error'] as String? ?? 'Elige tu rol',
+              code: roleRequiredCode,
+            );
+          }
           errorMessage =
               errorData['error'] as String? ??
               errorData['details'] as String? ??
               'Error de autenticación en el servidor';
+        } on AuthException {
+          rethrow;
         } catch (_) {
           // If JSON cannot be parsed, use default message according to status code
           if (response.statusCode == 401) {

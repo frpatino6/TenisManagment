@@ -6,6 +6,7 @@
  */
 
 import { Request, Response } from 'express';
+import { z } from 'zod';
 import { TenantService, CreateTenantInput, UpdateTenantInput } from '../services/TenantService';
 import { TenantModel } from '../../infrastructure/database/models/TenantModel';
 import { BookingModel } from '../../infrastructure/database/models/BookingModel';
@@ -14,11 +15,36 @@ import { PaymentModel } from '../../infrastructure/database/models/PaymentModel'
 import { ProfessorTenantModel } from '../../infrastructure/database/models/ProfessorTenantModel';
 import { StudentTenantModel } from '../../infrastructure/database/models/StudentTenantModel';
 import { Logger } from '../../infrastructure/services/Logger';
+import {
+  TenantAdminInviteService,
+  TenantInviteNotFoundError,
+  TenantInviteInactiveError,
+  TenantInviteThrottledError,
+} from '../services/TenantAdminInviteService';
+import {
+  PasswordSetupDisabledError,
+  PasswordSetupRateLimitError,
+  PasswordSetupSendError,
+} from '../../domain/services/PasswordSetupMailer';
 
 const logger = new Logger({ module: 'SuperAdminController' });
 
+const CreateTenantSchema = z.object({
+  name: z.string().trim().min(2),
+  slug: z.string().trim().min(1).optional(),
+  domain: z.string().trim().min(1).optional(),
+  adminEmail: z.string().trim().toLowerCase().email(),
+  adminName: z.string().trim().min(2),
+  config: z.record(z.string(), z.unknown()).optional(),
+});
+
+const TenantIdParamsSchema = z.object({ id: z.string().regex(/^[a-f0-9]{24}$/i) });
+
 export class SuperAdminController {
-  constructor(private readonly tenantService: TenantService) {}
+  constructor(
+    private readonly tenantService: TenantService,
+    private readonly inviteService: TenantAdminInviteService = new TenantAdminInviteService(),
+  ) {}
 
   /**
    * POST /api/admin/tenants
@@ -32,12 +58,13 @@ export class SuperAdminController {
         return;
       }
 
-      const { name, slug, domain, adminEmail, adminName, config } = req.body;
-
-      if (!name || !adminEmail || !adminName) {
-        res.status(400).json({ error: 'name, adminEmail y adminName son requeridos' });
+      const parsed = CreateTenantSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Datos inválidos', errors: parsed.error.issues });
         return;
       }
+
+      const { name, slug, domain, adminEmail, adminName, config } = parsed.data;
 
       const input: CreateTenantInput = {
         name,
@@ -45,10 +72,14 @@ export class SuperAdminController {
         domain,
         adminEmail,
         adminName,
-        config,
+        config: config as CreateTenantInput['config'],
       };
 
       const tenant = await this.tenantService.createTenant(input, userId);
+      const welcomeEmail = await this.inviteService.sendWelcomeToNewAdmin(
+        tenant.adminUserId.toString(),
+        tenant._id.toString(),
+      );
 
       res.status(201).json({
         id: tenant._id.toString(),
@@ -57,6 +88,7 @@ export class SuperAdminController {
         domain: tenant.domain,
         isActive: tenant.isActive,
         createdAt: tenant.createdAt,
+        welcomeEmail,
       });
     } catch (error) {
       logger.error('Error creando tenant', { error: (error as Error).message });
@@ -65,6 +97,40 @@ export class SuperAdminController {
         res.status(409).json({ error: message });
       } else if (message.includes('Solo Super Admin')) {
         res.status(403).json({ error: message });
+      } else {
+        res.status(500).json({ error: 'Error interno del servidor' });
+      }
+    }
+  };
+
+  /**
+   * POST /api/admin/tenants/:id/admin-invite
+   * Reenviar correo de bienvenida al admin del club
+   */
+  resendAdminInvite = async (req: Request, res: Response): Promise<void> => {
+    const params = TenantIdParamsSchema.safeParse(req.params);
+    if (!params.success) {
+      res.status(400).json({ error: 'Id de club inválido', errors: params.error.issues });
+      return;
+    }
+    try {
+      const { email } = await this.inviteService.resendWelcome(params.data.id);
+      res.json({ message: 'Correo enviado', email });
+    } catch (error) {
+      logger.error('Error reenviando invitación al admin del club', {
+        tenantId: params.data.id,
+        error: (error as Error).message,
+      });
+      if (error instanceof TenantInviteNotFoundError) {
+        res.status(404).json({ error: error.message });
+      } else if (error instanceof TenantInviteInactiveError) {
+        res.status(409).json({ error: error.message });
+      } else if (error instanceof TenantInviteThrottledError || error instanceof PasswordSetupRateLimitError) {
+        res.status(429).json({ error: (error as Error).message });
+      } else if (error instanceof PasswordSetupDisabledError) {
+        res.status(503).json({ error: error.message });
+      } else if (error instanceof PasswordSetupSendError) {
+        res.status(502).json({ error: error.message });
       } else {
         res.status(500).json({ error: 'Error interno del servidor' });
       }

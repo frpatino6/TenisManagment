@@ -253,8 +253,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 if (value == null || value.isEmpty) {
                   return 'Por favor ingresa tu contraseña';
                 }
-                if (value.length < 6) {
-                  return 'La contraseña debe tener al menos 6 caracteres';
+                if (value.length < 8 || !RegExp(r'\d').hasMatch(value)) {
+                  return 'La contraseña debe tener al menos 8 caracteres y un número';
                 }
                 return null;
               },

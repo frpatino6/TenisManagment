@@ -9,6 +9,7 @@ class UserModel extends Equatable {
   final String? profileImageUrl;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final bool pendingInvitation;
 
   const UserModel({
     required this.id,
@@ -19,6 +20,7 @@ class UserModel extends Equatable {
     this.profileImageUrl,
     this.createdAt,
     this.updatedAt,
+    this.pendingInvitation = false,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -35,6 +37,7 @@ class UserModel extends Equatable {
       updatedAt: json['updatedAt'] != null
           ? DateTime.parse(json['updatedAt'] as String)
           : null,
+      pendingInvitation: json['pendingInvitation'] as bool? ?? false,
     );
   }
 
@@ -48,6 +51,7 @@ class UserModel extends Equatable {
       'profileImageUrl': profileImageUrl,
       'createdAt': createdAt?.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
+      'pendingInvitation': pendingInvitation,
     };
   }
 
@@ -60,6 +64,7 @@ class UserModel extends Equatable {
     String? profileImageUrl,
     DateTime? createdAt,
     DateTime? updatedAt,
+    bool? pendingInvitation,
   }) {
     return UserModel(
       id: id ?? this.id,
@@ -70,6 +75,7 @@ class UserModel extends Equatable {
       profileImageUrl: profileImageUrl ?? this.profileImageUrl,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      pendingInvitation: pendingInvitation ?? this.pendingInvitation,
     );
   }
 
@@ -87,6 +93,7 @@ class UserModel extends Equatable {
     profileImageUrl,
     createdAt,
     updatedAt,
+    pendingInvitation,
   ];
 
   @override

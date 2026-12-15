@@ -52,7 +52,12 @@ class AppConfig {
   static String get authBaseUrl => '$backendUrl/api/auth';
 
   /// URL de redirección para finalizar pagos
-  static String get paymentRedirectUrl => '$backendUrl/payment-complete';
+  static String get paymentRedirectUrl {
+    if (_environment == Environment.development) {
+      return 'https://tenismanagment.onrender.com/payment-complete';
+    }
+    return '$backendUrl/payment-complete';
+  }
 
   /// Nombre de la aplicación según el ambiente
   static String get appName {

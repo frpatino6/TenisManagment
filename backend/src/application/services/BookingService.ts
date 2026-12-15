@@ -10,6 +10,7 @@ import { TenantService } from './TenantService';
 import { BalanceService } from './BalanceService';
 import { ScheduleValidationService } from './ScheduleValidationService';
 import { Logger } from '../../infrastructure/services/Logger';
+import { isOnlinePaymentsActive } from './onlinePayments';
 
 const logger = new Logger({ module: 'BookingService' });
 
@@ -299,7 +300,7 @@ export class BookingService {
 
             const currentBalance = studentTenant?.balance || 0;
 
-            if (tenant?.config?.payments?.enableOnlinePayments) {
+            if (isOnlinePaymentsActive(tenant?.config)) {
                 if (currentBalance < price) {
                     throw new Error('Saldo insuficiente en este centro para realizar esta reserva');
                 }
@@ -419,7 +420,7 @@ export class BookingService {
             // This tracks that booking was paid with balance and prevents double-counting when admin confirms
             // Only create Payment if online payments are enabled (otherwise it's payment to professor)
             // IMPORTANT: Do NOT create wallet payment if payment was already processed externally (e.g., Wompi)
-            const enableOnlinePayments = tenant?.config?.payments?.enableOnlinePayments === true;
+            const enableOnlinePayments = isOnlinePaymentsActive(tenant?.config);
             
             // CRITICAL: Check if a payment already exists for this booking (e.g., from Wompi webhook)
             // This prevents creating duplicate payments when booking is created after Wompi payment

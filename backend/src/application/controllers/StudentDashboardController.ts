@@ -1219,8 +1219,11 @@ export class StudentDashboardController {
                              errorMessage.includes('conflict');
       
       // Return 409 Conflict for booking conflicts, 500 for other errors
-      const statusCode = isConflictError ? 409 : 500;
-      const defaultMessage = isConflictError 
+      const isInsufficientBalance = errorMessage.includes('Saldo insuficiente');
+      const statusCode = isInsufficientBalance ? 402 : isConflictError ? 409 : 500;
+      const defaultMessage = isInsufficientBalance
+        ? errorMessage
+        : isConflictError
         ? 'El horario seleccionado para esta cancha ya está ocupado'
         : 'Error interno del servidor';
       

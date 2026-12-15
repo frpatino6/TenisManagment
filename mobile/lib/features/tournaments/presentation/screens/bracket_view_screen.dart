@@ -106,87 +106,96 @@ class _BracketViewScreenState extends ConsumerState<BracketViewScreen> {
                       _buildChampionCelebration(bracket),
                     BracketTreeWidget(
                       bracket: bracket,
-                      onMatchTap: (match) async {
-                        final isBye =
-                            match.player1Id == null || match.player2Id == null;
-                        if (isBye && match.winnerId != null) {
-                          final nextMatch = match.nextMatchId != null
-                              ? bracket.matches
-                                    .where((m) => m.id == match.nextMatchId)
-                                    .firstOrNull
-                              : null;
+                      onMatchTap:
+                          !(ref.watch(currentUserProvider)?.isTenantAdmin ??
+                              false)
+                          ? null
+                          : (match) async {
+                              final isBye =
+                                  match.player1Id == null ||
+                                  match.player2Id == null;
+                              if (isBye && match.winnerId != null) {
+                                final nextMatch = match.nextMatchId != null
+                                    ? bracket.matches
+                                          .where(
+                                            (m) => m.id == match.nextMatchId,
+                                          )
+                                          .firstOrNull
+                                    : null;
 
-                          final alreadyAdvanced =
-                              nextMatch != null &&
-                              (nextMatch.player1Id == match.winnerId ||
-                                  nextMatch.player2Id == match.winnerId);
+                                final alreadyAdvanced =
+                                    nextMatch != null &&
+                                    (nextMatch.player1Id == match.winnerId ||
+                                        nextMatch.player2Id == match.winnerId);
 
-                          if (alreadyAdvanced) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Este avance por BYE ya fue procesado.',
-                                ),
-                                behavior: SnackBarBehavior.floating,
-                              ),
-                            );
-                            return;
-                          }
-                        }
+                                if (alreadyAdvanced) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Este avance por BYE ya fue procesado.',
+                                      ),
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                  return;
+                                }
+                              }
 
-                        final result = await showDialog<Map<String, dynamic>>(
-                          context: context,
-                          builder: (context) => TournamentMatchResultDialog(
-                            match: match,
-                            player1Name: match.player1Name,
-                            player2Name: match.player2Name,
-                          ),
-                        );
+                              final result =
+                                  await showDialog<Map<String, dynamic>>(
+                                    context: context,
+                                    builder: (context) =>
+                                        TournamentMatchResultDialog(
+                                          match: match,
+                                          player1Name: match.player1Name,
+                                          player2Name: match.player2Name,
+                                        ),
+                                  );
 
-                        if (result != null) {
-                          setState(() => _isProcessing = true);
-                          try {
-                            await ref
-                                .read(
-                                  bracketProvider(
-                                    widget.tournamentId,
-                                    widget.categoryId,
-                                  ).notifier,
-                                )
-                                .recordMatchResult(
-                                  matchId: match.id,
-                                  winnerId: result['winnerId'] as String,
-                                  score: result['score'] as String,
-                                );
+                              if (result != null) {
+                                setState(() => _isProcessing = true);
+                                try {
+                                  await ref
+                                      .read(
+                                        bracketProvider(
+                                          widget.tournamentId,
+                                          widget.categoryId,
+                                        ).notifier,
+                                      )
+                                      .recordMatchResult(
+                                        matchId: match.id,
+                                        winnerId: result['winnerId'] as String,
+                                        score: result['score'] as String,
+                                      );
 
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Resultado registrado exitosamente',
-                                  ),
-                                  backgroundColor: Colors.green,
-                                  behavior: SnackBarBehavior.floating,
-                                ),
-                              );
-                            }
-                          } catch (e) {
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('Error: ${e.toString()}'),
-                                  backgroundColor: Colors.red,
-                                  behavior: SnackBarBehavior.floating,
-                                ),
-                              );
-                            }
-                          } finally {
-                            if (mounted) {
-                              setState(() => _isProcessing = false);
-                            }
-                          }
-                        }
-                      },
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Resultado registrado exitosamente',
+                                        ),
+                                        backgroundColor: Colors.green,
+                                        behavior: SnackBarBehavior.floating,
+                                      ),
+                                    );
+                                  }
+                                } catch (e) {
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text('Error: ${e.toString()}'),
+                                        backgroundColor: Colors.red,
+                                        behavior: SnackBarBehavior.floating,
+                                      ),
+                                    );
+                                  }
+                                } finally {
+                                  if (mounted) {
+                                    setState(() => _isProcessing = false);
+                                  }
+                                }
+                              }
+                            },
                     ),
                   ],
                 ),

@@ -9,7 +9,7 @@ import '../models/tenant_payment_model.dart';
 import '../models/tenant_debt_report_model.dart';
 
 /// Repository interface for tenant admin data operations
-/// 
+///
 /// This is a domain contract that defines the operations needed by the business logic.
 /// Implementations should be in the infrastructure layer.
 abstract class TenantAdminRepository {
@@ -130,10 +130,7 @@ abstract class TenantAdminRepository {
   Future<void> confirmBooking(String bookingId, {String? paymentStatus});
 
   /// Get booking statistics
-  Future<BookingStatsModel> getBookingStats({
-    DateTime? from,
-    DateTime? to,
-  });
+  Future<BookingStatsModel> getBookingStats({DateTime? from, DateTime? to});
 
   /// Get list of students with filters and pagination
   Future<TenantStudentsResponse> getStudents({
@@ -155,4 +152,9 @@ abstract class TenantAdminRepository {
 
   /// Confirm a manual payment
   Future<void> confirmPayment(String paymentId);
+
+  /// Código que los alumnos usan para unirse al club.
+  Future<String> getJoinCode();
+
+  Future<String> regenerateJoinCode();
 }

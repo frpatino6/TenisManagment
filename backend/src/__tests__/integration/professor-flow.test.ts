@@ -17,7 +17,6 @@ import { BookingModel } from '../../infrastructure/database/models/BookingModel'
 import { PaymentModel } from '../../infrastructure/database/models/PaymentModel';
 import { ServiceModel } from '../../infrastructure/database/models/ServiceModel';
 import { MongoProfessorRepository, MongoStudentRepository, MongoScheduleRepository, MongoBookingRepository, MongoPaymentRepository, MongoServiceRepository } from '../../infrastructure/repositories/MongoRepositories';
-import { ProfessorController } from '../../application/controllers/ProfessorController';
 import { ProfessorDashboardController } from '../../application/controllers/ProfessorDashboardController';
 
 describe('Professor Flow Integration Tests', () => {
@@ -29,7 +28,6 @@ describe('Professor Flow Integration Tests', () => {
   let bookingRepository: MongoBookingRepository;
   let paymentRepository: MongoPaymentRepository;
   let serviceRepository: MongoServiceRepository;
-  let professorController: ProfessorController;
   let professorDashboardController: ProfessorDashboardController;
 
   beforeAll(async () => {
@@ -45,7 +43,6 @@ describe('Professor Flow Integration Tests', () => {
     bookingRepository = new MongoBookingRepository();
     paymentRepository = new MongoPaymentRepository();
     serviceRepository = new MongoServiceRepository();
-    professorController = new ProfessorController();
     professorDashboardController = new ProfessorDashboardController();
   });
 

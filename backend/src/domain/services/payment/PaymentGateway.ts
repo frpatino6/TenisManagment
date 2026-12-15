@@ -54,3 +54,10 @@ export interface PaymentGateway {
         tenant: TenantDocument,
     ): Promise<PaymentResult>;
 }
+
+export class WebhookSignatureError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = 'WebhookSignatureError';
+    }
+}

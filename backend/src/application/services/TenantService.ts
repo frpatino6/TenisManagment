@@ -5,6 +5,7 @@
  * Servicio para gestionar tenants, relaciones usuario-tenant y validaciones de acceso
  */
 
+import { randomInt } from 'crypto';
 import { Types } from 'mongoose';
 import { TenantModel, TenantDocument, TenantConfig } from '../../infrastructure/database/models/TenantModel';
 import { TenantAdminModel, TenantAdminDocument } from '../../infrastructure/database/models/TenantAdminModel';
@@ -47,6 +48,25 @@ export interface UserTenantInfo {
 export interface TenantAccessResult {
   hasAccess: boolean;
   reason?: string;
+}
+
+/**
+ * Une la configuración nueva con la guardada: lo que el request no envía
+ * (en particular las claves de pago) se conserva.
+ */
+export function mergeTenantConfig<T extends { payments?: { wompi?: object } }>(current: T | undefined, changes: T): T {
+  const payments =
+    current?.payments || changes.payments
+      ? {
+          ...current?.payments,
+          ...changes.payments,
+          ...((current?.payments?.wompi || changes.payments?.wompi) && {
+            wompi: { ...current?.payments?.wompi, ...changes.payments?.wompi },
+          }),
+        }
+      : undefined;
+
+  return { ...current, ...changes, ...(payments && { payments }) };
 }
 
 export class TenantService {
@@ -163,10 +183,14 @@ export class TenantService {
         }
       }
 
+      const changes = input.config
+        ? { ...input, config: mergeTenantConfig(tenant.toObject().config, input.config) }
+        : input;
+
       // Actualizar tenant
       const updated = await TenantModel.findByIdAndUpdate(
         tenantId,
-        { $set: input },
+        { $set: changes },
         { new: true, runValidators: true },
       );
 
@@ -413,6 +437,39 @@ export class TenantService {
       });
       throw error;
     }
+  }
+
+  async isStudentMember(studentId: string, tenantId: string): Promise<boolean> {
+    const link = await StudentTenantModel.findOne({ studentId, tenantId, isActive: true });
+    return Boolean(link);
+  }
+
+  async getStudentTenantIds(studentId: string): Promise<string[]> {
+    const links = await StudentTenantModel.find({ studentId, isActive: true }).select('tenantId');
+    return links.map((link) => link.tenantId.toString());
+  }
+
+  /** Vincula al alumno solo si el código corresponde a un club activo. */
+  async joinStudentByCode(studentId: string, code: string): Promise<{ id: string; name: string } | null> {
+    const tenant = await TenantModel.findOne({ joinCode: code.trim().toUpperCase(), isActive: true });
+    if (!tenant) return null;
+
+    await this.addStudentToTenant(studentId, tenant._id.toString());
+    return { id: tenant._id.toString(), name: tenant.name };
+  }
+
+  async getJoinCode(tenantId: string): Promise<string> {
+    const tenant = await TenantModel.findById(tenantId).select('+joinCode');
+    if (!tenant) throw new Error('Tenant no encontrado');
+    return tenant.joinCode ?? this.regenerateJoinCode(tenantId);
+  }
+
+  async regenerateJoinCode(tenantId: string): Promise<string> {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const joinCode = Array.from({ length: 8 }, () => alphabet[randomInt(alphabet.length)]).join('');
+    const tenant = await TenantModel.findByIdAndUpdate(tenantId, { joinCode });
+    if (!tenant) throw new Error('Tenant no encontrado');
+    return joinCode;
   }
 
   /**

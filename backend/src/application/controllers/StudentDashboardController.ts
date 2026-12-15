@@ -42,6 +42,8 @@ interface AuthenticatedRequest extends Request {
   requestId?: string;
 }
 
+const NOT_A_MEMBER = 'No perteneces a este club';
+
 export class StudentDashboardController {
   private tenantService: TenantService;
   private bookingService: BookingService;
@@ -238,7 +240,12 @@ export class StudentDashboardController {
         return res.status(404).json({ error: 'Perfil de estudiante no encontrado' });
       }
 
-      const tenantId = req.tenantId || student.activeTenantId?.toString();
+      const activeId = student.activeTenantId?.toString();
+      const tenantId =
+        req.tenantId ||
+        (activeId && (await this.tenantService.isStudentMember(student._id.toString(), activeId))
+          ? activeId
+          : undefined);
 
       if (tenantId) {
         if (!Types.ObjectId.isValid(tenantId)) {
@@ -246,21 +253,6 @@ export class StudentDashboardController {
         }
 
         const tenantObjectId = new Types.ObjectId(tenantId);
-
-        // Get or create StudentTenant record
-        let studentTenant = await StudentTenantModel.findOne({
-          studentId: student._id,
-          tenantId: tenantObjectId,
-        });
-
-        if (!studentTenant) {
-          studentTenant = await StudentTenantModel.create({
-            studentId: student._id,
-            tenantId: tenantObjectId,
-            balance: 0,
-            isActive: true,
-          });
-        }
 
         // Get statistics
         const totalBookings = await BookingModel.countDocuments({
@@ -460,9 +452,9 @@ export class StudentDashboardController {
       };
 
       // Strict tenant filtering: If a tenant is selected, ONLY show schedules for that tenant
-      if (req.tenantId) {
-        query.tenantId = new Types.ObjectId(req.tenantId);
-      }
+      query.tenantId = req.tenantId
+        ? new Types.ObjectId(req.tenantId)
+        : { $in: await this.findMemberTenantIds(req) };
 
       // Get all schedules for the professor that don't have a booking yet
       const schedules = await ScheduleModel.find(query)
@@ -739,8 +731,11 @@ export class StudentDashboardController {
       // Create a Set of valid "tenantId:professorId" strings for fast lookup
       const validLinks = new Set(activeLinks.map(link => `${link.tenantId.toString()}:${link.professorId.toString()}`));
 
+      const memberTenantIds = await this.findMemberTenantIds(req);
+
       // Get all future schedules
       const schedules = await ScheduleModel.find({
+        tenantId: { $in: memberTenantIds },
         startTime: { $gte: new Date() }, // Only future schedules
         isAvailable: true, // Only available slots
         $or: [
@@ -901,6 +896,9 @@ export class StudentDashboardController {
 
       // Get tenantId from schedule (required for multi-tenancy)
       const tenantId = schedule.tenantId;
+      if (!(await this.tenantService.isStudentMember(student._id.toString(), tenantId.toString()))) {
+        return res.status(403).json({ success: false, message: NOT_A_MEMBER });
+      }
 
       // Create booking using service
       const booking = await this.bookingService.createBooking({
@@ -1158,11 +1156,9 @@ export class StudentDashboardController {
         return res.status(400).json({ error: 'La cancha no tiene un tenant asociado' });
       }
 
-      // Ensure StudentTenant relationship exists (creates if not exists)
-      await this.tenantService.addStudentToTenant(
-        student._id.toString(),
-        tenantId.toString(),
-      );
+      if (!(await this.tenantService.isStudentMember(student._id.toString(), tenantId.toString()))) {
+        return res.status(403).json({ success: false, message: NOT_A_MEMBER });
+      }
 
       // Parse dates - they come as ISO strings in UTC
       const requestedStart = new Date(startTime);
@@ -1309,9 +1305,10 @@ export class StudentDashboardController {
    * TEN-91: MT-BACK-009
    * GET /api/student-dashboard/tenants/available
    */
-  getAvailableTenants = async (_req: Request, res: Response): Promise<void> => {
+  getAvailableTenants = async (req: Request, res: Response): Promise<void> => {
     try {
-      const tenants = await TenantModel.find({ isActive: true })
+      const memberTenantIds = await this.findMemberTenantIds(req);
+      const tenants = await TenantModel.find({ _id: { $in: memberTenantIds }, isActive: true })
         .select('_id name slug domain config isActive')
         .lean();
 
@@ -1794,6 +1791,12 @@ export class StudentDashboardController {
         return;
       }
 
+      const student = await StudentModel.findOne({ authUserId: authUser.id });
+      if (!student || !(await this.tenantService.isStudentMember(student._id.toString(), tenantId))) {
+        res.status(403).json({ success: false, message: NOT_A_MEMBER });
+        return;
+      }
+
       // Validate tenant exists
       const tenant = await TenantModel.findById(tenantId);
       if (!tenant) {
@@ -1958,6 +1961,11 @@ export class StudentDashboardController {
         return;
       }
 
+      if (!(await this.tenantService.isStudentMember(student._id.toString(), tenantId))) {
+        res.status(403).json({ success: false, message: NOT_A_MEMBER });
+        return;
+      }
+
       // Get or create preferences
       let preferences = await UserPreferencesModel.findOne({ userId: authUser._id });
       if (!preferences) {
@@ -1974,9 +1982,6 @@ export class StudentDashboardController {
       // This ensures only one center has the heart icon at a time
       preferences.favoriteTenants = [tenantObjectId];
       await preferences.save();
-
-      // Ensure StudentTenant relationship exists
-      await this.tenantService.addStudentToTenant(student._id.toString(), tenantId);
 
       res.json({
         message: 'Centro configurado',
@@ -2052,6 +2057,41 @@ export class StudentDashboardController {
     } catch (error) {
       console.error('Error getting payment history:', error);
       res.status(500).json({ error: 'Error interno del servidor' });
+    }
+  };
+
+  private async findStudent(req: Request) {
+    const authUser = await AuthUserModel.findOne({ firebaseUid: req.user?.uid });
+    return authUser ? StudentModel.findOne({ authUserId: authUser._id }) : null;
+  }
+
+  private async findMemberTenantIds(req: Request): Promise<string[]> {
+    const student = await this.findStudent(req);
+    return student ? this.tenantService.getStudentTenantIds(student._id.toString()) : [];
+  }
+
+  /**
+   * Une al alumno a un club con el código que comparte el administrador.
+   * POST /api/student-dashboard/tenants/join
+   */
+  joinTenantByCode = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const code: unknown = req.body?.code;
+      const student = await this.findStudent(req);
+      const tenant =
+        student && typeof code === 'string' && code.trim()
+          ? await this.tenantService.joinStudentByCode(student._id.toString(), code)
+          : null;
+
+      if (!tenant) {
+        res.status(403).json({ success: false, message: 'Código de club no válido' });
+        return;
+      }
+
+      res.json({ success: true, data: tenant });
+    } catch (error) {
+      console.error('Error joining tenant by code:', error);
+      res.status(500).json({ success: false, message: 'Error interno del servidor' });
     }
   };
 }

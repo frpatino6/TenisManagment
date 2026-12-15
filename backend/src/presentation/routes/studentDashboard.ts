@@ -1,10 +1,20 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import { StudentDashboardController } from '../../application/controllers/StudentDashboardController';
 import { firebaseAuthMiddleware } from '../../application/middleware/firebaseAuth';
-import { extractTenantId } from '../../application/middleware/tenant';
+import { extractTenantId, requireTenantAccessIfPresent } from '../../application/middleware/tenant';
+import { TenantService } from '../../application/services/TenantService';
 
 const router = Router();
+const requireClubMember = requireTenantAccessIfPresent(new TenantService());
 const controller = new StudentDashboardController();
+const joinLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => req.user?.id ?? req.ip ?? '',
+  message: { success: false, message: 'Demasiados intentos. Espera 15 minutos.' },
+});
 
 // All routes use Firebase authentication
 router.use(firebaseAuthMiddleware);
@@ -12,21 +22,22 @@ router.use(firebaseAuthMiddleware);
 router.use(extractTenantId);
 
 // Student dashboard endpoints
-router.get('/activities', controller.getRecentActivities);
-router.get('/me', controller.getStudentInfo);
-router.get('/professors', controller.getProfessors);
-router.get('/available-schedules', controller.getAvailableSchedules); // Legacy endpoint
-router.get('/professors/:professorId/schedules', controller.getProfessorSchedules); // TEN-90: Horarios agrupados por centro
-router.get('/tenants/:tenantId/schedules', controller.getTenantSchedules); // TEN-90: Horarios de un centro
-router.get('/all-available-schedules', controller.getAllAvailableSchedules); // TEN-90: Todos los horarios disponibles agrupados
+router.get('/activities', requireClubMember, controller.getRecentActivities);
+router.get('/me', requireClubMember, controller.getStudentInfo);
+router.get('/professors', requireClubMember, controller.getProfessors);
+router.get('/available-schedules', requireClubMember, controller.getAvailableSchedules); // Legacy endpoint
+router.get('/professors/:professorId/schedules', requireClubMember, controller.getProfessorSchedules); // TEN-90: Horarios agrupados por centro
+router.get('/tenants/:tenantId/schedules', requireClubMember, controller.getTenantSchedules); // TEN-90: Horarios de un centro
+router.get('/all-available-schedules', requireClubMember, controller.getAllAvailableSchedules); // TEN-90: Todos los horarios disponibles agrupados
+router.post('/tenants/join', joinLimiter, controller.joinTenantByCode);
 router.get('/tenants', controller.getMyTenants); // TEN-91: Tenants del estudiante
 router.get('/tenants/available', controller.getAvailableTenants); // TEN-91: Todos los centros disponibles
-router.get('/courts', controller.getCourts); // TEN-96: Canchas disponibles del centro activo
-router.get('/courts/:courtId/available-slots', controller.getCourtAvailableSlots); // Horarios disponibles de una cancha
-router.get('/bookings', controller.getBookings);
-router.post('/book-lesson', controller.bookLesson);
-router.post('/book-court', controller.bookCourt);
-router.get('/payments/history', controller.getPaymentHistory);
+router.get('/courts', requireClubMember, controller.getCourts); // TEN-96: Canchas disponibles del centro activo
+router.get('/courts/:courtId/available-slots', requireClubMember, controller.getCourtAvailableSlots); // Horarios disponibles de una cancha
+router.get('/bookings', requireClubMember, controller.getBookings);
+router.post('/book-lesson', requireClubMember, controller.bookLesson);
+router.post('/book-court', requireClubMember, controller.bookCourt);
+router.get('/payments/history', requireClubMember, controller.getPaymentHistory);
 
 // Preferences endpoints (TEN-95)
 router.get('/preferences', controller.getPreferences);

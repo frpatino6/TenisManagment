@@ -164,29 +164,39 @@ class TenantService {
     }
   }
 
-  /// Search for a tenant by code/slug
-  /// Searches in all available tenants, not just user's tenants
-  Future<TenantModel?> searchTenantByCode(String code) async {
-    try {
-      // Search in all available tenants, not just user's tenants
-      final tenants = await getAvailableTenants();
-
-      // Search by slug (most common)
-      try {
-        return tenants.firstWhere(
-          (tenant) => tenant.slug.toLowerCase() == code.toLowerCase(),
-        );
-      } catch (e) {
-        // If not found by slug, try by ID
-        try {
-          return tenants.firstWhere((tenant) => tenant.id == code);
-        } catch (e) {
-          return null;
-        }
-      }
-    } catch (e) {
-      return null;
+  /// Une al alumno al club del [code] que comparte el administrador.
+  /// Devuelve el id del club, o `null` si el código no es válido.
+  Future<String?> joinTenantByCode(String code) async {
+    final idToken = await _auth.currentUser?.getIdToken(true);
+    if (idToken == null) {
+      throw AuthException.notAuthenticated();
     }
+
+    final response = await _http.post(
+      Uri.parse('$_baseUrl/student-dashboard/tenants/join'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $idToken',
+      },
+      body: json.encode({'code': code}),
+    );
+
+    if (response.statusCode == 403) return null;
+    if (response.statusCode == 429) {
+      throw NetworkException.serverError(
+        message: 'Demasiados intentos. Espera 15 minutos.',
+        statusCode: response.statusCode,
+      );
+    }
+    if (response.statusCode != 200) {
+      throw NetworkException.serverError(
+        message: 'Error al unirse al centro',
+        statusCode: response.statusCode,
+      );
+    }
+
+    final data = json.decode(response.body) as Map<String, dynamic>;
+    return (data['data'] as Map<String, dynamic>)['id'] as String;
   }
 }
 

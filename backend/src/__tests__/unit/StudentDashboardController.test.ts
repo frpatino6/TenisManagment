@@ -855,11 +855,7 @@ describe('StudentDashboardController', () => {
       PaymentModel.countDocuments.mockResolvedValue(0);
       BookingModel.countDocuments.mockResolvedValue(2);
 
-      StudentTenantModel.findOne.mockResolvedValue(null);
-      StudentTenantModel.create.mockResolvedValue({
-        balance: -120000,
-        save: jest.fn(),
-      });
+      StudentTenantModel.findOne.mockResolvedValue({ isActive: true });
 
       mockBalanceService.getBalance.mockResolvedValue(-120000);
 
@@ -874,7 +870,7 @@ describe('StudentDashboardController', () => {
           totalReservationsValue: 120000,
         }),
       );
-      expect(StudentTenantModel.create).toHaveBeenCalled();
+      expect(StudentTenantModel.create).not.toHaveBeenCalled();
       expect(mockStudent.save).not.toHaveBeenCalled();
     });
   });
@@ -1158,6 +1154,13 @@ describe('StudentDashboardController', () => {
         },
       ];
 
+      mockRequest.user = { uid: 'student-uid' };
+      require('../../infrastructure/database/models/AuthUserModel').AuthUserModel.findOne.mockResolvedValue({ _id: 'auth' });
+      require('../../infrastructure/database/models/StudentModel').StudentModel.findOne.mockResolvedValue({ _id: 'student' });
+      require('../../infrastructure/database/models/StudentTenantModel').StudentTenantModel.find.mockReturnValue({
+        select: jest.fn().mockResolvedValue([{ tenantId: tenantId1 }, { tenantId: tenantId2 }] as never),
+      });
+
       const mockSelect = jest.fn().mockResolvedValue(mockActiveLinks as any);
       ProfessorTenantModel.find.mockReturnValue({
         select: mockSelect
@@ -1426,6 +1429,7 @@ describe('StudentDashboardController', () => {
 
       AuthUserModel.findOne.mockResolvedValue({ _id: authUserId });
       StudentModel.findOne.mockResolvedValue({ _id: studentId });
+      require('../../infrastructure/database/models/StudentTenantModel').StudentTenantModel.findOne.mockResolvedValue({ isActive: true });
 
       ScheduleModel.findById.mockResolvedValue({
         _id: scheduleId,
@@ -1481,6 +1485,7 @@ describe('StudentDashboardController', () => {
 
       AuthUserModel.findOne.mockResolvedValue({ _id: authUserId });
       StudentModel.findOne.mockResolvedValue({ _id: studentId });
+      require('../../infrastructure/database/models/StudentTenantModel').StudentTenantModel.findOne.mockResolvedValue({ isActive: true });
 
       const mockSchedule = {
         _id: scheduleId,

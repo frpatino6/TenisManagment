@@ -61,8 +61,8 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyBDOsroi3dRYlGZBtNdx2ikZMcO5MUpMKQ'
-    appId: '1:147485418255:ios:d3186a747d1cc1daae147a'
+    apiKey: 'AIzaSyBDOsroi3dRYlGZBtNdx2ikZMcO5MUpMKQ',
+    appId: '1:147485418255:ios:d3186a747d1cc1daae147a',
     messagingSenderId: '147485418255',
     projectId: 'tennis-management-fcd54',
     storageBucket: 'tennis-management-fcd54.appspot.com',

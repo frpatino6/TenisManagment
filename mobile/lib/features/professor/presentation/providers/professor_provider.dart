@@ -223,20 +223,12 @@ class ProfessorNotifier extends Notifier<AsyncValue<void>> {
     }
   }
 
-  Future<void> cancelBooking(
-    String scheduleId, {
-    String? reason,
-    double? penaltyAmount,
-  }) async {
+  Future<void> cancelBooking(String scheduleId, {String? reason}) async {
     state = const AsyncValue.loading();
 
     try {
       final repository = ref.read(professorRepositoryProvider);
-      await repository.cancelBooking(
-        scheduleId,
-        reason: reason,
-        penaltyAmount: penaltyAmount,
-      );
+      await repository.cancelBooking(scheduleId, reason: reason);
 
       ref.invalidate(professorSchedulesProvider);
       ref.invalidate(todayScheduleProvider);

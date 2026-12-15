@@ -9,7 +9,9 @@ import '../../../../core/widgets/error_widget.dart';
 import '../../../../core/widgets/empty_state_widget.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../domain/models/booking_model.dart';
+import '../../domain/models/cancellation_models.dart';
 import '../providers/student_provider.dart';
+import '../widgets/cancel_booking_dialog.dart';
 import '../../../shared/domain/strategies/status_color_strategy_factory.dart';
 
 class MyBookingsScreen extends ConsumerStatefulWidget {
@@ -705,30 +707,23 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
     }
   }
 
-  void _showCancelDialog(BuildContext context, BookingModel booking) {
-    showDialog(
+  Future<void> _showCancelDialog(
+    BuildContext context,
+    BookingModel booking,
+  ) async {
+    final result = await showDialog<CancellationResultModel>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Cancelar Reserva'),
+      builder: (context) => CancelBookingDialog(booking: booking),
+    );
+    if (result == null || !context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
         content: Text(
-          '¿Estás seguro de que quieres cancelar tu clase con ${booking.professor.name}?',
+          result.refundedAmount > 0
+              ? 'Reserva cancelada. Se devolvieron ${CurrencyUtils.format(result.refundedAmount)} a tu saldo del club'
+              : 'Reserva cancelada',
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('No'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              _cancelBooking(booking);
-            },
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error,
-            ),
-            child: const Text('Sí, cancelar'),
-          ),
-        ],
       ),
     );
   }
@@ -785,12 +780,6 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
           Expanded(child: Text(value)),
         ],
       ),
-    );
-  }
-
-  void _cancelBooking(BookingModel booking) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Para cancelar, contacta al club')),
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:gap/gap.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/utils/friendly_error_message.dart';
 import '../providers/professor_provider.dart';
 
 class ScheduleWidget extends ConsumerStatefulWidget {
@@ -753,7 +754,6 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
 
   Future<void> _showCancelDialog(BuildContext context, classData) async {
     final reasonController = TextEditingController();
-    final paymentController = TextEditingController();
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -783,19 +783,9 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
               maxLines: 2,
             ),
             const Gap(16),
-            TextField(
-              controller: paymentController,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: 'Monto de penalización (opcional)',
-                hintText: 'Ej: 25000',
-                prefixText: '\$ ',
-                border: const OutlineInputBorder(),
-                labelStyle: GoogleFonts.inter(),
-                hintStyle: GoogleFonts.inter(),
-                helperText: 'Si aplica cargo por cancelación tardía',
-                helperStyle: GoogleFonts.inter(fontSize: 12),
-              ),
+            Text(
+              'Lo que el estudiante haya pagado se devolverá a su saldo del club.',
+              style: GoogleFonts.inter(fontSize: 12),
             ),
           ],
         ),
@@ -816,32 +806,25 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
     if (confirmed == true && context.mounted) {
       try {
         final notifier = ref.read(professorNotifierProvider.notifier);
-        final penaltyAmount = paymentController.text.isNotEmpty
-            ? double.tryParse(paymentController.text)
-            : null;
 
         await notifier.cancelBooking(
           classData.id,
           reason: reasonController.text,
-          penaltyAmount: penaltyAmount,
         );
 
         ref.invalidate(scheduleByDateProvider(_selectedDate));
 
-        if (penaltyAmount != null && penaltyAmount > 0) {
-          ref.invalidate(earningsStatsProvider);
-        }
-
+        final failure = ref.read(professorNotifierProvider).error;
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                penaltyAmount != null
-                    ? 'Reserva cancelada. Penalización de \$${penaltyAmount.toStringAsFixed(0)} registrada.'
-                    : 'Reserva cancelada. El horario queda disponible nuevamente.',
+                failure == null
+                    ? 'Reserva cancelada. El horario queda disponible nuevamente.'
+                    : FriendlyErrorMessage.from(failure),
                 style: GoogleFonts.inter(),
               ),
-              backgroundColor: Colors.orange,
+              backgroundColor: failure == null ? Colors.orange : Colors.red,
             ),
           );
         }
@@ -858,6 +841,5 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
     }
 
     reasonController.dispose();
-    paymentController.dispose();
   }
 }

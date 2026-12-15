@@ -6,6 +6,7 @@ export interface PaymentDocument {
   studentId: Types.ObjectId;
   professorId?: Types.ObjectId;
   bookingId?: Types.ObjectId;
+  refundedBookingId?: Types.ObjectId; // Booking whose cancellation turned this payment into balance credit
   amount: number;
   date: Date;
   status: 'pending' | 'paid' | 'cancelled';
@@ -29,6 +30,7 @@ const PaymentSchema = new Schema<PaymentDocument>(
     studentId: { type: Schema.Types.ObjectId, ref: 'Student', required: true, index: true },
     professorId: { type: Schema.Types.ObjectId, ref: 'Professor', index: true },
     bookingId: { type: Schema.Types.ObjectId, ref: 'Booking' },
+    refundedBookingId: { type: Schema.Types.ObjectId, ref: 'Booking' },
     amount: { type: Number, required: true },
     date: { type: Date, required: true, index: true },
     status: { type: String, enum: ['pending', 'paid', 'cancelled'], default: 'paid' },

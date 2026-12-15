@@ -23,6 +23,9 @@ export interface TenantConfig {
     close?: string; // Format: "HH:mm" (deprecated, use schedule)
     daysOfWeek?: number[]; // 0-6 (deprecated, use schedule)
   };
+  cancellationPolicy?: {
+    windowHours: number; // Hours before the start in which a student still gets a refund (default 24)
+  };
   payments?: {
     enableOnlinePayments?: boolean; // Flag to enable/disable online payments
     activeProvider: 'wompi' | 'stripe';
@@ -76,6 +79,9 @@ const TenantConfigSchema = new Schema<TenantConfig>(
       open: { type: String },
       close: { type: String },
       daysOfWeek: { type: [Number] },
+    },
+    cancellationPolicy: {
+      windowHours: { type: Number, min: 2, max: 72 },
     },
     payments: {
       enableOnlinePayments: { type: Boolean, default: false },

@@ -1005,17 +1005,12 @@ class ProfessorService {
   ///
   /// [scheduleId] The ID of the schedule/booking to cancel
   /// [reason] Optional reason for cancellation
-  /// [penaltyAmount] Optional penalty amount to apply
   ///
   /// Throws [AuthException.notAuthenticated] if user is not authenticated
   /// Throws [AuthException.tokenExpired] if authentication token is invalid
   /// Throws [ScheduleException.notFound] if the schedule does not exist
   /// Throws [NetworkException] if the API request fails
-  Future<void> cancelBooking(
-    String scheduleId, {
-    String? reason,
-    double? penaltyAmount,
-  }) async {
+  Future<void> cancelBooking(String scheduleId, {String? reason}) async {
     try {
       final user = _firebaseAuth.currentUser;
       if (user == null) {
@@ -1033,10 +1028,7 @@ class ProfessorService {
               'Content-Type': 'application/json',
               'Authorization': 'Bearer $idToken',
             },
-            body: json.encode({
-              'reason': reason,
-              'penaltyAmount': penaltyAmount,
-            }),
+            body: json.encode({'reason': reason}),
           )
           .timeout(
             Timeouts.httpRequest,
@@ -1048,7 +1040,9 @@ class ProfessorService {
       if (response.statusCode != 200) {
         final error = json.decode(response.body) as Map<String, dynamic>;
         final errorMessage =
-            error['error'] as String? ?? 'Error al cancelar reserva';
+            error['message'] as String? ??
+            error['error'] as String? ??
+            'Error al cancelar reserva';
 
         if (response.statusCode == 404) {
           throw ScheduleException.notFound();

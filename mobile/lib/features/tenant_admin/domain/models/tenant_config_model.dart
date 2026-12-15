@@ -95,6 +95,21 @@ class TenantConfigModel extends Equatable {
   ];
 }
 
+const int defaultCancellationWindowHours = 24;
+const int minCancellationWindowHours = 2;
+const int maxCancellationWindowHours = 72;
+
+/// Validates the club cancellation window typed by the admin (whole hours).
+String? validateCancellationWindowHours(String? value) {
+  final hours = int.tryParse((value ?? '').trim());
+  if (hours == null) return 'Ingresa un número de horas';
+  if (hours < minCancellationWindowHours ||
+      hours > maxCancellationWindowHours) {
+    return 'Debe estar entre $minCancellationWindowHours y $maxCancellationWindowHours horas';
+  }
+  return null;
+}
+
 class TenantConfigData extends Equatable {
   final String? logo;
   final String? website;
@@ -102,6 +117,7 @@ class TenantConfigData extends Equatable {
   final BasePricingModel? basePricing;
   final OperatingHoursModel? operatingHours;
   final PaymentsConfigModel? payments;
+  final int? cancellationWindowHours;
 
   const TenantConfigData({
     this.logo,
@@ -110,6 +126,7 @@ class TenantConfigData extends Equatable {
     this.basePricing,
     this.operatingHours,
     this.payments,
+    this.cancellationWindowHours,
   });
 
   factory TenantConfigData.fromJson(Map<String, dynamic> json) {
@@ -132,6 +149,10 @@ class TenantConfigData extends Equatable {
               json['payments'] as Map<String, dynamic>,
             )
           : null,
+      cancellationWindowHours:
+          ((json['cancellationPolicy'] as Map<String, dynamic>?)?['windowHours']
+                  as num?)
+              ?.toInt(),
     );
   }
 
@@ -143,6 +164,8 @@ class TenantConfigData extends Equatable {
       'basePricing': basePricing?.toJson(),
       'operatingHours': operatingHours?.toJson(),
       'payments': payments?.toJson(),
+      if (cancellationWindowHours != null)
+        'cancellationPolicy': {'windowHours': cancellationWindowHours},
     };
   }
 
@@ -153,6 +176,7 @@ class TenantConfigData extends Equatable {
     BasePricingModel? basePricing,
     OperatingHoursModel? operatingHours,
     PaymentsConfigModel? payments,
+    int? cancellationWindowHours,
   }) {
     return TenantConfigData(
       logo: logo ?? this.logo,
@@ -161,6 +185,8 @@ class TenantConfigData extends Equatable {
       basePricing: basePricing ?? this.basePricing,
       operatingHours: operatingHours ?? this.operatingHours,
       payments: payments ?? this.payments,
+      cancellationWindowHours:
+          cancellationWindowHours ?? this.cancellationWindowHours,
     );
   }
 
@@ -172,6 +198,7 @@ class TenantConfigData extends Equatable {
     basePricing,
     operatingHours,
     payments,
+    cancellationWindowHours,
   ];
 }
 

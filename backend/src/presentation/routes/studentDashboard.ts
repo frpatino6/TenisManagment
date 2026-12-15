@@ -4,6 +4,7 @@ import { StudentDashboardController } from '../../application/controllers/Studen
 import { firebaseAuthMiddleware } from '../../application/middleware/firebaseAuth';
 import { requireRole } from '../../application/middleware/auth';
 import { extractTenantId, requireTenantAccessIfPresent } from '../../application/middleware/tenant';
+import { requireActiveClub } from '../../application/middleware/requireActiveClub';
 import { TenantService } from '../../application/services/TenantService';
 
 const router = Router();
@@ -50,6 +51,14 @@ router.get('/tenants/available', controller.getAvailableTenants); // TEN-91: Tod
 router.get('/courts', requireClubMember, controller.getCourts); // TEN-96: Canchas disponibles del centro activo
 router.get('/courts/:courtId/available-slots', requireClubMember, controller.getCourtAvailableSlots); // Horarios disponibles de una cancha
 router.get('/bookings', requireClubMember, controller.getBookings);
+router.get(
+  '/bookings/:id/cancellation-preview',
+  requireRole('student'),
+  requireClubMember,
+  requireActiveClub,
+  controller.getCancellationPreview,
+);
+router.post('/bookings/:id/cancel', requireRole('student'), requireClubMember, requireActiveClub, controller.cancelBooking);
 router.post('/book-lesson', requireClubMember, controller.bookLesson);
 router.post('/book-court', requireClubMember, controller.bookCourt);
 router.get('/payments/history', requireClubMember, controller.getPaymentHistory);

@@ -13,6 +13,11 @@ export interface BookingDocument {
   notes?: string;
   bookingDate?: Date;
   endTime?: Date; // To support precise conflict checks for variable durations
+  cancelledBy?: 'student' | 'professor' | 'admin';
+  cancelledAt?: Date;
+  cancellationReason?: string;
+  refundedAmount?: number;
+  refundStatus?: 'none' | 'pending' | 'done';
   createdAt: Date;
   updatedAt: Date;
 }
@@ -56,7 +61,12 @@ const BookingSchema = new Schema<BookingDocument>({
   },
   notes: { type: String },
   bookingDate: { type: Date, default: Date.now },
-  endTime: { type: Date }
+  endTime: { type: Date },
+  cancelledBy: { type: String, enum: ['student', 'professor', 'admin'] },
+  cancelledAt: { type: Date },
+  cancellationReason: { type: String },
+  refundedAmount: { type: Number, min: 0 },
+  refundStatus: { type: String, enum: ['none', 'pending', 'done'] },
 }, { timestamps: true });
 
 // Pre-save validation hook to ensure required fields for non-court_rental bookings

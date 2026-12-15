@@ -26,6 +26,10 @@ import { Types } from 'mongoose';
 import { EmailService } from '../../infrastructure/services/EmailService';
 import { BalanceService } from '../services/BalanceService';
 import { BookingService } from '../services/BookingService';
+import { CancelBookingUseCase } from '../use-cases/CancelBookingUseCase';
+import { createCancelBookingUseCase } from '../../infrastructure/di/cancelBookingFactory';
+import { BookingIdParamsSchema, CancelBookingBodySchema, CancellationPolicySchema } from '../dtos/cancellation';
+import { sendCancellationError, sendValidationError } from './cancellationHttp';
 
 const logger = new Logger({ module: 'TenantAdminController' });
 
@@ -34,7 +38,10 @@ export class TenantAdminController {
   private balanceService = new BalanceService();
   private bookingService = new BookingService();
 
-  constructor(private readonly tenantService: TenantService) { }
+  constructor(
+    private readonly tenantService: TenantService,
+    private readonly cancelBookingUseCase: CancelBookingUseCase = createCancelBookingUseCase(),
+  ) { }
 
   /**
    * GET /api/tenant/me
@@ -101,7 +108,17 @@ export class TenantAdminController {
         return;
       }
 
-      const { name, slug, domain, config } = req.body;
+      const { name, slug, domain } = req.body;
+      let config = req.body.config;
+
+      if (config?.cancellationPolicy !== undefined) {
+        const policy = CancellationPolicySchema.safeParse(config.cancellationPolicy);
+        if (!policy.success) {
+          sendValidationError(res, policy.error);
+          return;
+        }
+        config = { ...config, cancellationPolicy: policy.data };
+      }
 
       const input: UpdateTenantInput = {
         name,
@@ -1995,79 +2012,42 @@ export class TenantAdminController {
 
   /**
    * PATCH /api/tenant/bookings/:id/cancel
-   * Cancelar una reserva
+   * Cancelar una reserva: el admin siempre devuelve lo pagado al saldo del estudiante.
    */
   cancelBooking = async (req: Request, res: Response): Promise<void> => {
     try {
       const tenantId = req.tenantId;
-      const userId = req.user?.id;
-
       if (!tenantId) {
-        res.status(400).json({ error: 'Tenant ID requerido' });
+        res.status(400).json({ success: false, message: 'Tenant ID requerido' });
         return;
       }
 
-      if (!userId) {
-        res.status(401).json({ error: 'No autenticado' });
+      if (!req.user?.id) {
+        res.status(401).json({ success: false, message: 'No autenticado' });
         return;
       }
 
-      const { id } = req.params;
-      const { reason } = req.body;
-
-      const booking = await BookingModel.findOne({
-        _id: id,
-        tenantId: new Types.ObjectId(tenantId),
-      });
-
-      if (!booking) {
-        res.status(404).json({ error: 'Reserva no encontrada' });
+      const params = BookingIdParamsSchema.safeParse(req.params);
+      if (!params.success) {
+        sendValidationError(res, params.error);
+        return;
+      }
+      const body = CancelBookingBodySchema.safeParse(req.body ?? {});
+      if (!body.success) {
+        sendValidationError(res, body.error);
         return;
       }
 
-      if (booking.status === 'cancelled') {
-        res.status(400).json({ error: 'La reserva ya está cancelada' });
-        return;
-      }
-
-      if (booking.status === 'completed') {
-        res.status(400).json({ error: 'No se puede cancelar una reserva completada' });
-        return;
-      }
-
-      // Actualizar estado de la reserva
-      booking.status = 'cancelled';
-      if (reason) {
-        booking.notes = booking.notes
-          ? `${booking.notes}\n\nCancelada por admin: ${reason}`
-          : `Cancelada por admin: ${reason}`;
-      }
-      await booking.save();
-
-      // Si hay un schedule asociado, marcarlo como disponible nuevamente
-      if (booking.scheduleId) {
-        await ScheduleModel.findByIdAndUpdate(booking.scheduleId, {
-          isAvailable: true,
-          studentId: null,
-          status: 'cancelled',
-        });
-      }
-
-      logger.info('Reserva cancelada por tenant admin', {
-        bookingId: id,
+      const result = await this.cancelBookingUseCase.execute({
+        bookingId: params.data.id,
         tenantId,
-        cancelledBy: userId,
-        reason,
+        actor: { type: 'admin' },
+        reason: body.data.reason ?? undefined,
       });
 
-      res.json({
-        id: booking._id.toString(),
-        status: booking.status,
-        message: 'Reserva cancelada exitosamente',
-      });
+      res.json({ success: true, data: result, message: 'Reserva cancelada exitosamente' });
     } catch (error) {
-      logger.error('Error cancelando reserva', { error: (error as Error).message });
-      res.status(500).json({ error: (error as Error).message });
+      sendCancellationError(res, error, logger);
     }
   };
 

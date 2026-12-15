@@ -1,6 +1,6 @@
 # Diseño 002
 
-Status: Approved
+Status: Done
 
 ## Capas
 - Backend: `FirebaseAuthController.ts` (recibir rol permitido en el primer ingreso; solo `student` o `professor`), caso de uso de alta de club (correo de bienvenida con enlace de contraseña vía Firebase Auth, p. ej. enlace de restablecimiento), validador Zod compartido de contraseña. Decidir un único camino de registro y marcar el otro como obsoleto.

@@ -8,6 +8,7 @@ import '../../domain/services/tenant_service.dart' as tenant_domain;
 import '../../domain/models/tenant_model.dart';
 import '../../../preferences/presentation/providers/preferences_provider.dart';
 import '../../../../core/widgets/web_image.dart';
+import '../widgets/tenant_directory_section.dart';
 
 /// Screen for selecting a tenant (center)
 ///
@@ -206,6 +207,16 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
     }
   }
 
+  Future<void> _selectJoinedTenant(String tenantId) async {
+    await _loadTenants();
+    for (final tenant in _allTenants) {
+      if (tenant.id == tenantId && mounted) {
+        await _selectTenant(tenant);
+        break;
+      }
+    }
+  }
+
   Future<void> _searchByCode(String code) async {
     if (code.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -241,13 +252,7 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
       }
 
       _codeController.clear();
-      await _loadTenants();
-      for (final tenant in _allTenants) {
-        if (tenant.id == tenantId && mounted) {
-          await _selectTenant(tenant);
-          break;
-        }
-      }
+      await _selectJoinedTenant(tenantId);
     } catch (e) {
       setState(() {
         _isLoading = false;
@@ -278,6 +283,11 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
                 );
               },
             ),
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: 'Cerrar sesión',
+            onPressed: () => ref.read(authNotifierProvider.notifier).signOut(),
+          ),
         ],
       ),
       body: Column(
@@ -364,30 +374,31 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
                       ],
                     ),
                   )
+                : _filteredTenants.isEmpty && !_isSearching
+                ? SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: TenantDirectorySection(
+                      onJoined: _selectJoinedTenant,
+                    ),
+                  )
                 : _filteredTenants.isEmpty
                 ? Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
-                          _isSearching
-                              ? Icons.search_off
-                              : Icons.business_center,
+                        const Icon(
+                          Icons.search_off,
                           size: 64,
                           color: Colors.grey,
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          _isSearching
-                              ? 'No se encontraron centros'
-                              : 'No hay centros disponibles',
+                          'No se encontraron centros',
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          _isSearching
-                              ? 'Intenta con otro término de búsqueda'
-                              : 'Pide el código a tu centro e ingrésalo arriba',
+                          'Intenta con otro término de búsqueda',
                           style: Theme.of(context).textTheme.bodyMedium,
                           textAlign: TextAlign.center,
                         ),
@@ -396,8 +407,15 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
                   )
                 : ListView.builder(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: _filteredTenants.length,
+                    itemCount: _filteredTenants.length + (_isSearching ? 0 : 1),
                     itemBuilder: (context, index) {
+                      if (index == _filteredTenants.length) {
+                        return TenantDirectorySection(
+                          onJoined: _selectJoinedTenant,
+                          hasLinkedClubs: true,
+                          excludeIds: _allTenants.map((t) => t.id).toSet(),
+                        );
+                      }
                       final tenant = _filteredTenants[index];
                       final isSelected = currentTenantId == tenant.id;
                       final isFavorite = favoriteTenants.any(

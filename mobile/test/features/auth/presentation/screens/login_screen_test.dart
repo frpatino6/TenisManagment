@@ -1,6 +1,14 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:http/http.dart' as http;
+import 'package:mocktail/mocktail.dart';
+import 'package:tennis_management/features/auth/domain/services/auth_service.dart';
+import 'package:tennis_management/features/auth/presentation/providers/auth_provider.dart';
 import 'package:tennis_management/features/auth/presentation/screens/login_screen.dart';
 
 void main() {
@@ -65,6 +73,18 @@ void main() {
       expect(find.text('Continuar con Google'), findsOneWidget);
     });
 
+    testWidgets('should display forgot password action', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(child: MaterialApp(home: LoginScreen())),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(find.text('¿Olvidaste tu contraseña?'), findsOneWidget);
+    });
+
     testWidgets('should display register link', (WidgetTester tester) async {
       await tester.pumpWidget(
         ProviderScope(child: MaterialApp(home: LoginScreen())),
@@ -121,5 +141,79 @@ void main() {
       // Verify that the form is displayed (not stuck in loading)
       expect(find.text('Bienvenido'), findsOneWidget);
     });
+
+    testWidgets('should ask for an email when password recovery has none', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(child: MaterialApp(home: LoginScreen())),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('¿Olvidaste tu contraseña?'));
+      await tester.pump();
+
+      expect(
+        find.text(
+          'Escribe tu correo arriba para enviarte el enlace de recuperación',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('should confirm the reset email and ignore a second tap', (
+      WidgetTester tester,
+    ) async {
+      final firebaseAuth = _MockFirebaseAuth();
+      final completer = Completer<void>();
+      when(
+        () => firebaseAuth.sendPasswordResetEmail(email: any(named: 'email')),
+      ).thenAnswer((_) => completer.future);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authServiceProvider.overrideWithValue(
+              AuthService(
+                firebaseAuth: firebaseAuth,
+                googleSignIn: _MockGoogleSignIn(),
+                httpClient: _MockHttpClient(),
+              ),
+            ),
+          ],
+          child: MaterialApp(home: LoginScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Ingresa tu email'),
+        'jugador@example.com',
+      );
+      await tester.tap(find.text('¿Olvidaste tu contraseña?'));
+      await tester.pump();
+      await tester.tap(find.text('¿Olvidaste tu contraseña?'));
+      await tester.pump();
+
+      verify(
+        () => firebaseAuth.sendPasswordResetEmail(email: 'jugador@example.com'),
+      ).called(1);
+
+      completer.complete();
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Te enviamos un correo para restablecer tu contraseña. Revisa tu bandeja de entrada',
+        ),
+        findsOneWidget,
+      );
+    });
   });
 }
+
+class _MockFirebaseAuth extends Mock implements FirebaseAuth {}
+
+class _MockGoogleSignIn extends Mock implements GoogleSignIn {}
+
+class _MockHttpClient extends Mock implements http.Client {}

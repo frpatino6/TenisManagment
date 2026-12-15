@@ -7,6 +7,7 @@ class TenantConfigModel extends Equatable {
   final String? domain;
   final TenantConfigData? config;
   final bool isActive;
+  final bool listedInDirectory;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -17,6 +18,7 @@ class TenantConfigModel extends Equatable {
     this.domain,
     this.config,
     required this.isActive,
+    this.listedInDirectory = true,
     this.createdAt,
     this.updatedAt,
   });
@@ -31,6 +33,7 @@ class TenantConfigModel extends Equatable {
           ? TenantConfigData.fromJson(json['config'] as Map<String, dynamic>)
           : null,
       isActive: json['isActive'] as bool? ?? true,
+      listedInDirectory: json['listedInDirectory'] as bool? ?? true,
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'] as String)
           : null,
@@ -48,6 +51,7 @@ class TenantConfigModel extends Equatable {
       'domain': domain,
       'config': config?.toJson(),
       'isActive': isActive,
+      'listedInDirectory': listedInDirectory,
       'createdAt': createdAt?.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
     };
@@ -60,6 +64,7 @@ class TenantConfigModel extends Equatable {
     String? domain,
     TenantConfigData? config,
     bool? isActive,
+    bool? listedInDirectory,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -70,6 +75,7 @@ class TenantConfigModel extends Equatable {
       domain: domain ?? this.domain,
       config: config ?? this.config,
       isActive: isActive ?? this.isActive,
+      listedInDirectory: listedInDirectory ?? this.listedInDirectory,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -83,6 +89,7 @@ class TenantConfigModel extends Equatable {
     domain,
     config,
     isActive,
+    listedInDirectory,
     createdAt,
     updatedAt,
   ];

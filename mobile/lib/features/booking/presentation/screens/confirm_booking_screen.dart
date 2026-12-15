@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/utils/currency_utils.dart';
+import '../../../../core/utils/friendly_error_message.dart';
 import '../../../../core/constants/timeouts.dart';
 import '../../domain/models/schedule_model.dart';
 import '../providers/booking_provider.dart';
@@ -214,7 +215,7 @@ class _ConfirmBookingScreenState extends ConsumerState<ConfirmBookingScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error al reservar: ${error.toString()}'),
+          content: Text(FriendlyErrorMessage.from(error)),
           backgroundColor: Colors.red,
         ),
       );

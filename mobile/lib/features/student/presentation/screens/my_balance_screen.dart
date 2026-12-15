@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import '../../../payment/presentation/widgets/payment_dialog.dart';
 import '../../../../core/utils/currency_utils.dart';
+import '../../../../core/utils/friendly_error_message.dart';
 import '../providers/student_provider.dart';
 
 import '../../../../core/providers/tenant_provider.dart';
@@ -125,7 +126,8 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
               return _buildBalanceContent(context, studentInfo);
             },
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, _) => _buildErrorState(context, error.toString()),
+            error: (error, _) =>
+                _buildErrorState(context, FriendlyErrorMessage.from(error)),
           ),
           if (isSyncing)
             Positioned.fill(

@@ -11,6 +11,7 @@ import '../../../../core/exceptions/exceptions.dart';
 import '../providers/tenant_admin_provider.dart';
 import '../../domain/models/tenant_metrics_model.dart';
 import '../widgets/join_code_dialog.dart';
+import '../widgets/directory_listing_switch.dart';
 
 class TenantAdminHomeScreen extends ConsumerWidget {
   const TenantAdminHomeScreen({super.key});
@@ -487,6 +488,8 @@ class TenantAdminHomeScreen extends ConsumerWidget {
             ),
           ],
         ),
+        const Gap(16),
+        const DirectoryListingSwitch(),
       ],
     );
   }

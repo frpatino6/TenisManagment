@@ -1,0 +1,154 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:tennis_management/features/auth/domain/models/user_model.dart';
+import 'package:tennis_management/features/auth/presentation/providers/auth_provider.dart';
+import 'package:tennis_management/features/preferences/presentation/providers/preferences_provider.dart';
+import 'package:tennis_management/features/tenant/domain/models/directory_tenant_model.dart';
+import 'package:tennis_management/features/tenant/domain/models/tenant_model.dart';
+import 'package:tennis_management/features/tenant/domain/services/tenant_service.dart';
+import 'package:tennis_management/features/tenant/presentation/screens/select_tenant_screen.dart';
+
+class MockTenantService extends Mock implements TenantService {}
+
+class FakeAuthNotifier extends AuthNotifier {
+  int signOutCalls = 0;
+
+  @override
+  AsyncValue<UserModel?> build() => const AsyncValue.data(null);
+
+  @override
+  Future<void> signOut() async {
+    signOutCalls++;
+  }
+}
+
+void main() {
+  late MockTenantService service;
+  late FakeAuthNotifier authNotifier;
+
+  setUp(() {
+    service = MockTenantService();
+    authNotifier = FakeAuthNotifier();
+    when(() => service.getDirectory()).thenAnswer(
+      (_) async => [const DirectoryTenant(id: 'd1', name: 'Club Directorio')],
+    );
+  });
+
+  Future<void> pump(WidgetTester tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          tenantDomainServiceProvider.overrideWithValue(service),
+          favoriteTenantsProvider.overrideWithValue(const []),
+          authNotifierProvider.overrideWith(() => authNotifier),
+        ],
+        child: const MaterialApp(home: SelectTenantScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  group('SelectTenantScreen', () {
+    testWidgets('should show other clubs excluding linked ones', (
+      tester,
+    ) async {
+      when(() => service.getAvailableTenants()).thenAnswer(
+        (_) async => [
+          TenantModel(
+            id: 't1',
+            name: 'Club Vinculado',
+            slug: 'vinculado',
+            isActive: true,
+          ),
+        ],
+      );
+
+      await pump(tester);
+
+      expect(find.text('Club Vinculado'), findsOneWidget);
+      expect(find.text('Otros clubes'), findsOneWidget);
+      expect(find.text('Club Directorio'), findsOneWidget);
+      expect(find.text('Unirme'), findsNWidgets(2));
+    });
+
+    testWidgets('should not list linked club in other clubs', (tester) async {
+      when(() => service.getAvailableTenants()).thenAnswer(
+        (_) async => [
+          TenantModel(id: 'a', name: 'Club A', slug: 'a', isActive: true),
+        ],
+      );
+      when(() => service.getDirectory()).thenAnswer(
+        (_) async => [
+          const DirectoryTenant(id: 'a', name: 'Club A'),
+          const DirectoryTenant(id: 'b', name: 'Club B'),
+        ],
+      );
+
+      await pump(tester);
+
+      expect(find.text('Club A'), findsOneWidget);
+      expect(find.text('Club B'), findsOneWidget);
+      expect(find.text('Otros clubes'), findsOneWidget);
+      expect(find.text('Unirme'), findsNWidgets(2));
+    });
+
+    testWidgets('should show directory when student has no clubs', (
+      tester,
+    ) async {
+      when(() => service.getAvailableTenants()).thenAnswer((_) async => []);
+
+      await pump(tester);
+
+      expect(find.text('Club Directorio'), findsOneWidget);
+      expect(find.text('Unirme'), findsNWidgets(2));
+    });
+
+    testWidgets('should join directory club and reload clubs', (tester) async {
+      var calls = 0;
+      when(() => service.getAvailableTenants()).thenAnswer((_) async {
+        calls++;
+        return calls == 1
+            ? []
+            : [
+                TenantModel(
+                  id: 'd1',
+                  name: 'Club Directorio',
+                  slug: 'dir',
+                  isActive: false,
+                ),
+              ];
+      });
+      when(() => service.joinTenant('d1')).thenAnswer((_) async => 'd1');
+
+      await pump(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Unirme'));
+      await tester.pumpAndSettle();
+
+      verify(() => service.joinTenant('d1')).called(1);
+      verify(() => service.getAvailableTenants()).called(2);
+    });
+
+    testWidgets('should keep join code field visible when no clubs', (
+      tester,
+    ) async {
+      when(() => service.getAvailableTenants()).thenAnswer((_) async => []);
+
+      await pump(tester);
+
+      expect(find.text('Ingresar código del centro'), findsOneWidget);
+      expect(find.text('Unirme'), findsNWidgets(2));
+    });
+
+    testWidgets('should sign out when logout button is tapped', (tester) async {
+      when(() => service.getAvailableTenants()).thenAnswer((_) async => []);
+
+      await pump(tester);
+      await tester.tap(find.byTooltip('Cerrar sesión'));
+      await tester.pump();
+
+      expect(authNotifier.signOutCalls, equals(1));
+    });
+  });
+}

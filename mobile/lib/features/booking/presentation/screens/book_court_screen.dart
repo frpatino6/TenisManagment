@@ -5,6 +5,7 @@ import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../payment/presentation/widgets/payment_dialog.dart';
 import '../../../../core/constants/timeouts.dart';
+import '../../../../core/utils/friendly_error_message.dart';
 import '../../../../core/logging/logger.dart';
 import '../../domain/models/court_model.dart';
 import '../providers/booking_provider.dart';
@@ -421,7 +422,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
             ),
             const Gap(8),
             Text(
-              error.toString(),
+              FriendlyErrorMessage.from(error),
               style: GoogleFonts.inter(
                 fontSize: 14,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -1703,7 +1704,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Error al realizar la reserva: ${e.toString()}',
+              FriendlyErrorMessage.from(e),
               style: GoogleFonts.inter(),
             ),
             backgroundColor: Colors.red,

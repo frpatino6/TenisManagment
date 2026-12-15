@@ -147,35 +147,6 @@ class UserProfileCard extends StatelessWidget {
                 ],
               ),
             ),
-
-            IconButton(
-                  onPressed: () {
-                    // TODO: Implementar edición de perfil
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Edición de perfil próximamente'),
-                      ),
-                    );
-                  },
-                  icon: Icon(
-                    Icons.edit_outlined,
-                    color: colorScheme.onPrimaryContainer,
-                  ),
-                  style: IconButton.styleFrom(
-                    backgroundColor: colorScheme.onPrimaryContainer.withValues(
-                      alpha: 0.1,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                )
-                .animate()
-                .fadeIn(duration: 400.ms, delay: 800.ms)
-                .scale(
-                  begin: const Offset(0.8, 0.8),
-                  end: const Offset(1.0, 1.0),
-                ),
           ],
         ),
       ),

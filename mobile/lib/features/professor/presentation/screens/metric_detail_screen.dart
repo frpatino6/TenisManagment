@@ -19,13 +19,6 @@ class MetricDetailScreen extends StatelessWidget {
         backgroundColor: colorScheme.surface,
         foregroundColor: colorScheme.onSurface,
         elevation: 0,
-        actions: [
-          IconButton(
-            onPressed: () => _showExportOptions(context),
-            icon: const Icon(Icons.download),
-            tooltip: 'Exportar datos',
-          ),
-        ],
       ),
       body: Column(
         children: [
@@ -183,78 +176,5 @@ class MetricDetailScreen extends StatelessWidget {
       default:
         return Icons.analytics;
     }
-  }
-
-  void _showExportOptions(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      builder: (context) => Container(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Exportar Datos',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const Gap(20),
-            ListTile(
-              leading: const Icon(Icons.picture_as_pdf),
-              title: const Text('Exportar como PDF'),
-              onTap: () {
-                Navigator.pop(context);
-                _exportAsPdf(context);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.table_chart),
-              title: const Text('Exportar como Excel'),
-              onTap: () {
-                Navigator.pop(context);
-                _exportAsExcel(context);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.image),
-              title: const Text('Compartir imagen'),
-              onTap: () {
-                Navigator.pop(context);
-                _shareAsImage(context);
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _exportAsPdf(BuildContext context) {
-    // TODO: Implement PDF export
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Función de exportación PDF en desarrollo'),
-        backgroundColor: Colors.orange,
-      ),
-    );
-  }
-
-  void _exportAsExcel(BuildContext context) {
-    // TODO: Implement Excel export
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Función de exportación Excel en desarrollo'),
-        backgroundColor: Colors.orange,
-      ),
-    );
-  }
-
-  void _shareAsImage(BuildContext context) {
-    // TODO: Implement image sharing
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Función de compartir imagen en desarrollo'),
-        backgroundColor: Colors.orange,
-      ),
-    );
   }
 }

@@ -49,6 +49,7 @@ export interface TenantDocument {
   domain?: string; // Optional custom domain
   adminUserId: Types.ObjectId; // Reference to AuthUser (Tenant Admin)
   joinCode?: string;
+  listedInDirectory: boolean;
   config?: TenantConfig;
   isActive: boolean;
   createdAt: Date;
@@ -119,6 +120,7 @@ const TenantSchema = new Schema<TenantDocument>(
       required: true,
       index: true,
     },
+    listedInDirectory: { type: Boolean, default: true },
     config: { type: TenantConfigSchema },
     isActive: { type: Boolean, default: true, index: true },
   },

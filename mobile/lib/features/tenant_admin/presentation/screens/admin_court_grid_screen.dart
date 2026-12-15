@@ -1930,7 +1930,7 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
                 Icons.person_outline,
                 color: colorScheme.onSurfaceVariant,
               ),
-              title: const Text('Ver Perfil / Ranking'),
+              title: const Text('Ver Perfil'),
               onTap: () {
                 Navigator.of(ctx).pop();
                 context.push(

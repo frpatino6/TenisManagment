@@ -31,6 +31,8 @@ router.use(requireTenantAccess(tenantService));
 router.get('/join-code', controller.getJoinCode);
 router.post('/join-code/regenerate', controller.regenerateJoinCode);
 
+router.patch('/directory-listing', controller.updateDirectoryListing);
+
 // Configuración del centro
 router.put('/me', controller.updateTenantConfig);
 router.put('/operating-hours', controller.updateOperatingHours);

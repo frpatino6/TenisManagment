@@ -3,7 +3,8 @@ import rateLimit from 'express-rate-limit';
 import { StudentDashboardController } from '../../application/controllers/StudentDashboardController';
 import { firebaseAuthMiddleware } from '../../application/middleware/firebaseAuth';
 import { requireRole } from '../../application/middleware/auth';
-import { extractTenantId, requireActiveClub, requireTenantAccessIfPresent } from '../../application/middleware/tenant';
+import { extractTenantId, requireTenantAccessIfPresent } from '../../application/middleware/tenant';
+import { requireActiveClub } from '../../application/middleware/requireActiveClub';
 import { TenantService } from '../../application/services/TenantService';
 
 const router = Router();

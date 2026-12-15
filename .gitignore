@@ -33,6 +33,3 @@ mobile/.env
 
 # Firebase secret files
 .github/FIREBASE_SECRET_CONTENT.txt
-
-# CodeGraph index (generated locally with `codegraph init`)
-.codegraph/

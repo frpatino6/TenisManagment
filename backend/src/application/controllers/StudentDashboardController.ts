@@ -13,6 +13,8 @@ import { StudentTenantModel } from '../../infrastructure/database/models/Student
 import { ProfessorTenantModel } from '../../infrastructure/database/models/ProfessorTenantModel';
 import { UserPreferencesModel } from '../../infrastructure/database/models/UserPreferencesModel';
 import { TenantService } from '../services/TenantService';
+import { TenantMembershipLimitError } from '../services/TenantMembershipLimitError';
+import { JoinTenantParamsSchema } from '../dtos/joinRequest';
 import { BookingService } from '../services/BookingService';
 import { BalanceService } from '../services/BalanceService';
 import { ScheduleValidationService } from '../services/ScheduleValidationService';
@@ -2091,6 +2093,49 @@ export class StudentDashboardController {
       res.json({ success: true, data: tenant });
     } catch (error) {
       console.error('Error joining tenant by code:', error);
+      res.status(500).json({ success: false, message: 'Error interno del servidor' });
+    }
+  };
+
+  getTenantDirectory = async (_req: Request, res: Response): Promise<void> => {
+    try {
+      res.json({ success: true, data: await this.tenantService.listDirectory() });
+    } catch (error) {
+      console.error('Error getting tenant directory:', error);
+      res.status(500).json({ success: false, message: 'Error interno del servidor' });
+    }
+  };
+
+  joinTenantFromDirectory = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const params = JoinTenantParamsSchema.safeParse(req.params);
+      if (!params.success) {
+        res.status(400).json({ success: false, message: 'Club no válido', errors: params.error.issues });
+        return;
+      }
+      const student = await this.findStudent(req);
+      if (!student) {
+        res.status(403).json({ success: false, message: 'Perfil de alumno no encontrado' });
+        return;
+      }
+      const joined = await this.tenantService.joinStudentToDirectoryTenant(
+        student._id.toString(),
+        params.data.tenantId,
+      );
+      if (!joined) {
+        res.status(404).json({ success: false, message: 'Club no encontrado' });
+        return;
+      }
+      res.status(joined.created ? 201 : 200).json({
+        success: true,
+        data: { tenantId: joined.id, name: joined.name },
+      });
+    } catch (error) {
+      if (error instanceof TenantMembershipLimitError) {
+        res.status(409).json({ success: false, message: error.message });
+        return;
+      }
+      console.error('Error joining tenant from directory:', error);
       res.status(500).json({ success: false, message: 'Error interno del servidor' });
     }
   };

@@ -157,4 +157,6 @@ abstract class TenantAdminRepository {
   Future<String> getJoinCode();
 
   Future<String> regenerateJoinCode();
+
+  Future<bool> setListedInDirectory(bool listed);
 }

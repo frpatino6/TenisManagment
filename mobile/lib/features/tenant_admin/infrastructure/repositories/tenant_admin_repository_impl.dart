@@ -117,6 +117,31 @@ class TenantAdminRepositoryImpl implements TenantAdminRepository {
   }
 
   @override
+  Future<bool> setListedInDirectory(bool listed) async {
+    final headers = await _getAuthHeaders();
+    final response = await _httpClient.patch(
+      Uri.parse('$_baseUrl/tenant/directory-listing'),
+      headers: {...headers, 'Content-Type': 'application/json'},
+      body: json.encode({'listedInDirectory': listed}),
+    );
+    _ensureOk(response.statusCode, 'Error al actualizar la visibilidad');
+    final data = json.decode(response.body) as Map<String, dynamic>;
+    return (data['data'] as Map<String, dynamic>)['listedInDirectory'] as bool;
+  }
+
+  void _ensureOk(int statusCode, String message) {
+    if (statusCode == 401 || statusCode == 403) {
+      throw AuthException.tokenExpired();
+    }
+    if (statusCode != 200) {
+      throw NetworkException.serverError(
+        statusCode: statusCode,
+        message: message,
+      );
+    }
+  }
+
+  @override
   Future<TenantMetricsModel> getMetrics() async {
     try {
       final headers = await _getAuthHeaders();

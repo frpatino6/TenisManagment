@@ -37,26 +37,24 @@ class TenantBookingModel {
     final serviceType = json['serviceType'] as String? ?? 'court_rental';
     final bookingDate = json['bookingDate'] as String?;
     final dateValue = json['date'] as String?;
-    
+
     DateTime? parsedStartTime;
     if (json['startTime'] != null) {
       parsedStartTime = DateTime.parse(json['startTime'] as String);
     } else if (serviceType == 'court_rental' && bookingDate != null) {
       parsedStartTime = DateTime.parse(bookingDate);
     }
-    
+
     DateTime? parsedEndTime;
     if (json['endTime'] != null) {
       parsedEndTime = DateTime.parse(json['endTime'] as String);
     }
-    
+
     return TenantBookingModel(
       id: json['id'] as String? ?? json['_id'] as String,
       date: bookingDate != null
           ? DateTime.parse(bookingDate)
-          : (dateValue != null
-                ? DateTime.parse(dateValue)
-                : null),
+          : (dateValue != null ? DateTime.parse(dateValue) : null),
       startTime: parsedStartTime,
       endTime: parsedEndTime,
       court: (json['court'] != null)

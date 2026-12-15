@@ -1164,7 +1164,9 @@ export class StudentDashboardController {
         return res.status(403).json({ error: 'No tienes acceso a crear reservas en este centro' });
       }
 
-      if (!(await this.tenantService.isStudentMember(student._id.toString(), tenantId.toString()))) {
+      if (req.user?.role === 'tenant_admin') {
+        await this.tenantService.addStudentToTenant(student._id.toString(), tenantId.toString());
+      } else if (!(await this.tenantService.isStudentMember(student._id.toString(), tenantId.toString()))) {
         return res.status(403).json({ success: false, message: NOT_A_MEMBER });
       }
 

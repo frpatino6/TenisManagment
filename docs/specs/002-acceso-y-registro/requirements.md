@@ -1,6 +1,6 @@
 # 002 Acceso y registro
 
-Status: Approved | Ola 1 | Esfuerzo: M | Origen: INFORME.md puntos 5 y 12
+Status: Done | Ola 1 | Esfuerzo: M | Origen: INFORME.md puntos 5 y 12
 
 ## Problema
 - CRÍTICO (verificado, no probado contra el servidor): `POST /api/auth/firebase/register` (`routes/firebaseAuth.ts:12`) no exige token ni Zod y toma `role` y `firebaseUid` del cuerpo (`FirebaseAuthController.ts:197`); guarda `role: role` tal cual (`:244-249`) y el modelo acepta `super_admin` y `tenant_admin` (`AuthUserModel.ts:22`). Cualquiera puede crear una cuenta super admin conociendo el endpoint.

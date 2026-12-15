@@ -6,8 +6,8 @@ Solo el dueño cambia una spec a `Status: Approved`. Los agentes no empiezan una
 
 | Id | Título | Ola | Estado | Prioridad | Esfuerzo |
 |---|---|---|---|---|---|
-| 001 | Seguridad y permisos | 1 | Draft | Piloto | M |
-| 002 | Acceso y registro | 1 | Draft | Piloto | M |
+| 001 | Seguridad y permisos | 1 | Done | Piloto | M |
+| 002 | Acceso y registro | 1 | Done | Piloto | M |
 | 003 | Limpieza de pantallas a medias | 1 | Draft | Piloto | S |
 | 004 | Cancelación y reembolsos (mínimo) | 2 | Draft | Piloto | M |
 | 005 | Trazabilidad de dinero (mínimo) | 2 | Draft | Piloto | M |
@@ -27,7 +27,7 @@ Solo el dueño cambia una spec a `Status: Approved`. Los agentes no empiezan una
 | 019 | Mejoras para el estudiante | 5 | Draft | Pospuesta | M |
 | 020 | Suspensión de club | Hallazgos | Draft | Piloto | M |
 | 021 | Privacidad y datos del usuario | Hallazgos | Draft | Obligatoria antes de tiendas | L |
-| 022 | Alta simple de estudiantes y clientes | Hallazgos | Draft | Piloto | M |
+| 022 | Alta simple de estudiantes y clientes | Hallazgos | Done | Piloto | M |
 
 Orden recomendado para el piloto: 001, 002, 004, 005, 006, 007 (fase A), 003.
 

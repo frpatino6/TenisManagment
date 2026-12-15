@@ -1,6 +1,6 @@
 # 001 Seguridad y permisos
 
-Status: Draft | Ola 1 | Esfuerzo: M | Origen: INFORME.md puntos 1, 2, 3, 6 y duplicados
+Status: Done | Ola 1 | Esfuerzo: M | Origen: INFORME.md puntos 1, 2, 3, 6 y duplicados
 
 ## Problema
 - El aviso de pago de Wompi solo se valida si trae firma: `WompiAdapter.ts:105-106` salta la verificación cuando falta `signature.checksum` o `eventsKey`. Se puede simular un pago aprobado.

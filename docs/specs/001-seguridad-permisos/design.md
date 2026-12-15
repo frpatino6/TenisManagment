@@ -1,6 +1,6 @@
 # Diseño 001
 
-Status: Draft
+Status: Done
 
 ## Capas
 - Backend: `infrastructure/services/payment/adapters/WompiAdapter.ts` (verificación obligatoria), `application/controllers/ProfessorDashboardController.ts` (dueño del horario: comparar `schedule.professorId` y `tenantId` con el profesor autenticado), `presentation/routes/tournament.ts` (middleware de rol admin en rutas de escritura), rutas de profesor duplicadas.

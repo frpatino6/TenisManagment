@@ -184,3 +184,60 @@ Responder en español, corto, sencillo; hacer solo lo pedido; dudas de producto 
 Subagentes: nuevos, `sonnet`, briefs cortos con archivos exactos. No commitear ni desplegar sin pedirlo. En Atlas tocar solo `tennis_mgmt`.
 
 ---
+
+## Handoff: 2026-12-15 (noche)
+
+### Current Task State
+Spec 022 (alta simple de estudiantes) terminada y **mergeada** en `main` (PR #170, `92ed2592`, backend 3.3.0). `main` también trajo trabajo ajeno (uat, cuadrícula de canchas del administrador, localización). Sin probar en simulador. Rama actual: `main`, limpia.
+
+### Key Decisions
+- Decisión del dueño: reservar y entrar a un club debe ser lo más simple posible. Elegir un club de la lista une al alumno al instante; el administrador NO aprueba nada (se eliminó todo el flujo de solicitudes: modelo, rutas y pantallas).
+- Se conserva: directorio (`GET /api/student-dashboard/tenants/directory`, solo id/nombre/logo), unión directa (`POST /api/student-dashboard/tenants/:tenantId/join`, solo rol student, límite 20/15 min, tope de 20 clubes activos → 409), interruptor "Visible en el directorio" (`PATCH /api/tenant/directory-listing`, `listedInDirectory` también en `GET /api/tenant/me`; club oculto → 404 en la lista, sigue entrando por código/QR). `tenants/available` y `joinStudentByCode` sin cambios.
+- App: `/select-tenant` muestra tus clubes y debajo "Otros clubes" con "Unirme" (excluye los ya vinculados); botón "Cerrar sesión" siempre visible en el AppBar.
+- Las dudas de producto van a los agentes `product-owner`/`ceo`, no al usuario. No mencionar rotación de contraseñas (el usuario decidió no hacerla).
+- Spec 022 se numeró así porque 003 ya existía (`003-limpieza-pantallas-medias`); revisar `docs/specs/` antes de numerar.
+
+### Modified Files
+- Backend: `TenantService.ts` (`listDirectory`, `joinStudentToDirectoryTenant`, `setListedInDirectory`), `StudentDashboardController.ts`, `TenantAdminController.ts`, `routes/studentDashboard.ts`, `routes/tenant.ts`, `dtos/joinRequest.ts` (solo `JoinTenantParamsSchema` y `DirectoryListingBodySchema`), `application/services/TenantMembershipLimitError.ts`, `TenantModel.ts` (`listedInDirectory`), tests en `__tests__/unit/`.
+- Mobile: `features/tenant/` (`select_tenant_screen.dart`, `tenant_service.dart`, `directory_tenant_model.dart`, `tenant_directory_provider.dart`, `tenant_directory_section.dart`), `features/tenant_admin/` (interruptor `directory_listing_switch.dart`, `tenant_config_model.dart`, provider), tests espejo.
+- Docs: `docs/specs/022-alta-simple-estudiantes/` (requirements y tasks ya reflejan el flujo sin aprobación), fila 022 en `docs/specs/README.md`.
+
+### Blockers / Open Questions
+- Nada probado en simulador: login con Google, "Unirme" a Biosalud tras estar en Hacienda El Carmen, club oculto, cierre de sesión.
+- Pendiente de la spec 002: variables `FIREBASE_WEB_API_KEY` y `APP_WEB_URL` en Render; botón de reenviar bienvenida en el panel del dueño (otro proyecto); `ng build` de la landing falla por errores previos; subir `mobile/pubspec.yaml` antes de desplegar la web.
+- Qué despliega el push a `main` sin verificar (los workflows de GitHub Actions se eliminaron en PR #167; revisar `docs/deployment/`).
+- Menores: `requireRole` responde `{error:'Forbidden'}` fuera del formato estándar; `details: error.message` filtra mensajes internos en `FirebaseAuthController`; menores de la spec 001 (500 en pago sin `eventsKey`, `any` en `verifyWebhookSignature`).
+
+### Next Steps
+1. Probar en el simulador los flujos de la 002 y la 022 (casos de prueba entregados en la conversación: Google con elección de rol, registro con contraseña 8+número, "Unirme", club oculto).
+2. Revisar cómo se despliega ahora (sin GitHub Actions) y definir variables en Render.
+3. Botón de reenviar bienvenida en el panel del dueño (`/Users/fernando/Developer/Apps/admin-environments`) con `POST /api/admin/tenants/:id/admin-invite`.
+4. Marcar specs 001, 002 y 022 como Done.
+5. Arreglar `ng build` de la landing.
+
+### Critical Context
+- Un test e2e de rendimiento en backend (`edge-cases-and-performance.test.ts`, "100 sequential requests"/`/health`) es inestable por tiempos; si falla solo, repetir.
+- Un hook formatea archivos Dart al editarlos; al usar `dart format` en carpetas se reformatean archivos ajenos: formatear solo los tocados.
+- Al mergear PR con `main` movido pueden aparecer conflictos (pasó en `tenant_admin_provider.dart`); resolver y revalidar.
+- Usuarios de prueba: `est1/prof1/admin1/super@tennis.test`, contraseña `Test123!` (la regla nueva exige 8+número en registros nuevos; el login no valida la regla).
+- Entorno local: ver handoff del 2026-12-10.
+
+### Model Summary
+- Spec 002 y 022 mergeadas (PR #166 y #170), backend 3.3.0.
+- Alta simple: lista de clubes, "Unirme" inmediato, sin aprobación del administrador.
+- Interruptor de club privado conservado; tope 20 clubes; rol student obligatorio en directorio y unión.
+- Pantalla de selección siempre ofrece cerrar sesión y "Otros clubes".
+- Auditorías de seguridad hechas en ambas specs, hallazgos corregidos.
+- Backend 775 tests y Flutter 514 en verde tras el merge con `main`.
+- Sin pruebas manuales en simulador ni con Firebase real.
+- Pendientes: variables en Render, reenvío en panel del dueño, landing `ng build`, deploy sin verificar.
+
+### Handoff Context (paste into next session)
+Lee `AGENTS.md` y este archivo. `main` incluye specs 001, 002 y 022 (backend 3.3.0).
+Primero: probar en simulador (`cd backend && npm run dev`; `cd mobile && flutter run -d B574A96E-9F42-4A36-B9B1-12C424C55A40 -t lib/main_dev.dart`; usuarios `est1`/`prof1`/`admin1`@tennis.test, `Test123!`).
+Tests: `cd backend && npm test`; `cd mobile && flutter test`.
+Responder en español, corto y sencillo; hacer solo lo pedido. No hacer preguntas de producto al usuario: usar los agentes `product-owner` y `ceo`.
+Agentes nuevos (no fork), `sonnet`, briefs cortos con archivos exactos, tareas pequeñas en paralelo si no comparten archivos.
+No commitear ni desplegar sin pedirlo. Revisar `docs/specs/` antes de numerar una spec nueva. En Atlas tocar solo `tennis_mgmt`.
+
+---

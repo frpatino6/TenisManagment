@@ -2,7 +2,7 @@
 
 > Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/022-alta-simple-estudiantes`; nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
 
-Status: Approved | Rama: feature/022-alta-simple-estudiantes
+Status: Done | Rama: feature/022-alta-simple-estudiantes
 
 1. backend-implementer: campo "visible en directorio" en el club (el modelo de solicitudes se eliminó por decisión del dueño). Files: `infrastructure/database/models/JoinRequestModel.ts` (nuevo), `TenantModel.ts`, `domain/` repositorio. Hecho cuando: modelo e índices con tests.
 2. backend-implementer: directorio (solo id, nombre, logo) y unión directa `POST tenants/:tenantId/join`. Files: `StudentDashboardController.ts`, `routes/studentDashboard.ts`, `TenantService.ts`, schema Zod, límite de peticiones. Hecho cuando: tests cubren 1 a 5 y 9 de requirements y que `tenants/available` no cambia.

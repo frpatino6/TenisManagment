@@ -1,6 +1,6 @@
 # 022 Alta simple de estudiantes
 
-Status: Approved | Ola 1 | Esfuerzo: M | Origen: decisión del dueño (alta lo más simple posible)
+Status: Done | Ola 1 | Esfuerzo: M | Origen: decisión del dueño (alta lo más simple posible)
 
 ## Problema
 - La spec 001 hizo que `GET /api/student-dashboard/tenants/available` (`StudentDashboardController.ts:1308`) solo devuelva clubes donde el alumno ya es miembro. Un alumno nuevo ve la lista vacía en `/select-tenant` y solo puede entrar con código o QR.

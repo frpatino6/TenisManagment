@@ -2,16 +2,33 @@ import { Request, Response } from 'express';
 import { AuthUserModel } from '../../infrastructure/database/models/AuthUserModel';
 import { StudentModel } from '../../infrastructure/database/models/StudentModel';
 import { ProfessorModel } from '../../infrastructure/database/models/ProfessorModel';
+import { ProfessorTenantModel } from '../../infrastructure/database/models/ProfessorTenantModel';
 import { JwtService } from '../../infrastructure/services/JwtService';
 import { config } from '../../infrastructure/config';
 import { Logger } from '../../infrastructure/services/Logger';
 import admin from '../../infrastructure/auth/firebase';
 import { TenantService } from '../services/TenantService';
+import { FirebaseRegisterDto, FirebaseVerifySchema } from '../dtos/auth';
 import { AccessLogService } from '../../domain/services/AccessLogService';
 
 export class FirebaseAuthController {
   private jwtService = new JwtService(config.jwtSecret);
   private logger = new Logger({ controller: 'FirebaseAuthController' });
+
+  private async hasPendingInvitation(user: { _id: unknown; role: string }): Promise<boolean> {
+    if (user.role !== 'professor') {
+      return false;
+    }
+    const professor = await ProfessorModel.findOne({ authUserId: user._id });
+    if (!professor) {
+      return true;
+    }
+    const activeLink = await ProfessorTenantModel.findOne({
+      professorId: professor._id,
+      isActive: true,
+    });
+    return !activeLink;
+  }
 
   // Verificar token de Firebase y crear/actualizar usuario
   verifyToken = async (req: Request, res: Response) => {
@@ -26,6 +43,11 @@ export class FirebaseAuthController {
         return res.status(400).json({ error: 'ID token is required' });
       }
 
+      const parsedBody = FirebaseVerifySchema.safeParse(req.body);
+      if (!parsedBody.success) {
+        return res.status(400).json({ error: 'Datos inválidos', errors: parsedBody.error.issues });
+      }
+      const requestedRole = parsedBody.data.role;
 
       // Verificar token con Firebase Admin SDK
       let decodedToken;
@@ -46,6 +68,17 @@ export class FirebaseAuthController {
       let user = await AuthUserModel.findOne({ firebaseUid: decodedToken.uid });
 
       if (user) {
+        if (
+          (user.role === 'tenant_admin' || user.role === 'super_admin') &&
+          decodedToken.email_verified !== true
+        ) {
+          this.logger.warn('Acceso de administrador rechazado: correo sin verificar', {
+            userId: user._id.toString(),
+          });
+          return res.status(403).json({
+            error: 'Debes verificar tu correo electrónico antes de vincular tu cuenta',
+          });
+        }
         // Verificar si ya tiene un registro en students o professors según su rol
         if (user.role === 'student') {
           const existingStudent = await StudentModel.findOne({ authUserId: user._id });
@@ -79,6 +112,14 @@ export class FirebaseAuthController {
         user = await AuthUserModel.findOne({ email: decodedToken.email });
 
         if (user) {
+          if (decodedToken.email_verified !== true) {
+            this.logger.warn('Vinculación por email rechazada: correo sin verificar', {
+              userId: user._id.toString(),
+            });
+            return res.status(403).json({
+              error: 'Debes verificar tu correo electrónico antes de vincular tu cuenta',
+            });
+          }
           // Vincular Firebase UID a usuario existente
           user.firebaseUid = decodedToken.uid;
           await user.save();
@@ -110,22 +151,45 @@ export class FirebaseAuthController {
             }
           }
         } else {
-          // Crear nuevo usuario
+          if (!requestedRole) {
+            return res.status(409).json({
+              error: 'Elige si eres estudiante o profesor. Si no ves la opción, actualiza la app.',
+              code: 'ROLE_REQUIRED',
+            });
+          }
+
+          const displayName = decodedToken.name || 'Usuario';
           user = await AuthUserModel.create({
             firebaseUid: decodedToken.uid,
             email: decodedToken.email,
-            name: decodedToken.name || 'Usuario',
-            role: 'student', // Por defecto
+            name: displayName,
+            role: requestedRole,
           });
 
-          // Crear perfil de estudiante por defecto
-          await StudentModel.create({
-            authUserId: user._id,
-            name: decodedToken.name || user.name || 'Usuario',
-            email: decodedToken.email,
-            membershipType: 'basic',
-            balance: 0,
-          });
+          try {
+            if (requestedRole === 'student') {
+              await StudentModel.create({
+                authUserId: user._id,
+                name: displayName,
+                email: decodedToken.email,
+                membershipType: 'basic',
+                balance: 0,
+              });
+            } else {
+              await ProfessorModel.create({
+                authUserId: user._id,
+                name: displayName,
+                email: decodedToken.email,
+                phone: '-',
+                specialties: [],
+                hourlyRate: 0,
+                experienceYears: 0,
+              });
+            }
+          } catch (profileError) {
+            await AuthUserModel.findByIdAndDelete(user._id);
+            throw profileError;
+          }
         }
       }
 
@@ -161,6 +225,7 @@ export class FirebaseAuthController {
           email: user.email,
           name: user.name,
           role: user.role,
+          pendingInvitation: await this.hasPendingInvitation(user),
         },
       });
     } catch (error) {
@@ -194,10 +259,19 @@ export class FirebaseAuthController {
   // Registrar usuario con email/contraseña
   registerUser = async (req: Request, res: Response) => {
     try {
-      const { name, email, phone, role, firebaseUid, tenantId } = req.body;
+      const { name, phone, role, firebaseUid: claimedUid } = req.body as FirebaseRegisterDto;
+      const { uid: firebaseUid, email, email_verified: emailVerified } = res.locals.firebaseToken as {
+        uid: string;
+        email?: string;
+        email_verified?: boolean;
+      };
 
-      if (!name || !email || !role || !firebaseUid) {
-        return res.status(400).json({ error: 'Missing required fields' });
+      if (!email) {
+        return res.status(400).json({ error: 'El token no incluye un correo' });
+      }
+
+      if (claimedUid && claimedUid !== firebaseUid) {
+        return res.status(403).json({ error: 'firebaseUid no coincide con el token' });
       }
 
       // Verificar si el usuario ya existe
@@ -208,6 +282,14 @@ export class FirebaseAuthController {
       if (user) {
         // Si el usuario existe pero no tiene firebaseUid, actualizarlo
         if (!user.firebaseUid && user.email === email && user.role === role) {
+          if (emailVerified !== true) {
+            this.logger.warn('Vinculación por email rechazada: correo sin verificar', {
+              userId: user._id.toString(),
+            });
+            return res.status(403).json({
+              error: 'Debes verificar tu correo electrónico antes de vincular tu cuenta',
+            });
+          }
           this.logger.info('Actualizando firebaseUid para usuario existente', {
             userId: user._id.toString(),
             email,
@@ -234,6 +316,7 @@ export class FirebaseAuthController {
               email: user.email,
               name: user.name,
               role: user.role,
+              pendingInvitation: await this.hasPendingInvitation(user),
             },
           });
         } else {
@@ -336,6 +419,7 @@ export class FirebaseAuthController {
           email: user.email,
           name: user.name,
           role: user.role,
+          pendingInvitation: await this.hasPendingInvitation(user),
         },
       });
     } catch (error) {
@@ -398,6 +482,7 @@ export class FirebaseAuthController {
         email: user.email,
         name: user.name,
         role: user.role,
+        pendingInvitation: await this.hasPendingInvitation(user),
       });
     } catch (error) {
       res.status(500).json({ error: 'Error interno del servidor', details: (error as Error).message });

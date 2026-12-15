@@ -28,6 +28,7 @@ class MockHttpClient extends Mock implements http.Client {}
 class MockStream extends Mock implements Stream<User?> {}
 
 void main() {
+  roleSelectionTests();
   setUpAll(() {
     // Register fallback values for mocktail
     registerFallbackValue(Uri.parse('https://example.com'));
@@ -311,9 +312,157 @@ void main() {
       );
     });
 
+    group('registerWithEmail', () {
+      test('should send the Firebase ID token to the backend', () async {
+        when(
+          () => mockFirebaseAuth.createUserWithEmailAndPassword(
+            email: any(named: 'email'),
+            password: any(named: 'password'),
+          ),
+        ).thenAnswer((_) async => mockUserCredential);
+        when(() => mockUserCredential.user).thenReturn(mockUser);
+        when(() => mockFirebaseAuth.currentUser).thenReturn(mockUser);
+        when(() => mockUser.uid).thenReturn('uid-1');
+        when(() => mockUser.displayName).thenReturn('Ana');
+        when(
+          () => mockUser.getIdToken(any()),
+        ).thenAnswer((_) async => 'token-1');
+        when(
+          () => mockHttpClient.get(any(), headers: any(named: 'headers')),
+        ).thenAnswer((_) async => http.Response('{}', 404));
+        when(
+          () => mockHttpClient.post(
+            any(),
+            headers: any(named: 'headers'),
+            body: any(named: 'body'),
+          ),
+        ).thenAnswer((_) async => http.Response('{"error":"x"}', 400));
+
+        await expectLater(
+          authService.registerWithEmail(
+            name: 'Ana',
+            email: 'ana@test.com',
+            password: 'secret123',
+            phone: '3000000000',
+            role: 'student',
+          ),
+          throwsA(isA<ValidationException>()),
+        );
+
+        final headers =
+            verify(
+                  () => mockHttpClient.post(
+                    any(),
+                    headers: captureAny(named: 'headers'),
+                    body: any(named: 'body'),
+                  ),
+                ).captured.single
+                as Map<String, String>;
+        expect(headers['Authorization'], 'Bearer token-1');
+      });
+    });
+
     // Note: signInWithGoogle and registerWithEmail tests are more complex
     // and require extensive mocking of Google Sign-In and Firebase Auth flows.
     // These are better suited for integration tests or widget tests.
     // The structure above demonstrates how to test the service with mocks.
+  });
+}
+
+void roleSelectionTests() {
+  group('AuthService role selection', () {
+    late AuthService authService;
+    late MockFirebaseAuth mockFirebaseAuth;
+    late MockHttpClient mockHttpClient;
+    late MockUser mockUser;
+
+    setUp(() {
+      mockFirebaseAuth = MockFirebaseAuth();
+      mockHttpClient = MockHttpClient();
+      mockUser = MockUser();
+      authService = AuthService(
+        firebaseAuth: mockFirebaseAuth,
+        googleSignIn: MockGoogleSignIn(),
+        httpClient: mockHttpClient,
+      );
+      when(() => mockUser.uid).thenReturn('uid-1');
+      when(() => mockUser.getIdToken(any())).thenAnswer((_) async => 'tok');
+    });
+
+    test(
+      'should throw notAuthenticated when completing role without user',
+      () async {
+        when(() => mockFirebaseAuth.currentUser).thenReturn(null);
+
+        expect(
+          () => authService.completeRoleSelection('student'),
+          throwsA(isA<AuthException>()),
+        );
+      },
+    );
+
+    test(
+      'should send role in verify body when completing role selection',
+      () async {
+        when(() => mockFirebaseAuth.currentUser).thenReturn(mockUser);
+        final userJson = {
+          'id': 'u1',
+          'email': 'a@b.com',
+          'name': 'A',
+          'role': 'professor',
+          'pendingInvitation': true,
+        };
+        when(
+          () => mockHttpClient.post(
+            any(),
+            headers: any(named: 'headers'),
+            body: any(named: 'body'),
+          ),
+        ).thenAnswer(
+          (_) async => http.Response(json.encode({'user': userJson}), 200),
+        );
+
+        final result = await authService.completeRoleSelection('professor');
+
+        final captured =
+            verify(
+                  () => mockHttpClient.post(
+                    any(),
+                    headers: any(named: 'headers'),
+                    body: captureAny(named: 'body'),
+                  ),
+                ).captured.single
+                as String;
+        expect(json.decode(captured), containsPair('role', 'professor'));
+        expect(result.role, equals('professor'));
+      },
+    );
+
+    test('should throw AuthException with ROLE_REQUIRED code on 409', () async {
+      when(() => mockFirebaseAuth.currentUser).thenReturn(mockUser);
+      when(
+        () => mockHttpClient.post(
+          any(),
+          headers: any(named: 'headers'),
+          body: any(named: 'body'),
+        ),
+      ).thenAnswer(
+        (_) async => http.Response(
+          json.encode({'error': 'Elige rol', 'code': 'ROLE_REQUIRED'}),
+          409,
+        ),
+      );
+
+      await expectLater(
+        authService.completeRoleSelection('student'),
+        throwsA(
+          isA<AuthException>().having(
+            (e) => e.code,
+            'code',
+            AuthService.roleRequiredCode,
+          ),
+        ),
+      );
+    });
   });
 }

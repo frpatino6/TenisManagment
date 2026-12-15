@@ -1,6 +1,6 @@
 {
   "name": "tennis-management-backend",
-  "version": "3.0.1",
+  "version": "3.2.0",
   "description": "Backend API para el sistema de gestión de clases de tenis",
   "private": true,
   "engines": {
@@ -25,6 +25,7 @@
     "test:ci": "jest --ci --coverage --watchAll=false",
     "test:ci-safe": "jest --ci --coverage --watchAll=false",
     "seed:tenant": "tsx scripts/seed-tenant-minimal.ts",
+    "seed:existing-tenants": "tsx scripts/seed-existing-tenants.ts",
     "seed:tenant:rollback": "tsx scripts/seed-tenant-rollback.ts",
     "postinstall": "npm run build",
     "render-postbuild": "npm run build"

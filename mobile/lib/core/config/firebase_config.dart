@@ -52,8 +52,8 @@ class FirebaseConfig {
 
       case TargetPlatform.iOS:
         return const FirebaseOptions(
-          apiKey: 'AIzaSyCpTj2lrD-ew7oB-FlByrv9JVbb9FTwfQQ',
-          appId: '1:147485418255:ios:391210836c25854eae147a', // Placeholder
+          apiKey: 'AIzaSyBDOsroi3dRYlGZBtNdx2ikZMcO5MUpMKQ',
+          appId: '1:147485418255:ios:d3186a747d1cc1daae147a',
           messagingSenderId: '147485418255',
           projectId: 'tennis-management-fcd54',
           storageBucket: 'tennis-management-fcd54.appspot.com',
@@ -62,8 +62,8 @@ class FirebaseConfig {
 
       case TargetPlatform.macOS:
         return const FirebaseOptions(
-          apiKey: 'AIzaSyCpTj2lrD-ew7oB-FlByrv9JVbb9FTwfQQ',
-          appId: '1:147485418255:ios:391210836c25854eae147a', // Placeholder
+          apiKey: 'AIzaSyBDOsroi3dRYlGZBtNdx2ikZMcO5MUpMKQ',
+          appId: '1:147485418255:ios:d3186a747d1cc1daae147a',
           messagingSenderId: '147485418255',
           projectId: 'tennis-management-fcd54',
           storageBucket: 'tennis-management-fcd54.appspot.com',
@@ -102,8 +102,8 @@ class FirebaseConfig {
 
       case TargetPlatform.iOS:
         return const FirebaseOptions(
-          apiKey: 'AIzaSyCpTj2lrD-ew7oB-FlByrv9JVbb9FTwfQQ',
-          appId: '1:147485418255:ios:391210836c25854eae147a', // Placeholder
+          apiKey: 'AIzaSyBDOsroi3dRYlGZBtNdx2ikZMcO5MUpMKQ',
+          appId: '1:147485418255:ios:d3186a747d1cc1daae147a',
           messagingSenderId: '147485418255',
           projectId: 'tennis-management-fcd54',
           storageBucket: 'tennis-management-fcd54.appspot.com',
@@ -112,8 +112,8 @@ class FirebaseConfig {
 
       case TargetPlatform.macOS:
         return const FirebaseOptions(
-          apiKey: 'AIzaSyCpTj2lrD-ew7oB-FlByrv9JVbb9FTwfQQ',
-          appId: '1:147485418255:ios:391210836c25854eae147a', // Placeholder
+          apiKey: 'AIzaSyBDOsroi3dRYlGZBtNdx2ikZMcO5MUpMKQ',
+          appId: '1:147485418255:ios:d3186a747d1cc1daae147a',
           messagingSenderId: '147485418255',
           projectId: 'tennis-management-fcd54',
           storageBucket: 'tennis-management-fcd54.appspot.com',

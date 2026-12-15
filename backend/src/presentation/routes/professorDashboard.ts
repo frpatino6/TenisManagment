@@ -1,9 +1,11 @@
 import { Router } from 'express';
 import { ProfessorDashboardController } from '../../application/controllers/ProfessorDashboardController';
 import { firebaseAuthMiddleware } from '../../application/middleware/firebaseAuth';
-import { extractTenantId } from '../../application/middleware/tenant';
+import { extractTenantId, requireTenantAccessIfPresent } from '../../application/middleware/tenant';
+import { TenantService } from '../../application/services/TenantService';
 
 const router = Router();
+const requireClubMember = requireTenantAccessIfPresent(new TenantService());
 const professorDashboardController = new ProfessorDashboardController();
 
 // Aplicar middleware de autenticación a todas las rutas
@@ -12,22 +14,22 @@ router.use(firebaseAuthMiddleware);
 router.use(extractTenantId);
 
 // Obtener información del profesor
-router.get('/me', professorDashboardController.getProfessorInfo);
+router.get('/me', requireClubMember, professorDashboardController.getProfessorInfo);
 
 // Obtener lista de estudiantes
-router.get('/students', professorDashboardController.getStudents);
+router.get('/students', requireClubMember, professorDashboardController.getStudents);
 
 // Obtener horarios por fecha específica
-router.get('/schedule/by-date', professorDashboardController.getScheduleByDate);
+router.get('/schedule/by-date', requireClubMember, professorDashboardController.getScheduleByDate);
 
 // Obtener horarios de hoy
-router.get('/schedule/today', professorDashboardController.getTodaySchedule);
+router.get('/schedule/today', requireClubMember, professorDashboardController.getTodaySchedule);
 
 // Obtener horarios de la semana
-router.get('/schedule/week', professorDashboardController.getWeekSchedule);
+router.get('/schedule/week', requireClubMember, professorDashboardController.getWeekSchedule);
 
 // Obtener estadísticas de ganancias
-router.get('/earnings', professorDashboardController.getEarningsStats);
+router.get('/earnings', requireClubMember, professorDashboardController.getEarningsStats);
 
 // Obtener tenants del profesor
 router.get('/tenants', professorDashboardController.getMyTenants); // TEN-91: Tenants del profesor
@@ -41,36 +43,36 @@ router.post('/active-tenant', professorDashboardController.setActiveTenant);
 router.post('/tenants/join', professorDashboardController.joinTenant);
 
 // Actualizar perfil del profesor
-router.put('/profile', professorDashboardController.updateProfile);
+router.put('/profile', requireClubMember, professorDashboardController.updateProfile);
 
 // Confirmar clase
-router.put('/schedule/:classId/confirm', professorDashboardController.confirmClass);
+router.put('/schedule/:classId/confirm', requireClubMember, professorDashboardController.confirmClass);
 
 // Cancelar clase
-router.put('/schedule/:classId/cancel', professorDashboardController.cancelClass);
+router.put('/schedule/:classId/cancel', requireClubMember, professorDashboardController.cancelClass);
 
 // Create a new schedule
-router.post('/schedules', professorDashboardController.createSchedule);
+router.post('/schedules', requireClubMember, professorDashboardController.createSchedule);
 
 // Create multiple schedules in batch
-router.post('/schedules/batch', professorDashboardController.createSchedulesBatch);
+router.post('/schedules/batch', requireClubMember, professorDashboardController.createSchedulesBatch);
 
 // Get all schedules for the professor
-router.get('/schedules', professorDashboardController.getMySchedules);
+router.get('/schedules', requireClubMember, professorDashboardController.getMySchedules);
 
 // Delete a schedule
-router.delete('/schedules/:scheduleId', professorDashboardController.deleteSchedule);
+router.delete('/schedules/:scheduleId', requireClubMember, professorDashboardController.deleteSchedule);
 
 // Block a schedule
-router.put('/schedules/:scheduleId/block', professorDashboardController.blockSchedule);
+router.put('/schedules/:scheduleId/block', requireClubMember, professorDashboardController.blockSchedule);
 
 // Unblock a schedule
-router.put('/schedules/:scheduleId/unblock', professorDashboardController.unblockSchedule);
+router.put('/schedules/:scheduleId/unblock', requireClubMember, professorDashboardController.unblockSchedule);
 
 // Complete a class
-router.put('/schedules/:scheduleId/complete', professorDashboardController.completeClass);
+router.put('/schedules/:scheduleId/complete', requireClubMember, professorDashboardController.completeClass);
 
 // Cancel a booking
-router.put('/schedules/:scheduleId/cancel-booking', professorDashboardController.cancelBooking);
+router.put('/schedules/:scheduleId/cancel-booking', requireClubMember, professorDashboardController.cancelBooking);
 
 export default router;

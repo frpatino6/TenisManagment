@@ -14,6 +14,7 @@
 
 import { describe, it, expect } from '@jest/globals';
 import {
+  PasswordSchema,
   RegisterSchema,
   LoginSchema,
   PublishScheduleSchema,
@@ -54,7 +55,7 @@ describe('DTOs and Validation Schemas', () => {
       it('should validate a correct student registration', () => {
         const validStudent = {
           email: 'student@example.com',
-          password: 'pass123',
+          password: 'pass1234',
           role: 'student' as const,
           profile: {
             name: 'Jane Smith',
@@ -74,7 +75,7 @@ describe('DTOs and Validation Schemas', () => {
       it('should validate registration with minimal required fields', () => {
         const minimalData = {
           email: 'test@test.com',
-          password: 'pass12',
+          password: 'pass1234',
           role: 'student' as const,
           profile: {
             name: 'AB',
@@ -105,20 +106,29 @@ describe('DTOs and Validation Schemas', () => {
         }
       });
 
-      it('should reject password shorter than 6 characters', () => {
-        const invalidData = {
+      it('should reject password of 7 characters', () => {
+        const result = PasswordSchema.safeParse('abcde12');
+        expect(result.success).toBe(false);
+      });
+
+      it('should reject password of 8 characters without a number', () => {
+        const result = PasswordSchema.safeParse('abcdefgh');
+        expect(result.success).toBe(false);
+      });
+
+      it('should accept password of 8 characters with a number', () => {
+        const result = PasswordSchema.safeParse('abcdefg1');
+        expect(result.success).toBe(true);
+      });
+
+      it('should reject registration with a weak password', () => {
+        const result = RegisterSchema.safeParse({
           email: 'test@example.com',
-          password: '12345',
+          password: 'abcde12',
           role: 'student' as const,
           profile: { name: 'Test', phone: '12345' }
-        };
-
-        const result = RegisterSchema.safeParse(invalidData);
+        });
         expect(result.success).toBe(false);
-        if (!result.success) {
-          const passError = result.error.issues.find(i => i.path.includes('password'));
-          expect(passError).toBeDefined();
-        }
       });
 
       it('should reject invalid role', () => {

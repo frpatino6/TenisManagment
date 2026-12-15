@@ -22,7 +22,10 @@ import { MongoGroupStageRepository } from '../../infrastructure/database/reposit
 import { BracketGenerationService } from '../../domain/services/BracketGenerationService';
 import { GroupStageGenerationService } from '../../domain/services/GroupStageGenerationService';
 import { RankingService } from '../../application/services/RankingService';
-import { extractTenantId } from '../../application/middleware/tenant';
+import { extractTenantId, requireTenantAccess } from '../../application/middleware/tenant';
+import { requireTournamentInTenant } from '../../application/middleware/tournament';
+import { requireRole } from '../../application/middleware/auth';
+import { TenantService } from '../../application/services/TenantService';
 import { firebaseAuthMiddleware } from '../../application/middleware/firebaseAuth';
 
 const router = Router();
@@ -104,188 +107,127 @@ const controller = new TournamentController(
     deleteGroupStageUseCase
 );
 
+const member = [firebaseAuthMiddleware, extractTenantId, requireTenantAccess(new TenantService())];
+const tournamentMember = [...member, requireTournamentInTenant];
+const tournamentAdmin = [...member, requireRole('tenant_admin'), requireTournamentInTenant];
+
 /**
  * @route POST /api/tournaments
  * @desc Crear un nuevo torneo
  * @access Private
  */
-router.post('/', firebaseAuthMiddleware, extractTenantId, controller.create);
+router.post('/', ...member, requireRole('tenant_admin'), controller.create);
 
 /**
  * @route GET /api/tournaments
  * @desc Listar torneos del tenant
  * @access Private
  */
-router.get('/', firebaseAuthMiddleware, extractTenantId, controller.list);
+router.get('/', ...member, controller.list);
 
 /**
  * @route GET /api/tournaments/:id
  * @desc Obtener detalles de un torneo
  * @access Private
  */
-router.get('/:id', firebaseAuthMiddleware, extractTenantId, controller.getById);
+router.get('/:id', ...tournamentMember, controller.getById);
 
 /**
  * @route PATCH /api/tournaments/:id
  * @desc Actualizar un torneo existente
  * @access Private
  */
-router.patch('/:id', firebaseAuthMiddleware, extractTenantId, controller.update);
+router.patch('/:id', ...tournamentAdmin, controller.update);
 
 /**
  * @route POST /api/tournaments/:id/categories/:categoryId/generate-bracket
  * @desc Generar bracket para una categoría
  * @access Private
  */
-router.post(
-    '/:id/categories/:categoryId/generate-bracket',
-    firebaseAuthMiddleware,
-    extractTenantId,
-    controller.generateBracket
-);
+router.post('/:id/categories/:categoryId/generate-bracket', ...tournamentAdmin, controller.generateBracket);
 
 /**
  * @route GET /api/tournaments/:id/categories/:categoryId/bracket
  * @desc Obtener bracket de una categoría
  * @access Private
  */
-router.get(
-    '/:id/categories/:categoryId/bracket',
-    firebaseAuthMiddleware,
-    extractTenantId,
-    controller.getBracket
-);
+router.get('/:id/categories/:categoryId/bracket', ...tournamentMember, controller.getBracket);
 
 /**
  * @route POST /api/tournaments/:id/matches/:matchId/result
  * @desc Registrar resultado de un partido de torneo
  * @access Private
  */
-router.post(
-    '/:id/matches/:matchId/result',
-    firebaseAuthMiddleware,
-    extractTenantId,
-    controller.recordMatchResult
-);
+router.post('/:id/matches/:matchId/result', ...tournamentAdmin, controller.recordMatchResult);
 
 /**
  * @route POST /api/tournaments/:id/categories/:categoryId/enroll
  * @desc Inscribir jugador en categoría
  * @access Private
  */
-router.post(
-    '/:id/categories/:categoryId/enroll',
-    firebaseAuthMiddleware,
-    extractTenantId,
-    controller.enroll
-);
+router.post('/:id/categories/:categoryId/enroll', ...tournamentMember, controller.enroll);
 
 /**
  * @route POST /api/tournaments/:id/categories/:categoryId/generate-groups
  * @desc Generar grupos balanceados con snake seeding
  * @access Private
  */
-router.post(
-    '/:id/categories/:categoryId/generate-groups',
-    firebaseAuthMiddleware,
-    extractTenantId,
-    controller.generateGroups
-);
+router.post('/:id/categories/:categoryId/generate-groups', ...tournamentAdmin, controller.generateGroups);
 
 /**
  * @route PUT /api/tournaments/:id/categories/:categoryId/groups/move-participant
  * @desc Mover participante entre grupos (drag & drop)
  * @access Private
  */
-router.put(
-    '/:id/categories/:categoryId/groups/move-participant',
-    firebaseAuthMiddleware,
-    extractTenantId,
-    controller.moveParticipantBetweenGroups
-);
+router.put('/:id/categories/:categoryId/groups/move-participant', ...tournamentAdmin, controller.moveParticipantBetweenGroups);
 
 /**
  * @route PUT /api/tournaments/:id/categories/:categoryId/groups/swap-participants
  * @desc Intercambiar dos participantes entre grupos
  * @access Private
  */
-router.put(
-    '/:id/categories/:categoryId/groups/swap-participants',
-    firebaseAuthMiddleware,
-    extractTenantId,
-    controller.swapParticipantsBetweenGroups
-);
+router.put('/:id/categories/:categoryId/groups/swap-participants', ...tournamentAdmin, controller.swapParticipantsBetweenGroups);
 
 /**
  * @route POST /api/tournaments/:id/categories/:categoryId/groups/lock
  * @desc Bloquear grupos y generar fixtures round robin
  * @access Private
  */
-router.post(
-    '/:id/categories/:categoryId/groups/lock',
-    firebaseAuthMiddleware,
-    extractTenantId,
-    controller.lockGroupsAndGenerateFixtures
-);
+router.post('/:id/categories/:categoryId/groups/lock', ...tournamentAdmin, controller.lockGroupsAndGenerateFixtures);
 
 /**
  * @route POST /api/tournaments/:id/categories/:categoryId/groups/matches/:matchId/result
  * @desc Registrar resultado de partido de grupo
  * @access Private
  */
-router.post(
-    '/:id/categories/:categoryId/groups/matches/:matchId/result',
-    firebaseAuthMiddleware,
-    extractTenantId,
-    controller.recordGroupMatchResult
-);
+router.post('/:id/categories/:categoryId/groups/matches/:matchId/result', ...tournamentAdmin, controller.recordGroupMatchResult);
 
 /**
  * @route GET /api/tournaments/:id/categories/:categoryId/groups
  * @desc Obtener fase de grupos de una categoría
  * @access Private
  */
-router.get(
-    '/:id/categories/:categoryId/groups',
-    firebaseAuthMiddleware,
-    extractTenantId,
-    controller.getGroupStage
-);
+router.get('/:id/categories/:categoryId/groups', ...tournamentMember, controller.getGroupStage);
 
 /**
  * @route POST /api/tournaments/:id/categories/:categoryId/advance-to-knockout
  * @desc Avanzar a fase de eliminación directa
  * @access Private
  */
-router.post(
-    '/:id/categories/:categoryId/advance-to-knockout',
-    firebaseAuthMiddleware,
-    extractTenantId,
-    controller.advanceToKnockoutPhase
-);
+router.post('/:id/categories/:categoryId/advance-to-knockout', ...tournamentAdmin, controller.advanceToKnockoutPhase);
 
 /**
  * @route DELETE /api/tournaments/:id/categories/:categoryId/bracket
  * @desc Eliminar bracket de una categoría
  * @access Private
  */
-router.delete(
-    '/:id/categories/:categoryId/bracket',
-    firebaseAuthMiddleware,
-    extractTenantId,
-    controller.deleteBracket
-);
+router.delete('/:id/categories/:categoryId/bracket', ...tournamentAdmin, controller.deleteBracket);
 
 /**
  * @route DELETE /api/tournaments/:id/categories/:categoryId/groups
  * @desc Eliminar fase de grupos de una categoría
  * @access Private
  */
-router.delete(
-    '/:id/categories/:categoryId/groups',
-    firebaseAuthMiddleware,
-    extractTenantId,
-    controller.deleteGroupStage
-);
+router.delete('/:id/categories/:categoryId/groups', ...tournamentAdmin, controller.deleteGroupStage);
 
 export default router;

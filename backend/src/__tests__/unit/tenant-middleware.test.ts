@@ -213,6 +213,7 @@ describe('Tenant Middleware Tests', () => {
         expect(mockTenantService.validateTenantAccess).toHaveBeenCalled();
         expect(mockRes.status).toHaveBeenCalledWith(403);
         expect(mockRes.json).toHaveBeenCalledWith({
+          success: false,
           error: 'Forbidden',
           message: 'No estás registrado en este tenant',
         });
@@ -233,6 +234,7 @@ describe('Tenant Middleware Tests', () => {
 
         expect(mockRes.status).toHaveBeenCalledWith(403);
         expect(mockRes.json).toHaveBeenCalledWith({
+          success: false,
           error: 'Forbidden',
           message: 'Tenant no encontrado',
         });
@@ -252,6 +254,7 @@ describe('Tenant Middleware Tests', () => {
 
         expect(mockRes.status).toHaveBeenCalledWith(403);
         expect(mockRes.json).toHaveBeenCalledWith({
+          success: false,
           error: 'Forbidden',
           message: 'Tenant inactivo',
         });

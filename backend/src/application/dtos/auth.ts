@@ -1,8 +1,13 @@
 import { z } from 'zod';
 
+export const PasswordSchema = z
+  .string()
+  .min(8, 'La contraseña debe tener al menos 8 caracteres')
+  .regex(/\d/, 'La contraseña debe incluir un número');
+
 export const RegisterSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(6),
+  password: PasswordSchema,
   role: z.enum(['professor', 'student']),
   profile: z.object({
     name: z.string().min(2),
@@ -70,3 +75,21 @@ export const RequestServiceSchema = z.object({
   serviceId: z.string().min(1),
   notes: z.string().min(1).optional(),
 });
+
+export const FirebaseRegisterSchema = z.object({
+  name: z.string().trim().min(1),
+  email: z.string().email().optional(),
+  phone: z.string().optional(),
+  role: z.enum(['student', 'professor']),
+  firebaseUid: z.string().min(1).optional(),
+  tenantId: z.string().optional(),
+});
+
+export type FirebaseRegisterDto = z.infer<typeof FirebaseRegisterSchema>;
+
+export const FirebaseVerifySchema = z.object({
+  idToken: z.string().min(1),
+  role: z.enum(['student', 'professor']).optional(),
+});
+
+export type FirebaseVerifyDto = z.infer<typeof FirebaseVerifySchema>;

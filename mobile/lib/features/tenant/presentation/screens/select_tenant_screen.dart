@@ -25,6 +25,7 @@ class SelectTenantScreen extends ConsumerStatefulWidget {
 
 class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final TextEditingController _codeController = TextEditingController();
   List<TenantModel> _allTenants = [];
   List<TenantModel> _filteredTenants = [];
   bool _isLoading = true;
@@ -40,6 +41,7 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _codeController.dispose();
     super.dispose();
   }
 
@@ -51,7 +53,6 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
 
     try {
       final service = ref.read(tenant_domain.tenantDomainServiceProvider);
-      // Always get all available tenants so user can select any center
       final tenants = await service.getAvailableTenants();
 
       setState(() {
@@ -223,27 +224,34 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
 
     try {
       final service = ref.read(tenant_domain.tenantDomainServiceProvider);
-      final tenant = await service.searchTenantByCode(code.trim());
-
-      if (tenant != null) {
-        await _selectTenant(tenant);
-      } else {
+      final tenantId = await service.joinTenantByCode(code.trim());
+      if (tenantId == null) {
         setState(() {
           _isLoading = false;
         });
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Centro no encontrado con ese código'),
+              content: Text('Código de centro no válido'),
               backgroundColor: Colors.red,
             ),
           );
+        }
+        return;
+      }
+
+      _codeController.clear();
+      await _loadTenants();
+      for (final tenant in _allTenants) {
+        if (tenant.id == tenantId && mounted) {
+          await _selectTenant(tenant);
+          break;
         }
       }
     } catch (e) {
       setState(() {
         _isLoading = false;
-        _errorMessage = 'Error al buscar centro: ${e.toString()}';
+        _errorMessage = 'Error al unirse al centro: ${e.toString()}';
       });
     }
   }
@@ -282,7 +290,7 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
                 TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
-                    hintText: 'Buscar por nombre o código',
+                    hintText: 'Buscar entre tus centros',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
@@ -304,6 +312,8 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
                   children: [
                     Expanded(
                       child: TextField(
+                        controller: _codeController,
+                        textCapitalization: TextCapitalization.characters,
                         decoration: InputDecoration(
                           hintText: 'Ingresar código del centro',
                           prefixIcon: const Icon(Icons.qr_code),
@@ -316,9 +326,9 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
                     ),
                     const SizedBox(width: 8),
                     ElevatedButton.icon(
-                      onPressed: () => _searchByCode(_searchController.text),
-                      icon: const Icon(Icons.search),
-                      label: const Text('Buscar'),
+                      onPressed: () => _searchByCode(_codeController.text),
+                      icon: const Icon(Icons.login),
+                      label: const Text('Unirme'),
                     ),
                   ],
                 ),
@@ -377,7 +387,7 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
                         Text(
                           _isSearching
                               ? 'Intenta con otro término de búsqueda'
-                              : 'Contacta al administrador para más información',
+                              : 'Pide el código a tu centro e ingrésalo arriba',
                           style: Theme.of(context).textTheme.bodyMedium,
                           textAlign: TextAlign.center,
                         ),

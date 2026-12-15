@@ -105,6 +105,7 @@ export function requireTenantAccess(tenantService: TenantService) {
           path: req.path,
         });
         res.status(403).json({
+          success: false,
           error: 'Forbidden',
           message: accessResult.reason || 'Access denied to this tenant',
         });
@@ -148,4 +149,17 @@ export function requireTenant(tenantService: TenantService) {
     extractTenantId,
     requireTenantAccess(tenantService),
   ];
+}
+
+/**
+ * Igual que requireTenantAccess, pero deja pasar las peticiones sin club
+ * (rutas de panel donde el header es opcional).
+ */
+export function requireTenantAccessIfPresent(tenantService: TenantService) {
+  const requireAccess = requireTenantAccess(tenantService);
+  return (req: Request, res: Response, next: NextFunction): Promise<void> | void => {
+    req.tenantId = req.params.tenantId ?? req.tenantId;
+    if (!req.tenantId) return next();
+    return requireAccess(req, res, next);
+  };
 }

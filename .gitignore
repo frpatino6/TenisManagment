@@ -18,6 +18,11 @@ config/*.json
 !package.json
 !package-lock.json
 !tsconfig.json
+!tsconfig.*.json
+!angular.json
+!.mcp.json
+!.claude/settings.json
+!firebase.json
 
 # Environment variables
 .env

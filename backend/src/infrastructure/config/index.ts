@@ -9,6 +9,8 @@ const EnvSchema = z.object({
   FIREBASE_PROJECT_ID: z.string().optional(),
   FIREBASE_PRIVATE_KEY: z.string().optional(),
   FIREBASE_CLIENT_EMAIL: z.string().optional(),
+  FIREBASE_WEB_API_KEY: z.string().optional(),
+  APP_WEB_URL: z.string().url().optional(),
   CORS_ORIGINS: z.string().optional(), // comma-separated
   JSON_LIMIT: z.string().default('1mb'),
   RATE_LIMIT_WINDOW_MS: z.coerce
@@ -63,6 +65,8 @@ export const config = {
     projectId: env.FIREBASE_PROJECT_ID,
     privateKey: env.FIREBASE_PRIVATE_KEY,
     clientEmail: env.FIREBASE_CLIENT_EMAIL,
+    webApiKey: env.FIREBASE_WEB_API_KEY,
+    appWebUrl: env.APP_WEB_URL,
   },
   email: {
     host: env.SMTP_HOST,

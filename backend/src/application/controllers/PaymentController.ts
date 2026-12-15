@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { Types } from 'mongoose';
 import { z } from 'zod';
-import { PaymentGateway } from '../../domain/services/payment/PaymentGateway';
+import { PaymentGateway, WebhookSignatureError } from '../../domain/services/payment/PaymentGateway';
 import { WompiAdapter } from '../../infrastructure/services/payment/adapters/WompiAdapter';
 import { TransactionModel } from '../../infrastructure/database/models/TransactionModel';
 import { TenantModel, TenantDocument } from '../../infrastructure/database/models/TenantModel';
@@ -415,6 +415,9 @@ export class PaymentController {
             return res.status(200).json({ status: 'ok' });
 
         } catch (error) {
+            if (error instanceof WebhookSignatureError) {
+                return res.status(401).json({ success: false, message: error.message });
+            }
             this.logger.error('[PaymentController] Webhook error', { error });
             return res.status(500).json({ error: 'Internal Error' });
         }

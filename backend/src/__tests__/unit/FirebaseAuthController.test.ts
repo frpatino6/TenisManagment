@@ -29,6 +29,7 @@ import { FirebaseAuthController } from '../../application/controllers/FirebaseAu
 import { AccessLogService } from '../../domain/services/AccessLogService';
 import { AuthUserModel } from '../../infrastructure/database/models/AuthUserModel';
 import { StudentModel } from '../../infrastructure/database/models/StudentModel';
+import { ProfessorTenantModel } from '../../infrastructure/database/models/ProfessorTenantModel';
 import { ProfessorModel } from '../../infrastructure/database/models/ProfessorModel';
 
 jest.mock('../../infrastructure/config', () => ({
@@ -44,6 +45,7 @@ jest.mock('../../infrastructure/database/models/AuthUserModel', () => ({
   AuthUserModel: {
     findOne: jest.fn(),
     create: jest.fn(),
+    findByIdAndDelete: jest.fn(),
   },
 }));
 
@@ -58,6 +60,12 @@ jest.mock('../../infrastructure/database/models/ProfessorModel', () => ({
   ProfessorModel: {
     findOne: jest.fn(),
     create: jest.fn(),
+  },
+}));
+
+jest.mock('../../infrastructure/database/models/ProfessorTenantModel', () => ({
+  ProfessorTenantModel: {
+    findOne: jest.fn(),
   },
 }));
 
@@ -284,6 +292,64 @@ describe('FirebaseAuthController', () => {
         expect(mockResponse.status).not.toHaveBeenCalledWith(500);
       });
 
+      it('should reject linking by email when email is not verified', async () => {
+        const save = jest.fn();
+        mockVerifyIdToken.mockResolvedValue({ ...mockDecodedToken, email_verified: false });
+        (AuthUserModel.findOne as jest.Mock)
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({ _id: 'user-id-789', role: 'student', email: 'test@example.com', save });
+
+        await controller.verifyToken(mockRequest as Request, mockResponse as Response);
+
+        expect(mockResponse.status).toHaveBeenCalledWith(403);
+        expect(save).not.toHaveBeenCalled();
+      });
+
+      it.each(['tenant_admin', 'super_admin'])('should reject %s linked by uid when email is not verified', async (role) => {
+        mockVerifyIdToken.mockResolvedValue({ ...mockDecodedToken, email_verified: false });
+        (AuthUserModel.findOne as jest.Mock).mockResolvedValueOnce({
+          _id: 'user-id-789',
+          role,
+          email: 'test@example.com',
+          firebaseUid: 'firebase-uid-123',
+        });
+
+        await controller.verifyToken(mockRequest as Request, mockResponse as Response);
+
+        expect(mockResponse.status).toHaveBeenCalledWith(403);
+      });
+
+      it('should allow tenant_admin linked by uid when email is verified', async () => {
+        mockVerifyIdToken.mockResolvedValue({ ...mockDecodedToken, email_verified: true });
+        (AuthUserModel.findOne as jest.Mock).mockResolvedValueOnce({
+          _id: 'user-id-789',
+          role: 'tenant_admin',
+          email: 'test@example.com',
+          firebaseUid: 'firebase-uid-123',
+        });
+
+        await controller.verifyToken(mockRequest as Request, mockResponse as Response);
+
+        expect(mockResponse.status).not.toHaveBeenCalledWith(403);
+      });
+
+      it('should allow existing user linked by uid when email is not verified', async () => {
+        mockVerifyIdToken.mockResolvedValue({ ...mockDecodedToken, email_verified: false });
+        (AuthUserModel.findOne as jest.Mock).mockResolvedValueOnce({
+          _id: 'user-id-789',
+          role: 'student',
+          email: 'test@example.com',
+          name: 'Test User',
+          firebaseUid: 'firebase-uid-123',
+        });
+        (StudentModel.findOne as jest.Mock).mockResolvedValue({ _id: 'student-id-789' });
+
+        await controller.verifyToken(mockRequest as Request, mockResponse as Response);
+
+        expect(mockResponse.status).not.toHaveBeenCalledWith(403);
+        expect(mockResponse.json).toHaveBeenCalled();
+      });
+
       it('should link Firebase UID to existing user by email', async () => {
         const mockUser = {
           _id: 'user-id-789',
@@ -293,6 +359,7 @@ describe('FirebaseAuthController', () => {
           save: jest.fn().mockResolvedValue(true as any as any),
         };
 
+        mockVerifyIdToken.mockResolvedValue({ ...mockDecodedToken, email_verified: true });
         (AuthUserModel.findOne as jest.Mock)
           .mockResolvedValueOnce(null)
           .mockResolvedValueOnce(mockUser);
@@ -308,31 +375,157 @@ describe('FirebaseAuthController', () => {
         expect(mockResponse.status).not.toHaveBeenCalledWith(500);
       });
 
-      it('should create new user and student profile', async () => {
-        const mockUser = {
-          _id: 'user-id-new',
-          role: 'student',
-          firebaseUid: 'firebase-uid-123',
+      const mockNewUserLookup = () => {
+        mockVerifyIdToken.mockResolvedValue({
+          uid: 'firebase-uid-123',
           email: 'test@example.com',
           name: 'Test User',
-        };
-
-        const mockStudent = {
-          _id: 'student-id-new',
-          authUserId: 'user-id-new',
-        };
-
+        } as never);
         (AuthUserModel.findOne as jest.Mock)
-          .mockResolvedValueOnce(null)
-          .mockResolvedValueOnce(null);
+          .mockResolvedValueOnce(null as never)
+          .mockResolvedValueOnce(null as never);
+      };
 
-        (AuthUserModel.create as jest.Mock).mockResolvedValue(mockUser);
-        (StudentModel.create as jest.Mock).mockResolvedValue(mockStudent);
+      it('should create new student when role is student', async () => {
+        mockNewUserLookup();
+        mockRequest.body = { idToken: 'valid-token', role: 'student' };
+        (AuthUserModel.create as jest.Mock).mockResolvedValue({
+          _id: 'user-id-new',
+          role: 'student',
+          email: 'test@example.com',
+          name: 'Test User',
+        } as never);
+        (StudentModel.create as jest.Mock).mockResolvedValue({} as never);
 
         await controller.verifyToken(mockRequest as Request, mockResponse as Response);
 
-        expect(mockResponse.json).toHaveBeenCalled();
-        expect(mockResponse.status).not.toHaveBeenCalledWith(500);
+        expect(AuthUserModel.create).toHaveBeenCalledWith(expect.objectContaining({ role: 'student' }));
+        expect(StudentModel.create).toHaveBeenCalled();
+        expect(ProfessorModel.create).not.toHaveBeenCalled();
+        expect(mockResponse.status).not.toHaveBeenCalled();
+      });
+
+      it('should create new professor with phone placeholder when role is professor', async () => {
+        mockNewUserLookup();
+        mockRequest.body = { idToken: 'valid-token', role: 'professor' };
+        (AuthUserModel.create as jest.Mock).mockResolvedValue({
+          _id: 'user-id-new',
+          role: 'professor',
+          email: 'test@example.com',
+          name: 'Test User',
+        } as never);
+        (ProfessorModel.create as jest.Mock).mockResolvedValue({} as never);
+
+        await controller.verifyToken(mockRequest as Request, mockResponse as Response);
+
+        expect(AuthUserModel.create).toHaveBeenCalledWith(expect.objectContaining({ role: 'professor' }));
+        expect(ProfessorModel.create).toHaveBeenCalledWith(expect.objectContaining({ phone: '-' }));
+        expect(StudentModel.create).not.toHaveBeenCalled();
+      });
+
+      it('should return 409 ROLE_REQUIRED and create nothing when new user has no role', async () => {
+        mockNewUserLookup();
+        mockRequest.body = { idToken: 'valid-token' };
+
+        await controller.verifyToken(mockRequest as Request, mockResponse as Response);
+
+        expect(mockResponse.status).toHaveBeenCalledWith(409);
+        expect(mockResponse.json).toHaveBeenCalledWith(
+          expect.objectContaining({ code: 'ROLE_REQUIRED' })
+        );
+        expect(AuthUserModel.create).not.toHaveBeenCalled();
+        expect(StudentModel.create).not.toHaveBeenCalled();
+      });
+
+      it('should return 400 when role is an admin role', async () => {
+        mockRequest.body = { idToken: 'valid-token', role: 'super_admin' };
+
+        await controller.verifyToken(mockRequest as Request, mockResponse as Response);
+
+        expect(mockResponse.status).toHaveBeenCalledWith(400);
+        expect(mockVerifyIdToken).not.toHaveBeenCalled();
+        expect(AuthUserModel.create).not.toHaveBeenCalled();
+      });
+
+      it('should ignore role for existing user', async () => {
+        mockVerifyIdToken.mockResolvedValue({ uid: 'firebase-uid-123', email: 'test@example.com' } as never);
+        (AuthUserModel.findOne as jest.Mock).mockResolvedValueOnce({
+          _id: 'user-id-1',
+          role: 'student',
+          email: 'test@example.com',
+          name: 'Test User',
+        } as never);
+        (StudentModel.findOne as jest.Mock).mockResolvedValue({ _id: 's1' } as never);
+        mockRequest.body = { idToken: 'valid-token', role: 'professor' };
+
+        await controller.verifyToken(mockRequest as Request, mockResponse as Response);
+
+        expect(AuthUserModel.create).not.toHaveBeenCalled();
+        expect(mockResponse.json).toHaveBeenCalledWith(
+          expect.objectContaining({ user: expect.objectContaining({ role: 'student' }) })
+        );
+      });
+
+      it('should delete AuthUser when profile creation fails', async () => {
+        mockNewUserLookup();
+        mockRequest.body = { idToken: 'valid-token', role: 'professor' };
+        (AuthUserModel.create as jest.Mock).mockResolvedValue({ _id: 'user-id-new', role: 'professor' } as never);
+        (ProfessorModel.create as jest.Mock).mockRejectedValue(new Error('fail') as never);
+
+        await controller.verifyToken(mockRequest as Request, mockResponse as Response);
+
+        expect(AuthUserModel.findByIdAndDelete).toHaveBeenCalledWith('user-id-new');
+        expect(mockResponse.status).toHaveBeenCalledWith(401);
+      });
+    });
+
+    describe('pendingInvitation', () => {
+      const professorUser = {
+        _id: 'user-id-1',
+        role: 'professor',
+        firebaseUid: 'firebase-uid-123',
+        email: 'prof@example.com',
+        name: 'Prof',
+      };
+
+      beforeEach(() => {
+        mockRequest.body = { idToken: 'valid-token' };
+        mockVerifyIdToken.mockResolvedValue({ uid: 'firebase-uid-123', email: 'prof@example.com' });
+        (AuthUserModel.findOne as jest.Mock).mockResolvedValue(professorUser as never);
+        (ProfessorModel.findOne as jest.Mock).mockResolvedValue({ _id: 'prof-1' } as never);
+      });
+
+      it('should be true for professor without active tenant link', async () => {
+        (ProfessorTenantModel.findOne as jest.Mock).mockResolvedValue(null as never);
+
+        await controller.verifyToken(mockRequest as Request, mockResponse as Response);
+
+        expect(ProfessorTenantModel.findOne).toHaveBeenCalledWith({ professorId: 'prof-1', isActive: true });
+        expect(mockResponse.json).toHaveBeenCalledWith(
+          expect.objectContaining({ user: expect.objectContaining({ pendingInvitation: true }) })
+        );
+      });
+
+      it('should be false for professor with active tenant link', async () => {
+        (ProfessorTenantModel.findOne as jest.Mock).mockResolvedValue({ _id: 'link-1' } as never);
+
+        await controller.verifyToken(mockRequest as Request, mockResponse as Response);
+
+        expect(mockResponse.json).toHaveBeenCalledWith(
+          expect.objectContaining({ user: expect.objectContaining({ pendingInvitation: false }) })
+        );
+      });
+
+      it('should be false for students', async () => {
+        (AuthUserModel.findOne as jest.Mock).mockResolvedValue({ ...professorUser, role: 'student' } as never);
+        (StudentModel.findOne as jest.Mock).mockResolvedValue({ _id: 's-1' } as never);
+
+        await controller.verifyToken(mockRequest as Request, mockResponse as Response);
+
+        expect(ProfessorTenantModel.findOne).not.toHaveBeenCalled();
+        expect(mockResponse.json).toHaveBeenCalledWith(
+          expect.objectContaining({ user: expect.objectContaining({ pendingInvitation: false }) })
+        );
       });
     });
 

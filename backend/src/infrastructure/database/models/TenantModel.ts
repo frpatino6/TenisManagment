@@ -48,6 +48,7 @@ export interface TenantDocument {
   slug: string; // Unique URL-friendly identifier
   domain?: string; // Optional custom domain
   adminUserId: Types.ObjectId; // Reference to AuthUser (Tenant Admin)
+  joinCode?: string;
   config?: TenantConfig;
   isActive: boolean;
   createdAt: Date;
@@ -111,6 +112,7 @@ const TenantSchema = new Schema<TenantDocument>(
       lowercase: true,
       trim: true,
     },
+    joinCode: { type: String, unique: true, sparse: true, select: false },
     adminUserId: {
       type: Schema.Types.ObjectId,
       ref: 'AuthUser',

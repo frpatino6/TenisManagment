@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/auth/presentation/screens/choose_role_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
+import '../../features/auth/presentation/screens/pending_invitation_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/professor/presentation/screens/professor_home_screen.dart';
@@ -51,6 +53,8 @@ import '../../features/tournaments/presentation/screens/group_stage_config_scree
 import '../../features/tournaments/presentation/screens/group_stage_view_screen.dart';
 import '../../features/tournaments/domain/models/tournament_model.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
+import '../../features/super_admin/presentation/screens/owner_account_screen.dart';
+import 'role_route_policy.dart';
 import '../providers/tenant_provider.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -58,11 +62,40 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
   final tenantState = ref.watch(tenantNotifierProvider);
   final hasTenant = ref.watch(hasTenantProvider);
+  final roleRequired = ref.watch(roleRequiredProvider);
 
   return GoRouter(
     initialLocation: '/login',
     redirect: (context, state) {
       final currentPath = state.matchedLocation;
+      final userFromNotifier = authNotifierState.value;
+      final userFromStream = authState.when(
+        data: (user) => user,
+        loading: () => null,
+        error: (_, _) => null,
+      );
+      final user = userFromNotifier ?? userFromStream;
+
+      if (roleRequired) {
+        return currentPath == '/choose-role' ? null : '/choose-role';
+      }
+      if (currentPath == '/choose-role') return '/login';
+
+      if (user != null && user.isProfessor && user.pendingInvitation) {
+        return currentPath == '/pending-invitation'
+            ? null
+            : '/pending-invitation';
+      }
+      if (currentPath == '/pending-invitation') {
+        return user == null ? '/login' : RoleRoutePolicy.homeFor(user.role);
+      }
+
+      if (user != null) {
+        final forbidden = RoleRoutePolicy.redirectFor(user.role, currentPath);
+        if (forbidden != null) return forbidden;
+        if (user.role == 'super_admin') return null;
+      }
+
       if (currentPath == '/book-court' ||
           currentPath.startsWith('/book-court')) {
         return null;
@@ -76,13 +109,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return null;
       }
 
-      final userFromNotifier = authNotifierState.value;
-      final userFromStream = authState.when(
-        data: (user) => user,
-        loading: () => null,
-        error: (_, _) => null,
-      );
-      final user = userFromNotifier ?? userFromStream;
       final isAuthenticated = user != null;
       final isLoggingIn = currentPath == '/login' || currentPath == '/register';
       final isSelectingTenant = currentPath == '/select-tenant';
@@ -127,25 +153,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return null;
         }
 
-        // tenant_admin should NEVER see select-tenant screen
-        if (user.role == 'tenant_admin') {
-          if (currentPath != '/tenant-admin-home' &&
-              !currentPath.startsWith('/tenant-') &&
-              currentPath != '/ranking' &&
-              !currentPath.startsWith('/tournaments')) {
-            return '/tenant-admin-home';
-          }
-          return null;
-        }
-
-        // Professors should NEVER see select-tenant screen
-        if (user.role == 'professor') {
-          if (currentPath == '/select-tenant') {
-            return '/professor-home';
-          }
-          return null;
-        }
-
         // For students: only redirect to select-tenant if they don't have a favorite tenant
         if (user.role == 'student' && !hasTenant && !isSelectingTenant) {
           return '/select-tenant';
@@ -159,6 +166,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/login',
         name: 'login',
         builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: '/choose-role',
+        name: 'choose-role',
+        builder: (context, state) => const ChooseRoleScreen(),
+      ),
+      GoRoute(
+        path: '/pending-invitation',
+        name: 'pending-invitation',
+        builder: (context, state) => const PendingInvitationScreen(),
       ),
       GoRoute(
         path: '/register',
@@ -423,6 +440,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/select-tenant',
         name: 'select-tenant',
         builder: (context, state) => const SelectTenantScreen(),
+      ),
+      GoRoute(
+        path: RoleRoutePolicy.ownerAccountPath,
+        name: 'owner-account',
+        builder: (context, state) => const OwnerAccountScreen(),
       ),
       GoRoute(
         path: '/ranking',

@@ -2806,5 +2806,24 @@ export class TenantAdminController {
       res.status(500).json({ error: 'Error interno del servidor' });
     }
   };
-}
 
+  getJoinCode = async (req: Request, res: Response) => {
+    try {
+      const code = await this.tenantService.getJoinCode(req.tenantId as string);
+      res.json({ success: true, data: { code } });
+    } catch (error) {
+      logger.error('Error obteniendo código del club', { error: (error as Error).message });
+      res.status(500).json({ success: false, message: 'Error interno del servidor' });
+    }
+  };
+
+  regenerateJoinCode = async (req: Request, res: Response) => {
+    try {
+      const code = await this.tenantService.regenerateJoinCode(req.tenantId as string);
+      res.json({ success: true, data: { code } });
+    } catch (error) {
+      logger.error('Error regenerando código del club', { error: (error as Error).message });
+      res.status(500).json({ success: false, message: 'Error interno del servidor' });
+    }
+  };
+}

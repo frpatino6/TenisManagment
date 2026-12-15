@@ -230,7 +230,7 @@ Si necesitas agregar más ambientes (staging, uat, etc.):
 Para configurar iOS con múltiples schemes, sigue la guía:
 
 ```bash
-cat IOS_SCHEMES_SETUP.md
+cat ../docs/deployment/IOS_SCHEMES_SETUP.md
 ```
 
 > ⚠️ **Nota:** La configuración de iOS requiere Xcode y debe hacerse manualmente.

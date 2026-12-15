@@ -173,4 +173,9 @@ abstract class TenantAdminRepository {
     required double price,
     String serviceType = 'court_booking',
   });
+
+  /// Código que los alumnos usan para unirse al club.
+  Future<String> getJoinCode();
+
+  Future<String> regenerateJoinCode();
 }

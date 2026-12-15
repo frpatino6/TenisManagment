@@ -1,6 +1,11 @@
 import { Router } from 'express';
 import { FirebaseAuthController } from '../../application/controllers/FirebaseAuthController';
-import { firebaseAuthMiddleware } from '../../application/middleware/firebaseAuth';
+import {
+  firebaseAuthMiddleware,
+  firebaseTokenMiddleware,
+} from '../../application/middleware/firebaseAuth';
+import { validateBody } from '../../application/middleware/validation';
+import { FirebaseRegisterSchema } from '../../application/dtos/auth';
 
 const router = Router();
 const firebaseAuthController = new FirebaseAuthController();
@@ -9,7 +14,12 @@ const firebaseAuthController = new FirebaseAuthController();
 router.post('/verify', firebaseAuthController.verifyToken);
 
 // Registrar usuario con email/contraseña
-router.post('/register', firebaseAuthController.registerUser);
+router.post(
+  '/register',
+  firebaseTokenMiddleware,
+  validateBody(FirebaseRegisterSchema),
+  firebaseAuthController.registerUser
+);
 
 // Obtener información del usuario autenticado
 router.get('/me', firebaseAuthMiddleware, firebaseAuthController.getMe);

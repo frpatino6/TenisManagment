@@ -7,6 +7,7 @@ import { config } from '../../infrastructure/config';
 import { Logger } from '../../infrastructure/services/Logger';
 import admin from '../../infrastructure/auth/firebase';
 import { TenantService } from '../services/TenantService';
+import { FirebaseRegisterDto } from '../dtos/auth';
 import { AccessLogService } from '../../domain/services/AccessLogService';
 
 export class FirebaseAuthController {
@@ -194,10 +195,15 @@ export class FirebaseAuthController {
   // Registrar usuario con email/contraseña
   registerUser = async (req: Request, res: Response) => {
     try {
-      const { name, email, phone, role, firebaseUid, tenantId } = req.body;
+      const { name, phone, role, firebaseUid: claimedUid } = req.body as FirebaseRegisterDto;
+      const { uid: firebaseUid, email } = res.locals.firebaseToken as { uid: string; email?: string };
 
-      if (!name || !email || !role || !firebaseUid) {
-        return res.status(400).json({ error: 'Missing required fields' });
+      if (!email) {
+        return res.status(400).json({ error: 'El token no incluye un correo' });
+      }
+
+      if (claimedUid && claimedUid !== firebaseUid) {
+        return res.status(403).json({ error: 'firebaseUid no coincide con el token' });
       }
 
       // Verificar si el usuario ya existe

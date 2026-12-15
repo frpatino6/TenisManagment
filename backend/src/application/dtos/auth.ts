@@ -70,3 +70,14 @@ export const RequestServiceSchema = z.object({
   serviceId: z.string().min(1),
   notes: z.string().min(1).optional(),
 });
+
+export const FirebaseRegisterSchema = z.object({
+  name: z.string().trim().min(1),
+  email: z.string().email().optional(),
+  phone: z.string().optional(),
+  role: z.enum(['student', 'professor']),
+  firebaseUid: z.string().min(1).optional(),
+  tenantId: z.string().optional(),
+});
+
+export type FirebaseRegisterDto = z.infer<typeof FirebaseRegisterSchema>;

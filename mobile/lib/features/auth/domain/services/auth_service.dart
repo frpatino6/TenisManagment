@@ -506,9 +506,17 @@ class AuthService {
     // Only make ONE registration attempt to avoid rate limiting
     // If it fails, better to show a clear error than multiple retries
     try {
+      final idToken = await currentFirebaseUser?.getIdToken();
+      if (idToken == null || idToken.isEmpty) {
+        throw AuthException.notAuthenticated();
+      }
+
       final response = await _httpClient.post(
         Uri.parse('$_baseUrl/firebase/register'),
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $idToken',
+        },
         body: json.encode({
           'name': name,
           'email': email,

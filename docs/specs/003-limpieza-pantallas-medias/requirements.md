@@ -1,6 +1,6 @@
 # 003 Limpieza de pantallas a medias
 
-Status: Approved | Ola 1 | Esfuerzo: S | Origen: INFORME.md punto 16. Alcance recortado por el CEO: solo ocultar, no terminar.
+Status: Done | Ola 1 | Esfuerzo: S | Origen: INFORME.md punto 16. Alcance recortado por el CEO: solo ocultar, no terminar.
 
 ## Problema
 Botones que muestran "próximamente" o "en desarrollo" dan mala imagen. Ejemplos verificados:

@@ -1,6 +1,6 @@
 # 004 Cancelación y reembolsos (versión mínima)
 
-Status: Approved
+Status: Done
 Ola: 2 (Fase A del handoff CEO). Esfuerzo: L (recortado a M/L).
 
 ## Problema

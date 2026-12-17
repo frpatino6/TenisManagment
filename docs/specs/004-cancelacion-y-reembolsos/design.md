@@ -1,6 +1,6 @@
 # Diseño 004
 
-Status: Approved
+Status: Done
 
 ## Estado actual (verificado)
 - Saldo = valor calculado desde Payments y Bookings (`BalanceService.ts`) más un campo cacheado `StudentTenant.balance` (`BalanceService.syncBalance`, `getBulkBalances`). Un Payment sin `bookingId` se cuenta como recarga. Reservas `cancelled` se excluyen del cálculo, pero un Payment `wallet` ligado a la reserva no se anula.

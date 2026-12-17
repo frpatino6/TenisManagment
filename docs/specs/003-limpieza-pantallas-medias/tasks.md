@@ -1,6 +1,6 @@
 # Tareas 003
 
-> Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/003-limpieza-pantallas`; nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
+> Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Done`. Rama propia desde `main` actualizado: `feature/003-limpieza-pantallas`; nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
 
 Status: Done | Rama: feature/003-limpieza-pantallas
 

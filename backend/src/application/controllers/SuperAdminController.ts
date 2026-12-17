@@ -11,6 +11,7 @@ import { TenantService, CreateTenantInput, UpdateTenantInput } from '../services
 import { TenantModel } from '../../infrastructure/database/models/TenantModel';
 import { BookingModel } from '../../infrastructure/database/models/BookingModel';
 import { ScheduleModel } from '../../infrastructure/database/models/ScheduleModel';
+import { MoneyReportService } from '../services/MoneyReportService';
 import { PaymentModel } from '../../infrastructure/database/models/PaymentModel';
 import { ProfessorTenantModel } from '../../infrastructure/database/models/ProfessorTenantModel';
 import { StudentTenantModel } from '../../infrastructure/database/models/StudentTenantModel';
@@ -397,8 +398,7 @@ export class SuperAdminController {
       ]);
 
       // Calcular ingresos totales
-      const payments = await PaymentModel.find({}).select('amount').lean();
-      const totalRevenue = payments.reduce((sum, payment) => sum + (payment.amount || 0), 0);
+      const { total: totalRevenue } = await new MoneyReportService().getCollected({});
 
       res.json({
         tenants: {

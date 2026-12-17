@@ -1,3 +1,4 @@
+import '../../../balance/domain/models/balance_movement_model.dart';
 import '../models/tenant_metrics_model.dart';
 import '../models/tenant_config_model.dart';
 import '../models/tenant_professor_model.dart';
@@ -127,7 +128,12 @@ abstract class TenantAdminRepository {
   Future<void> cancelBooking(String bookingId, {String? reason});
 
   /// Confirm a booking and register manual payment
-  Future<void> confirmBooking(String bookingId, {String? paymentStatus});
+  Future<void> confirmBooking(
+    String bookingId, {
+    String? paymentStatus,
+    String? method,
+    String? note,
+  });
 
   /// Reschedule a booking to new start and end times
   /// Optionally change the court when [courtId] is provided.
@@ -156,11 +162,15 @@ abstract class TenantAdminRepository {
     String studentId, {
     required double amount,
     required String type,
-    String? reason,
+    required String reason,
   });
 
   /// Confirm a manual payment
-  Future<void> confirmPayment(String paymentId);
+  Future<void> confirmPayment(
+    String paymentId, {
+    required String method,
+    String? note,
+  });
 
   /// Create a new booking
   Future<TenantBookingModel> createBooking({
@@ -180,4 +190,9 @@ abstract class TenantAdminRepository {
   Future<String> regenerateJoinCode();
 
   Future<bool> setListedInDirectory(bool listed);
+
+  Future<BalanceMovementPage> getStudentBalanceMovements(
+    String studentId, {
+    int page = 1,
+  });
 }

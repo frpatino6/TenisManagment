@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/balance/presentation/screens/balance_movements_screen.dart';
 import '../../features/auth/presentation/screens/choose_role_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/pending_invitation_screen.dart';
@@ -321,6 +322,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   final studentId = state.pathParameters['id']!;
                   return TenantStudentDetailsScreen(studentId: studentId);
                 },
+                routes: [
+                  GoRoute(
+                    path: 'balance-movements',
+                    name: 'tenant-admin-student-balance-movements',
+                    builder: (context, state) => BalanceMovementsScreen(
+                      studentId: state.pathParameters['id']!,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -391,6 +401,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/my-balance',
         name: 'my-balance',
         builder: (context, state) => const MyBalanceScreen(),
+        routes: [
+          GoRoute(
+            path: 'movements',
+            name: 'my-balance-movements',
+            builder: (context, state) => const BalanceMovementsScreen(),
+          ),
+        ],
       ),
       GoRoute(
         path: '/request-service',

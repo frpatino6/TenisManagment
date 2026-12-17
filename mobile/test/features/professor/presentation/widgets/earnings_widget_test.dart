@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tennis_management/core/utils/currency_utils.dart';
 import 'package:tennis_management/features/professor/presentation/widgets/earnings_widget.dart';
 import 'package:tennis_management/features/professor/presentation/providers/professor_provider.dart';
 
@@ -62,6 +63,37 @@ void main() {
       expect(find.text('Ganancias del Mes'), findsOneWidget);
 
       container.dispose();
+    });
+
+    testWidgets('should display collected and pending amounts', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            earningsStatsProvider.overrideWith(
+              (ref) async => <String, dynamic>{
+                'monthlyEarnings': 5000,
+                'pendingMonthlyEarnings': 700,
+                'pendingWeeklyEarnings': 300,
+                'pendingTotalEarnings': 900,
+              },
+            ),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: EarningsWidget()),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Cobrado del mes'), findsOneWidget);
+      expect(find.text('Por cobrar'), findsOneWidget);
+      expect(find.text(CurrencyUtils.format(700)), findsOneWidget);
+      expect(find.text(CurrencyUtils.format(300)), findsOneWidget);
+      expect(find.text(CurrencyUtils.format(900)), findsOneWidget);
     });
 
     testWidgets('should display error state', (WidgetTester tester) async {

@@ -3,8 +3,56 @@ import { PaymentModel } from '../../infrastructure/database/models/PaymentModel'
 import { BookingModel } from '../../infrastructure/database/models/BookingModel';
 import { StudentTenantModel } from '../../infrastructure/database/models/StudentTenantModel';
 import { Logger } from '../../infrastructure/services/Logger';
+import { MongoBalanceMovementRepository } from '../../infrastructure/repositories/MongoBalanceMovementRepository';
+import { BalanceMovement } from '../../domain/entities/BalanceMovement';
+import {
+    BalanceMovementQuery,
+    BalanceMovementRepository,
+} from '../../domain/repositories/BalanceMovementRepository';
+import { AuthUserModel } from '../../infrastructure/database/models/AuthUserModel';
 
 const logger = new Logger({ module: 'BalanceService' });
+
+const DUPLICATE_KEY_CODE = 11000;
+
+type EntityId = Types.ObjectId | string;
+type NewBalanceMovement = Omit<BalanceMovement, 'id' | 'createdAt'>;
+
+export type BalanceAdjustmentType = 'add' | 'subtract' | 'set';
+
+export interface BalanceAdjustment {
+    studentId: EntityId;
+    tenantId: EntityId;
+    type: BalanceAdjustmentType;
+    amount: number;
+    reason: string;
+    createdBy?: string;
+}
+
+export interface CollectedPayment {
+    _id: EntityId;
+    studentId: EntityId;
+    tenantId: EntityId;
+    bookingId?: EntityId | null;
+    method: BalanceMovement['method'];
+    amount: number;
+    note?: string;
+}
+
+export interface BookingCharge {
+    studentId: EntityId;
+    tenantId: EntityId;
+    bookingId: EntityId;
+    price: number;
+    balanceBefore: number;
+}
+
+export interface BookingRefund {
+    studentId: EntityId;
+    tenantId: EntityId;
+    bookingId: EntityId;
+    amount: number;
+}
 
 /**
  * Service for calculating and managing student balance.
@@ -31,6 +79,154 @@ const logger = new Logger({ module: 'BalanceService' });
  * - 'cancelled' bookings: Excluded from calculation
  */
 export class BalanceService {
+    constructor(
+        private readonly movements: BalanceMovementRepository = new MongoBalanceMovementRepository()
+    ) {}
+
+    /**
+     * Manual adjustment. The movement is part of the source of truth, so it is written before syncing.
+     */
+    async recordAdjustment(
+        adjustment: BalanceAdjustment
+    ): Promise<{ newBalance: number; movement: BalanceMovement }> {
+        const { studentId, tenantId, type, amount, reason, createdBy } = adjustment;
+        const balanceBefore = await this.calculateBalance(studentId, tenantId);
+        const delta = type === 'add' ? amount : type === 'subtract' ? -amount : amount - balanceBefore;
+
+        const movement = await this.movements.create({
+            tenantId: tenantId.toString(),
+            studentId: studentId.toString(),
+            type: 'adjustment',
+            amount: delta,
+            balanceBefore,
+            balanceAfter: balanceBefore + delta,
+            reason,
+            createdBy,
+        });
+        const newBalance = await this.syncBalance(studentId, tenantId);
+
+        return { newBalance, movement };
+    }
+
+    /**
+     * The student view never exposes the admin identity nor the internal note.
+     */
+    async listMovements(query: BalanceMovementQuery, audience: 'admin' | 'student') {
+        const { items, total } = await this.movements.list(query);
+        const names = audience === 'admin' ? await this.findAuthorNames(items) : undefined;
+
+        return {
+            page: query.page,
+            limit: query.limit,
+            total,
+            items: items.map(({ tenantId: _tenantId, createdBy, note, ...movement }) =>
+                names
+                    ? { ...movement, note, createdByName: (createdBy && names.get(createdBy)) || null }
+                    : movement
+            ),
+        };
+    }
+
+    private async findAuthorNames(items: BalanceMovement[]): Promise<Map<string, string | undefined>> {
+        const ids = items
+            .map((item) => item.createdBy)
+            .filter((id): id is string => !!id && Types.ObjectId.isValid(id));
+        if (ids.length === 0) return new Map();
+
+        const users = await AuthUserModel.find({ _id: { $in: ids } }).select('name').lean();
+        return new Map(users.map((user) => [user._id.toString(), user.name]));
+    }
+
+    async recordOnlinePayment(payment: CollectedPayment): Promise<void> {
+        const balanceAfter = await this.syncBalance(payment.studentId, payment.tenantId);
+        await this.writeAuditMovement({
+            ...this.paymentMovement(payment),
+            type: 'topup',
+            amount: payment.amount,
+            balanceBefore: balanceAfter - payment.amount,
+            balanceAfter,
+            reason: payment.bookingId ? 'Pago en línea de reserva' : 'Recarga de saldo',
+        });
+    }
+
+    /**
+     * `balanceBefore` must be calculated before the payment is marked as paid.
+     */
+    async recordManualCollection(
+        payment: CollectedPayment,
+        balanceBefore: number,
+        createdBy?: string
+    ): Promise<void> {
+        const balanceAfter = await this.syncBalance(payment.studentId, payment.tenantId);
+        await this.writeAuditMovement({
+            ...this.paymentMovement(payment),
+            type: 'manual_collection',
+            amount: balanceAfter - balanceBefore,
+            balanceBefore,
+            balanceAfter,
+            reason: 'Cobro manual',
+            note: payment.note,
+            createdBy,
+        });
+    }
+
+    async recordBookingCharge(charge: BookingCharge): Promise<void> {
+        await this.writeAuditMovement({
+            tenantId: charge.tenantId.toString(),
+            studentId: charge.studentId.toString(),
+            bookingId: charge.bookingId.toString(),
+            type: 'booking_charge',
+            amount: -charge.price,
+            balanceBefore: charge.balanceBefore,
+            balanceAfter: charge.balanceBefore - charge.price,
+            reason: 'Cargo por reserva',
+        });
+    }
+
+    /**
+     * Idempotent per booking. Other errors propagate so the cancellation can be retried.
+     */
+    async recordRefund(refund: BookingRefund): Promise<void> {
+        const balanceAfter = await this.calculateBalance(refund.studentId, refund.tenantId);
+        try {
+            await this.movements.create({
+                tenantId: refund.tenantId.toString(),
+                studentId: refund.studentId.toString(),
+                bookingId: refund.bookingId.toString(),
+                type: 'refund',
+                amount: refund.amount,
+                balanceBefore: balanceAfter - refund.amount,
+                balanceAfter,
+                reason: 'Devolución por cancelación de reserva',
+            });
+        } catch (error) {
+            if ((error as { code?: number }).code !== DUPLICATE_KEY_CODE) throw error;
+        }
+    }
+
+    private paymentMovement(payment: CollectedPayment) {
+        return {
+            tenantId: payment.tenantId.toString(),
+            studentId: payment.studentId.toString(),
+            paymentId: payment._id.toString(),
+            bookingId: payment.bookingId?.toString(),
+            method: payment.method,
+        };
+    }
+
+    private async writeAuditMovement(movement: NewBalanceMovement): Promise<void> {
+        try {
+            await this.movements.create(movement);
+        } catch (error) {
+            logger.error('Balance movement not recorded', {
+                studentId: movement.studentId,
+                tenantId: movement.tenantId,
+                type: movement.type,
+                error: (error as Error).message,
+            });
+        }
+    }
+
     /**
      * Calculates the actual balance for a student in a tenant from Payments and Bookings.
      * This is the source of truth for balance calculation.
@@ -131,7 +327,13 @@ export class BalanceService {
         // - Deudas: Bookings without paid payments (unpaid bookings)
         // - Gastos wallet: Payments with method='wallet' (already deducted)
         // Note: Payments with method='cash'/'transfer' don't add credit, they just cancel debt
-        const calculatedBalance = totalPayments - totalBookings - totalWalletExpenses;
+        const adjustments = await this.movements.sumAdjustments(
+            tenantObjectId.toString(),
+            studentObjectId.toString()
+        );
+        const totalAdjustments = adjustments.get(studentObjectId.toString()) ?? 0;
+
+        const calculatedBalance = totalPayments - totalBookings - totalWalletExpenses + totalAdjustments;
 
         logger.debug('Balance calculated', {
             studentId: studentObjectId.toString(),
@@ -139,6 +341,7 @@ export class BalanceService {
             totalPayments, // Recargas
             totalBookings, // Deudas (bookings sin paid payments)
             totalWalletExpenses, // Gastos con wallet (ya descontados)
+            totalAdjustments,
             calculatedBalance,
         });
 
@@ -388,8 +591,9 @@ export class BalanceService {
 
         const result = new Map<string, number>();
 
-        // Create a set of all student IDs seen in either aggregation
-        const studentIds = new Set<string>();
+        const adjustments = await this.movements.sumAdjustments(tenantObjectId.toString());
+
+        const studentIds = new Set<string>(adjustments.keys());
         paymentsStats.forEach(s => {
             if (s._id) studentIds.add(s._id.toString());
         });
@@ -411,7 +615,7 @@ export class BalanceService {
             const walletExpenses = p?.totalWalletExpenses || 0;
             const deudas = b?.totalUnpaidBookings || 0;
 
-            result.set(sId, recargas - deudas - walletExpenses);
+            result.set(sId, recargas - deudas - walletExpenses + (adjustments.get(sId) ?? 0));
         }
 
         return result;

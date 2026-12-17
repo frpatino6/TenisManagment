@@ -17,6 +17,8 @@ import { TenantMembershipLimitError } from '../services/TenantMembershipLimitErr
 import { JoinTenantParamsSchema } from '../dtos/joinRequest';
 import { BookingService } from '../services/BookingService';
 import { BalanceService } from '../services/BalanceService';
+import { MoneyReportService } from '../services/MoneyReportService';
+import { BalanceMovementsQuerySchema } from '../dtos/balance';
 import { ScheduleValidationService } from '../services/ScheduleValidationService';
 import { CancelBookingUseCase, CancellationRequest } from '../use-cases/CancelBookingUseCase';
 import { createCancelBookingUseCase } from '../../infrastructure/di/cancelBookingFactory';
@@ -55,6 +57,7 @@ export class StudentDashboardController {
   private tenantService: TenantService;
   private bookingService: BookingService;
   private balanceService: BalanceService;
+  private moneyReportService: MoneyReportService;
   private cancelBookingUseCase: CancelBookingUseCase;
   private cancellationLogger = new Logger({ controller: 'StudentDashboardController' });
 
@@ -62,6 +65,7 @@ export class StudentDashboardController {
     this.tenantService = new TenantService();
     this.bookingService = new BookingService();
     this.balanceService = new BalanceService();
+    this.moneyReportService = new MoneyReportService(this.balanceService);
     this.cancelBookingUseCase = cancelBookingUseCase;
   }
 
@@ -342,16 +346,10 @@ export class StudentDashboardController {
           tenantId: tenantObjectId,
         });
 
-        const totalPaymentsSum = await PaymentModel.aggregate([
-          {
-            $match: {
-              studentId: student._id,
-              status: 'paid',
-              tenantId: tenantObjectId,
-            },
-          },
-          { $group: { _id: null, total: { $sum: '$amount' } } },
-        ]);
+        const totalSpent = await this.moneyReportService.getStudentSpent({
+          studentId: student._id,
+          tenantId: tenantObjectId,
+        });
 
         const totalBookingsSum = await BookingModel.aggregate([
           {
@@ -380,8 +378,8 @@ export class StudentDashboardController {
           level: 'Principiante',
           totalClasses: totalBookings,
           totalPayments: totalPayments,
-          totalSpent: totalPaymentsSum[0]?.total || 0,
-          totalPaid: totalPaymentsSum[0]?.total || 0,
+          totalSpent,
+          totalPaid: totalSpent,
           balance: currentBalance,  // Calculated from source of truth
           availableBalance: currentBalance > 0 ? currentBalance : 0,
           currentDebt: currentBalance < 0 ? Math.abs(currentBalance) : 0,
@@ -414,10 +412,7 @@ export class StudentDashboardController {
       // Get statistics
       const totalBookings = await BookingModel.countDocuments({ studentId: student._id });
       const totalPayments = await PaymentModel.countDocuments({ studentId: student._id });
-      const totalSpent = await PaymentModel.aggregate([
-        { $match: { studentId: student._id } },
-        { $group: { _id: null, total: { $sum: '$amount' } } },
-      ]);
+      const totalSpent = await this.moneyReportService.getStudentSpent({ studentId: student._id });
 
       res.json({
         id: student._id,
@@ -427,8 +422,8 @@ export class StudentDashboardController {
         level: 'Principiante', // Default level, can be extended in future
         totalClasses: totalBookings,
         totalPayments: totalPayments,
-        totalSpent: totalPaymentsSum[0]?.total || 0,
-        totalPaid: totalPaymentsSum[0]?.total || 0,
+        totalSpent,
+        totalPaid: totalSpent,
         balance: recalculatedBalance,
         availableBalance: recalculatedBalance > 0 ? recalculatedBalance : 0,
         currentDebt: recalculatedBalance < 0 ? Math.abs(recalculatedBalance) : 0,
@@ -2145,6 +2140,32 @@ export class StudentDashboardController {
     } catch (error) {
       console.error('Error getting payment history:', error);
       res.status(500).json({ error: 'Error interno del servidor' });
+    }
+  };
+
+  public getBalanceMovements = async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const query = BalanceMovementsQuerySchema.safeParse(req.query);
+      if (!query.success) {
+        return sendValidationError(res, query.error);
+      }
+      const { tenantId } = req;
+      if (!tenantId || !Types.ObjectId.isValid(tenantId)) {
+        return res.status(400).json({ success: false, message: 'Tenant ID requerido' });
+      }
+      const student = await this.findStudent(req);
+      if (!student) {
+        return res.status(404).json({ success: false, message: 'Perfil de estudiante no encontrado' });
+      }
+
+      const data = await this.balanceService.listMovements(
+        { ...query.data, tenantId, studentId: student._id.toString() },
+        'student'
+      );
+      return res.json({ success: true, data, message: 'Movimientos de saldo' });
+    } catch (error) {
+      this.cancellationLogger.error('Error listing balance movements', { error: (error as Error).message });
+      return res.status(500).json({ success: false, message: 'Error interno del servidor' });
     }
   };
 

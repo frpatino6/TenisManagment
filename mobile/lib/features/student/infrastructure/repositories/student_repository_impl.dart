@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import '../../../../core/config/app_config.dart';
 import '../../../../core/services/http_client.dart';
 import '../../../../core/exceptions/exceptions.dart';
+import '../../../balance/domain/models/balance_movement_model.dart';
 import '../../domain/repositories/student_repository.dart';
 import '../../domain/models/recent_activity_model.dart';
 import '../../domain/models/booking_model.dart';
@@ -72,6 +73,35 @@ class StudentRepositoryImpl implements StudentRepository {
       } else {
         throw NetworkException.serverError(
           message: 'Error al obtener historial de pagos',
+          statusCode: response.statusCode,
+        );
+      }
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      throw NetworkException.serverError(message: 'Error inesperado: $e');
+    }
+  }
+
+  @override
+  Future<BalanceMovementPage> getBalanceMovements({int page = 1}) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final uri = Uri.parse(
+        '$_baseUrl/student-dashboard/balance-movements',
+      ).replace(queryParameters: {'page': '$page'});
+
+      final response = await _httpClient.get(uri, headers: headers);
+
+      if (response.statusCode == 200) {
+        return BalanceMovementPage.fromResponse(
+          json.decode(response.body) as Map<String, dynamic>,
+        );
+      } else if (response.statusCode == 401 || response.statusCode == 403) {
+        throw AuthException.tokenExpired();
+      } else {
+        throw NetworkException.serverError(
+          message: 'Error al obtener los movimientos de saldo',
           statusCode: response.statusCode,
         );
       }

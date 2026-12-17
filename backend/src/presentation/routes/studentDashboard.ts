@@ -62,6 +62,7 @@ router.post('/bookings/:id/cancel', requireRole('student'), requireClubMember, r
 router.post('/book-lesson', requireClubMember, controller.bookLesson);
 router.post('/book-court', requireClubMember, controller.bookCourt);
 router.get('/payments/history', requireClubMember, controller.getPaymentHistory);
+router.get('/balance-movements', requireRole('student'), requireClubMember, controller.getBalanceMovements);
 
 // Preferences endpoints (TEN-95)
 router.get('/preferences', controller.getPreferences);

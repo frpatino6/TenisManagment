@@ -6,6 +6,7 @@ import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/utils/club_time.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/widgets/error_widget.dart';
 import '../../domain/models/tenant_booking_model.dart';
@@ -361,7 +362,7 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
     final newStartHourInt = newStartHour.floor();
     final newStartMinute = (newStartHour - newStartHourInt) * 60;
     final roundedMinute = newStartMinute < 30 ? 0 : 30;
-    final newStart = DateTime(
+    final newStart = DateTime.utc(
       _selectedDate.year,
       _selectedDate.month,
       _selectedDate.day,
@@ -1235,8 +1236,8 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
     int firstHour,
     int lastHour,
   ) {
-    final start = booking.startTime!.toLocal();
-    final end = booking.endTime!.toLocal();
+    final start = booking.startTime!;
+    final end = booking.endTime!;
     final durationMinutes = end.difference(start).inMinutes;
     final baseLeft = _leftForTime(start, firstHour);
     final width = _widthForDuration(start, end);
@@ -1443,7 +1444,7 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
   }) {
     double? progress;
     if (start != null && end != null) {
-      final now = DateTime.now();
+      final now = clubNow();
       if (!now.isBefore(start) && !now.isAfter(end)) {
         final total = end.difference(start).inMilliseconds;
         final elapsed = now.difference(start).inMilliseconds;

@@ -26,6 +26,7 @@ import { BookingIdParamsSchema } from '../dtos/cancellation';
 import { sendCancellationError, sendValidationError } from './cancellationHttp';
 import { Logger } from '../../infrastructure/services/Logger';
 import { Types } from 'mongoose';
+import { clubNow } from '../../domain/services/ClubTime';
 
 // Default base pricing
 const DEFAULT_BASE_PRICING = {
@@ -515,7 +516,7 @@ export class StudentDashboardController {
 
       const query: any = {
         professorId,
-        startTime: { $gte: new Date() }, // Only future schedules
+        startTime: { $gte: clubNow() }, // Only future schedules
         isAvailable: true, // Only available slots
         $or: [
           { isBlocked: { $exists: false } },
@@ -612,7 +613,7 @@ export class StudentDashboardController {
       // Get all available schedules for the professor
       const query: any = {
         professorId: new Types.ObjectId(professorId),
-        startTime: { $gte: new Date() }, // Only future schedules
+        startTime: { $gte: clubNow() }, // Only future schedules
         isAvailable: true, // Only available slots
         $or: [
           { isBlocked: { $exists: false } },
@@ -728,7 +729,7 @@ export class StudentDashboardController {
       const schedules = await ScheduleModel.find({
         tenantId: new Types.ObjectId(tenantId),
         professorId: { $in: activeProfessorIds }, // Only show active professors
-        startTime: { $gte: new Date() }, // Only future schedules
+        startTime: { $gte: clubNow() }, // Only future schedules
         isAvailable: true, // Only available slots
         $or: [
           { isBlocked: { $exists: false } },
@@ -808,7 +809,7 @@ export class StudentDashboardController {
       // Get all future schedules
       const schedules = await ScheduleModel.find({
         tenantId: { $in: memberTenantIds },
-        startTime: { $gte: new Date() }, // Only future schedules
+        startTime: { $gte: clubNow() }, // Only future schedules
         isAvailable: true, // Only available slots
         $or: [
           { isBlocked: { $exists: false } },
@@ -1445,7 +1446,7 @@ export class StudentDashboardController {
           0, 0, 0, 0
         ));
       } else {
-        const now = new Date();
+        const now = clubNow();
         targetDate = new Date(Date.UTC(
           now.getUTCFullYear(),
           now.getUTCMonth(),

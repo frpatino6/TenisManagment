@@ -30,6 +30,7 @@ import { TenantAdminModel } from '../../infrastructure/database/models/TenantAdm
 import { BookingModel } from '../../infrastructure/database/models/BookingModel';
 import { PaymentModel } from '../../infrastructure/database/models/PaymentModel';
 import { ScheduleModel } from '../../infrastructure/database/models/ScheduleModel';
+import { clubNow } from '../../domain/services/ClubTime';
 
 const HOUR = 60 * 60 * 1000;
 const PRICE = 50000;
@@ -57,9 +58,9 @@ describe('Rutas de cancelación', () => {
       tenantId: clubA,
       professorId: owner,
       studentId: student,
-      date: new Date(Date.now() + startsInHours * HOUR),
-      startTime: new Date(Date.now() + startsInHours * HOUR),
-      endTime: new Date(Date.now() + (startsInHours + 1) * HOUR),
+      date: new Date(clubNow().getTime() + startsInHours * HOUR),
+      startTime: new Date(clubNow().getTime() + startsInHours * HOUR),
+      endTime: new Date(clubNow().getTime() + (startsInHours + 1) * HOUR),
       isAvailable: !student,
       status: 'confirmed',
     });

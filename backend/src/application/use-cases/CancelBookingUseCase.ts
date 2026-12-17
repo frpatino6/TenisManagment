@@ -86,7 +86,7 @@ export class CancelBookingUseCase {
   }
 
   async execute(input: CancelBookingInput): Promise<CancelBookingResult> {
-    const { booking, evaluation } = await this.assess(input);
+    const { booking, evaluation, paidAmount } = await this.assess(input);
 
     if (!evaluation.allowed) {
       if (this.hasPendingRefund(booking)) {
@@ -117,7 +117,8 @@ export class CancelBookingUseCase {
       );
     }
 
-    return this.settleMoney(booking, input, evaluation.refundAmount, evaluation.withinWindow);
+    const releasedCharge = paidAmount === 0 ? booking.price : 0;
+    return this.settleMoney(booking, input, evaluation.refundAmount, evaluation.withinWindow, releasedCharge);
   }
 
   private async assess(request: CancellationRequest): Promise<CancellationAssessment> {
@@ -170,6 +171,7 @@ export class CancelBookingUseCase {
     input: CancelBookingInput,
     refundedAmount: number,
     withinWindow: boolean,
+    releasedCharge = 0,
   ): Promise<CancelBookingResult> {
     const { payments, schedules, balance, bookings } = this.deps;
 
@@ -184,6 +186,16 @@ export class CancelBookingUseCase {
     }
 
     await balance.syncBalance(booking.studentId, input.tenantId);
+
+    const creditedAmount = refundedAmount > 0 ? refundedAmount : releasedCharge;
+    if (creditedAmount > 0) {
+      await balance.recordRefund({
+        studentId: booking.studentId,
+        tenantId: input.tenantId,
+        bookingId: booking.id,
+        amount: creditedAmount,
+      });
+    }
 
     if (refundedAmount > 0) {
       await bookings.markRefundDone(booking.id);

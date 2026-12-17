@@ -5,6 +5,7 @@ import { ScheduleModel } from '../database/models/ScheduleModel';
 import { TenantModel } from '../database/models/TenantModel';
 import {
   BalanceSynchronizer,
+  BookingRefund,
   CancellableBooking,
   CancellationBookingRepository,
   CancellationPaymentRepository,
@@ -133,5 +134,9 @@ export class BalanceServiceSynchronizer implements BalanceSynchronizer {
 
   syncBalance(studentId: string, tenantId: string): Promise<number> {
     return this.balanceService.syncBalance(studentId, tenantId);
+  }
+
+  recordRefund(refund: BookingRefund): Promise<void> {
+    return this.balanceService.recordRefund(refund);
   }
 }

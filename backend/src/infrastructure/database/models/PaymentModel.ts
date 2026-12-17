@@ -15,6 +15,8 @@ export interface PaymentDocument {
   description?: string; // New field for payment description
   externalReference?: string; // Reference from payment gateway (Wompi TRX ID)
   isOnline: boolean; // True if it's an online payment
+  collectedBy?: string;
+  note?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -39,6 +41,8 @@ const PaymentSchema = new Schema<PaymentDocument>(
     description: { type: String },
     externalReference: { type: String, index: true, sparse: true },
     isOnline: { type: Boolean, default: false },
+    collectedBy: { type: String },
+    note: { type: String },
   },
   { timestamps: true },
 );

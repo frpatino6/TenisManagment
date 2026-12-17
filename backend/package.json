@@ -24,6 +24,7 @@
     "test:e2e": "jest --config config/jest/jest.e2e.config.js",
     "test:ci": "jest --ci --coverage --watchAll=false",
     "test:ci-safe": "jest --ci --coverage --watchAll=false",
+    "balance:opening": "tsx src/scripts/run-balance-opening.ts",
     "seed:tenant": "tsx scripts/seed-tenant-minimal.ts",
     "seed:existing-tenants": "tsx scripts/seed-existing-tenants.ts",
     "seed:tenant:rollback": "tsx scripts/seed-tenant-rollback.ts",

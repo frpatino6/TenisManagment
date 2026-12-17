@@ -25,17 +25,25 @@ import { Logger } from '../../infrastructure/services/Logger';
 import { Types } from 'mongoose';
 import { EmailService } from '../../infrastructure/services/EmailService';
 import { BalanceService } from '../services/BalanceService';
+import { MoneyReportService } from '../services/MoneyReportService';
 import { BookingService } from '../services/BookingService';
 import { CancelBookingUseCase } from '../use-cases/CancelBookingUseCase';
 import { createCancelBookingUseCase } from '../../infrastructure/di/cancelBookingFactory';
 import { BookingIdParamsSchema, CancelBookingBodySchema, CancellationPolicySchema } from '../dtos/cancellation';
 import { sendCancellationError, sendValidationError } from './cancellationHttp';
+import {
+  ConfirmBookingBodySchema,
+  ConfirmPaymentBodySchema,
+  BalanceMovementsQuerySchema, ResourceIdParamsSchema,
+  UpdateStudentBalanceBodySchema,
+} from '../dtos/balance';
 
 const logger = new Logger({ module: 'TenantAdminController' });
 
 export class TenantAdminController {
   private emailService = new EmailService();
   private balanceService = new BalanceService();
+  private moneyReportService = new MoneyReportService(this.balanceService);
   private bookingService = new BookingService();
 
   constructor(
@@ -435,6 +443,19 @@ export class TenantAdminController {
         return;
       }
 
+      const params = ResourceIdParamsSchema.safeParse(req.params);
+      if (!params.success) {
+        sendValidationError(res, params.error);
+        return;
+      }
+      const body = ConfirmPaymentBodySchema.safeParse(req.body ?? {});
+      if (!body.success) {
+        sendValidationError(res, body.error);
+        return;
+      }
+      const { method, note } = body.data;
+      const collectedBy = req.user?.id;
+
       const payment = await PaymentModel.findOne({
         _id: new Types.ObjectId(id),
         tenantId: new Types.ObjectId(tenantId),
@@ -450,20 +471,33 @@ export class TenantAdminController {
         return;
       }
 
+      const balanceBefore = await this.balanceService.calculateBalance(payment.studentId, payment.tenantId);
+
       payment.status = 'paid';
-      payment.description = `${payment.description || ''} - Confirmado por Admin en ${new Date().toLocaleDateString()}`.trim();
+      payment.method = method;
+      payment.note = note;
+      payment.collectedBy = collectedBy;
+      payment.date = new Date();
       await payment.save();
 
-      // Sincronizar el balance después de confirmar el pago
-      // El BalanceService calculará correctamente el balance desde la fuente de verdad
-      await this.balanceService.syncBalance(payment.studentId, payment.tenantId);
+      await this.balanceService.recordManualCollection(payment, balanceBefore, collectedBy);
 
       logger.info('Pago manual confirmado por admin', {
         paymentId: id,
         tenantId,
       });
 
-      res.json({ message: 'Pago confirmado exitosamente', payment });
+      res.json({
+        success: true,
+        data: {
+          id: payment._id.toString(),
+          status: payment.status,
+          method: payment.method,
+          note: payment.note ?? null,
+          paidAt: payment.date.toISOString(),
+        },
+        message: 'Pago confirmado',
+      });
     } catch (error) {
       logger.error('Error al confirmar pago manual', {
         error: (error as Error).message,
@@ -1207,26 +1241,19 @@ export class TenantAdminController {
         professorsCount,
         studentsCount,
         courtsCount,
-        totalRevenue,
+        collected,
+        receivable,
+        studentCredit,
       ] = await Promise.all([
         BookingModel.countDocuments({ tenantId: tenantObjectId }),
         PaymentModel.countDocuments({ tenantId: tenantObjectId }),
         ProfessorTenantModel.countDocuments({ tenantId: tenantObjectId, isActive: true }),
         StudentTenantModel.countDocuments({ tenantId: tenantObjectId, isActive: true }),
         CourtModel.countDocuments({ tenantId: tenantObjectId, isActive: true }),
-        PaymentModel.aggregate([
-          {
-            $match: {
-              tenantId: tenantObjectId,
-              status: 'paid', // FILTRO CRÍTICO: Solo contar lo cobrado real
-              method: { $ne: 'wallet' } // Excluir uso de saldo interno
-            }
-          },
-          { $group: { _id: null, total: { $sum: '$amount' } } },
-        ]),
+        this.moneyReportService.getCollected({ tenantId }),
+        this.moneyReportService.getReceivable({ tenantId }),
+        this.moneyReportService.studentCredit(tenantId),
       ]);
-
-      const revenue = totalRevenue.length > 0 ? totalRevenue[0].total : 0;
 
       // Obtener profesores más activos
       const topProfessors = await BookingModel.aggregate([
@@ -1258,7 +1285,9 @@ export class TenantAdminController {
         },
         payments: {
           total: paymentsCount,
-          revenue,
+          revenue: collected.total,
+          receivable: receivable.total,
+          studentCredit,
         },
         users: {
           professors: professorsCount,
@@ -1299,76 +1328,21 @@ export class TenantAdminController {
   }
 
   private async getTenantMetrics(tenantId: Types.ObjectId, dateRange: { start: Date; end: Date }) {
-    // 1. Fetch data for the period
-    const payments = await PaymentModel.find({ tenantId }).lean();
     const bookings = await BookingModel.find({
       tenantId,
       bookingDate: { $gte: dateRange.start, $lte: dateRange.end }
     }).lean();
 
-    // 2. Filter payments and calculate revenue with "Accrued" logic
-    // Includes:
-    // - Paid payments in date range
-    // - Pending payments for Completed bookings in date range (via related booking check)
-
-
-
-    // 1. Calculate revenue from PAID payments
-    let totalRevenue = 0;
-    const paidBookingIds = new Set<string>();
-
-    const periodPayments = payments.filter((p: any) => {
-      const isInDateRange = p.date >= dateRange.start && p.date <= dateRange.end;
-      // FILTRO CRÍTICO: Solo contar pagos reales (no wallet) para evitar doble conteo (Recarga + Uso de Saldo)
-      if (isInDateRange && p.status === 'paid' && p.method !== 'wallet') {
-        totalRevenue += p.amount;
-        if (p.bookingId) paidBookingIds.add(p.bookingId.toString());
-        return true;
-      }
-      return false;
-    });
-
-    // 2. Add Accrued Revenue from COMPLETED bookings that don't have a PAID payment
-    bookings.forEach((booking: any) => {
-      if (booking.status === 'completed' && !paidBookingIds.has(booking._id.toString())) {
-        const price = booking.price || 0;
-        totalRevenue += price;
-      }
-    });
-
-    // Previous period for comparison (growth calculation)
     const duration = dateRange.end.getTime() - dateRange.start.getTime();
     const previousDateRange = {
       start: new Date(dateRange.start.getTime() - duration),
-      end: new Date(dateRange.start.getTime())
+      end: new Date(dateRange.start.getTime() - 1)
     };
 
-    // Fetch bookings for previous period
-    const previousBookings = await BookingModel.find({
-      tenantId,
-      bookingDate: { $gte: previousDateRange.start, $lte: previousDateRange.end }
-    }).lean();
-
-    let previousRevenue = 0;
-    const prevPaidBookingIds = new Set<string>();
-
-    const previousPayments = payments.filter((p: any) => {
-      const isInDateRange = p.date >= previousDateRange.start && p.date <= previousDateRange.end;
-      if (isInDateRange && p.status === 'paid' && p.method !== 'wallet') {
-        previousRevenue += p.amount;
-        if (p.bookingId) prevPaidBookingIds.add(p.bookingId.toString());
-        return true;
-      }
-      return false;
-    });
-
-    // Add Accrued Revenue for previous period
-    previousBookings.forEach((booking: any) => {
-      if (booking.status === 'completed' && !prevPaidBookingIds.has(booking._id.toString())) {
-        const price = booking.price || 0;
-        previousRevenue += price;
-      }
-    });
+    const [{ total: totalRevenue }, { total: previousRevenue }] = await Promise.all([
+      this.moneyReportService.getCollected({ tenantId, range: dateRange }),
+      this.moneyReportService.getCollected({ tenantId, range: previousDateRange }),
+    ]);
     const revenueChange = previousRevenue === 0 ? 100 : ((totalRevenue - previousRevenue) / previousRevenue) * 100;
 
     // 3. Other metrics
@@ -1436,39 +1410,13 @@ export class TenantAdminController {
     // 1. Revenue Chart (Line)
     const revenueByMonth = new Map<string, number>();
     const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-    const paidBookingIds = new Set<string>();
 
-    // Fetch payments
-    const payments = await PaymentModel.find({ tenantId }).lean();
+    const payments = await this.moneyReportService.getCollectedPayments({ tenantId, range: dateRange });
 
-    // Process Paid Payments
-    payments.forEach((p: any) => {
-      const isInDateRange = p.date >= dateRange.start && p.date <= dateRange.end;
-      if (isInDateRange && p.status === 'paid') {
-        const d = new Date(p.date);
-        const monthLabel = months[d.getMonth()];
-        const current = revenueByMonth.get(monthLabel) || 0;
-        revenueByMonth.set(monthLabel, current + p.amount);
-
-        if (p.bookingId) paidBookingIds.add(p.bookingId.toString());
-      }
-    });
-
-    // Fetch bookings for the period (with price)
-    const periodBookings = await BookingModel.find({
-      tenantId,
-      bookingDate: { $gte: dateRange.start, $lte: dateRange.end }
-    }).lean();
-
-    // Process Unpaid Completed Bookings (Accrued Revenue)
-    periodBookings.forEach((b: any) => {
-      if (b.status === 'completed' && !paidBookingIds.has(b._id.toString())) {
-        const d = new Date(b.bookingDate || b.createdAt);
-        const monthLabel = months[d.getMonth()];
-        const current = revenueByMonth.get(monthLabel) || 0;
-        const price = b.price || 0;
-        revenueByMonth.set(monthLabel, current + price);
-      }
+    payments.forEach((payment) => {
+      const monthLabel = months[new Date(payment.date).getMonth()];
+      const current = revenueByMonth.get(monthLabel) || 0;
+      revenueByMonth.set(monthLabel, current + payment.amount);
     });
 
     const revenueChartData = Array.from(revenueByMonth.entries()).map(([label, value]) => ({
@@ -1896,7 +1844,18 @@ export class TenantAdminController {
       }
 
       const { id } = req.params;
-      const { paymentStatus = 'paid' } = req.body;
+      const params = ResourceIdParamsSchema.safeParse(req.params);
+      if (!params.success) {
+        sendValidationError(res, params.error);
+        return;
+      }
+      const body = ConfirmBookingBodySchema.safeParse(req.body ?? {});
+      if (!body.success) {
+        sendValidationError(res, body.error);
+        return;
+      }
+      const { paymentStatus, method, note } = body.data;
+      const collection = paymentStatus === 'paid' ? { method, note, collectedBy: userId } : {};
 
       const booking = await BookingModel.findOne({
         _id: id,
@@ -1931,6 +1890,8 @@ export class TenantAdminController {
       }
 
       let payment = existingPayment;
+      const balanceBefore = await this.balanceService.calculateBalance(booking.studentId, booking.tenantId);
+      let collected = false;
 
       if (existingPayment) {
         // Si el pago ya estaba pendiente, lo marcamos como pagado
@@ -1938,7 +1899,9 @@ export class TenantAdminController {
           existingPayment.status = 'paid';
           existingPayment.date = new Date();
           existingPayment.description = `Pago confirmado por admin (era pendiente): ${booking.serviceType}`;
+          existingPayment.set(collection);
           await existingPayment.save();
+          collected = true;
 
           // IMPORTANTE: NO sumar balance aquí porque:
           // 1. El BookingService SIEMPRE descuenta el balance al crear el booking (crea deuda)
@@ -1966,8 +1929,10 @@ export class TenantAdminController {
             date: new Date(),
             status: paymentStatus,
             method: 'cash',
+            ...collection,
             description: `Pago manual confirmado por admin: ${booking.serviceType}`
           });
+          collected = paymentStatus === 'paid';
 
           // IMPORTANTE: NO sumar balance aquí porque:
           // 1. El BookingService SIEMPRE descuenta el balance al crear el booking (crea deuda)
@@ -1975,9 +1940,6 @@ export class TenantAdminController {
           // 3. Si sumamos aquí, estaríamos dando crédito adicional cuando solo deberíamos cancelar la deuda
           // El BalanceService calculará correctamente: Recargas - Deudas - Gastos wallet
           // Donde el Payment 'cash' cancela la deuda del booking (lo remueve del cálculo de deudas)
-
-          // Sincronizar el balance después de crear el Payment
-          await this.balanceService.syncBalance(booking.studentId, booking.tenantId);
         } else {
           // Ya existe Payment con wallet, no hacer nada (ya está pagada con saldo)
           payment = walletPayment;
@@ -1988,8 +1950,11 @@ export class TenantAdminController {
         }
       }
 
-      // Sincronizar el balance después de cualquier cambio en el pago
-      await this.balanceService.syncBalance(booking.studentId, booking.tenantId);
+      if (collected && payment) {
+        await this.balanceService.recordManualCollection(payment, balanceBefore, userId);
+      } else {
+        await this.balanceService.syncBalance(booking.studentId, booking.tenantId);
+      }
 
       logger.info('Reserva confirmada por tenant admin', {
         bookingId: id,
@@ -1999,10 +1964,15 @@ export class TenantAdminController {
       });
 
       res.json({
-        id: booking._id.toString(),
-        status: booking.status,
-        paymentStatus: payment?.status,
-        message: 'Reserva confirmada exitosamente'
+        success: true,
+        data: {
+          bookingId: booking._id.toString(),
+          status: booking.status,
+          paymentStatus: payment?.status,
+          method: payment?.method,
+          note: payment?.note ?? null,
+        },
+        message: 'Reserva confirmada',
       });
     } catch (error) {
       logger.error('Error confirmando reserva', { error: (error as Error).message });
@@ -2612,21 +2582,63 @@ export class TenantAdminController {
    * PATCH /api/tenant/students/:id/balance
    * Ajustar balance de un estudiante
    */
+  listStudentBalanceMovements = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const tenantId = req.tenantId;
+      if (!tenantId) {
+        res.status(400).json({ success: false, message: 'Tenant ID requerido' });
+        return;
+      }
+
+      const params = ResourceIdParamsSchema.safeParse(req.params);
+      if (!params.success) {
+        sendValidationError(res, params.error);
+        return;
+      }
+      const query = BalanceMovementsQuerySchema.safeParse(req.query);
+      if (!query.success) {
+        sendValidationError(res, query.error);
+        return;
+      }
+      const { id } = params.data;
+
+      const relation = await StudentTenantModel.findOne({
+        tenantId: new Types.ObjectId(tenantId),
+        studentId: new Types.ObjectId(id),
+      });
+      if (!relation) {
+        res.status(404).json({ success: false, message: 'Estudiante no encontrado en este centro' });
+        return;
+      }
+
+      const data = await this.balanceService.listMovements({ ...query.data, tenantId, studentId: id }, 'admin');
+      res.json({ success: true, data, message: 'Movimientos de saldo' });
+    } catch (error) {
+      logger.error('Error listando movimientos de saldo', { error: (error as Error).message });
+      res.status(500).json({ success: false, message: 'Error interno del servidor' });
+    }
+  };
+
   updateStudentBalance = async (req: Request, res: Response): Promise<void> => {
     try {
       const tenantId = req.tenantId;
-      const { id } = req.params;
-      const { amount, type, reason } = req.body; // type: 'add' | 'subtract' | 'set'
 
       if (!tenantId) {
         res.status(400).json({ error: 'Tenant ID requerido' });
         return;
       }
 
-      if (amount === undefined || isNaN(amount)) {
-        res.status(400).json({ error: 'Monto válido requerido' });
+      const params = ResourceIdParamsSchema.safeParse(req.params);
+      if (!params.success) {
+        sendValidationError(res, params.error);
         return;
       }
+      const body = UpdateStudentBalanceBodySchema.safeParse(req.body ?? {});
+      if (!body.success) {
+        sendValidationError(res, body.error);
+        return;
+      }
+      const { id } = params.data;
 
       const relation = await StudentTenantModel.findOne({
         tenantId: new Types.ObjectId(tenantId),
@@ -2638,34 +2650,23 @@ export class TenantAdminController {
         return;
       }
 
-      let newBalance = relation.balance;
-      if (type === 'add') {
-        newBalance += amount;
-      } else if (type === 'subtract') {
-        newBalance -= amount;
-      } else if (type === 'set') {
-        newBalance = amount;
-      } else {
-        res.status(400).json({ error: 'Tipo de operación inválido (add, subtract, set)' });
-        return;
-      }
-
-      relation.balance = newBalance;
-      await relation.save();
-
-      // Opcional: Registrar transacción de balance si existiera ese modelo
-      logger.info('Balance actualizado', {
-        tenantId,
+      const { newBalance, movement } = await this.balanceService.recordAdjustment({
+        ...body.data,
         studentId: id,
-        oldBalance: relation.balance - (type === 'add' ? amount : type === 'subtract' ? -amount : 0),
-        newBalance,
-        reason,
+        tenantId,
+        createdBy: req.user?.id,
       });
 
+      logger.info('Balance actualizado', { tenantId, studentId: id, movementId: movement.id });
+
+      const { tenantId: _tenantId, createdBy: _createdBy, ...publicMovement } = movement;
+
       res.json({
-        studentId: id,
-        newBalance: relation.balance,
+        success: true,
+        data: { studentId: id, newBalance, movement: publicMovement },
         message: 'Balance actualizado exitosamente',
+        studentId: id,
+        newBalance,
       });
     } catch (error) {
       logger.error('Error actualizando balance', { error: (error as Error).message });

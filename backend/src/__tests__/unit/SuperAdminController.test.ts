@@ -388,8 +388,19 @@ describe('SuperAdminController', () => {
         amount: 150,
         date: new Date(),
         method: 'cash',
+        status: 'paid',
         concept: 'Payment',
       });
+      for (const excluded of [{ status: 'pending', method: 'cash' }, { status: 'paid', method: 'wallet' }]) {
+        await PaymentModel.create({
+          tenantId: tenant1._id,
+          studentId: new Types.ObjectId(),
+          amount: 40,
+          date: new Date(),
+          concept: 'Excluded',
+          ...excluded,
+        });
+      }
 
       await controller.getGlobalMetrics(mockRequest as Request, mockResponse as Response);
 
@@ -404,7 +415,7 @@ describe('SuperAdminController', () => {
             total: 1,
           }),
           payments: expect.objectContaining({
-            total: 1,
+            total: 3,
             revenue: 150,
           }),
         }),

@@ -70,21 +70,36 @@ class PaymentsMetrics extends Equatable {
   final int total;
   final double revenue;
 
-  const PaymentsMetrics({required this.total, required this.revenue});
+  final double receivable;
+  final double studentCredit;
+
+  const PaymentsMetrics({
+    required this.total,
+    required this.revenue,
+    this.receivable = 0,
+    this.studentCredit = 0,
+  });
 
   factory PaymentsMetrics.fromJson(Map<String, dynamic> json) {
     return PaymentsMetrics(
       total: (json['total'] as num?)?.toInt() ?? 0,
       revenue: (json['revenue'] as num?)?.toDouble() ?? 0.0,
+      receivable: (json['receivable'] as num?)?.toDouble() ?? 0.0,
+      studentCredit: (json['studentCredit'] as num?)?.toDouble() ?? 0.0,
     );
   }
 
   Map<String, dynamic> toJson() {
-    return {'total': total, 'revenue': revenue};
+    return {
+      'total': total,
+      'revenue': revenue,
+      'receivable': receivable,
+      'studentCredit': studentCredit,
+    };
   }
 
   @override
-  List<Object?> get props => [total, revenue];
+  List<Object?> get props => [total, revenue, receivable, studentCredit];
 }
 
 class UsersMetrics extends Equatable {

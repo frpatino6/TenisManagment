@@ -40,8 +40,8 @@ describe('TenantAdminController - Analytics', () => {
     });
 
     describe('getAnalyticsOverview', () => {
-        it('should calculate revenue correctly including pending payments for completed classes', async () => {
-            const now = new Date();
+        it('should count only collected payments as revenue', async () => {
+            const now = new Date(Date.now() - 1000);
 
             // Mock Data
             const mockPayments = [
@@ -73,19 +73,21 @@ describe('TenantAdminController - Analytics', () => {
                 },
                 {
                     _id: new Types.ObjectId('507f1f77bcf86cd799439013'),
-                    status: 'completed', // pending payment related to this should be counted
+                    status: 'completed',
                     createdAt: now,
                     bookingDate: now,
                     studentId: new Types.ObjectId(),
                     serviceType: 'group_class',
-                    price: 50 // <--- This was missing!
+                    price: 50
                 }
             ];
 
             // Setup Mocks
-            (PaymentModel.find as jest.Mock).mockReturnValue({
-                lean: jest.fn().mockResolvedValue(mockPayments)
-            });
+            (PaymentModel.find as jest.Mock).mockImplementation((filter: { status: string; date: { $gte: Date; $lte: Date } }) => ({
+                lean: jest.fn().mockResolvedValue(mockPayments.filter(
+                    p => p.status === filter.status && p.date >= filter.date.$gte && p.date <= filter.date.$lte
+                ))
+            }));
 
             // Need to mock BookingModel.find twice or generic enough
             // 1. for fetching bookings in date range (metrics)
@@ -104,9 +106,8 @@ describe('TenantAdminController - Analytics', () => {
             expect(jsonMock).toHaveBeenCalled();
             const responseData = jsonMock.mock.calls[0][0];
 
-            // Revenue should be 100 (paid) + 50 (pending but completed) = 150
             const revenueMetric = responseData.metrics.find((m: any) => m.title === 'Ingresos del Período');
-            expect(revenueMetric.value).toBe('$150');
+            expect(revenueMetric.value).toBe('$100');
 
             // Verify Charts presence
             expect(responseData.charts).toBeDefined();

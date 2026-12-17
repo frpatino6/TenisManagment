@@ -72,6 +72,7 @@ router.patch('/bookings/:id/reschedule', controller.rescheduleBooking);
 router.get('/students', controller.listStudents);
 router.get('/students/:id', controller.getStudentDetails);
 router.patch('/students/:id/balance', controller.updateStudentBalance);
+router.get('/students/:id/balance-movements', controller.listStudentBalanceMovements);
 
 export default router;
 

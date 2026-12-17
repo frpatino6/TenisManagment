@@ -254,7 +254,7 @@ export class PaymentController {
                                     isOnline: true
                                 });
                                 await newPayment.save();
-                                await this.balanceService.syncBalance(transaction.studentId, tenant._id);
+                                await this.balanceService.recordOnlinePayment(newPayment);
                                 this.logger.info(`[PaymentController] Card payment created for existing booking ref: ${reference}`);
                             } else {
                                 this.logger.info(`[PaymentController] Card payment already exists for ref: ${reference}, skipping`);
@@ -296,7 +296,7 @@ export class PaymentController {
                                 await newPayment.save();
 
                                 // Sincronizar el balance después de crear el Payment y Booking
-                                await this.balanceService.syncBalance(transaction.studentId, tenant._id);
+                                await this.balanceService.recordOnlinePayment(newPayment);
 
                                 this.logger.info(`[PaymentController] Auto-booking SUCCESS for ref: ${reference}`);
                             } catch (bookingError: any) {
@@ -318,7 +318,7 @@ export class PaymentController {
                                     isOnline: true
                                 });
                                 await newPayment.save();
-                                await this.balanceService.syncBalance(transaction.studentId, tenant._id);
+                                await this.balanceService.recordOnlinePayment(newPayment);
                             }
                         }
                     } else {
@@ -380,7 +380,7 @@ export class PaymentController {
                                     isOnline: true
                                 });
                                 await newPayment.save();
-                                await this.balanceService.syncBalance(transaction.studentId, tenant._id);
+                                await this.balanceService.recordOnlinePayment(newPayment);
                                 this.logger.info(`[PaymentController] Payment linked to recent booking for ref: ${reference}`);
                             } else {
                                 this.logger.info(`[PaymentController] Card payment already exists for booking, skipping ref: ${reference}`);
@@ -404,7 +404,7 @@ export class PaymentController {
                             await newPayment.save();
 
                             // Sincronizar el balance después de crear el Payment
-                            await this.balanceService.syncBalance(transaction.studentId, tenant._id);
+                            await this.balanceService.recordOnlinePayment(newPayment);
 
                             this.logger.info(`[PaymentController] Payment processed as recharge and balance synced for ${reference}`);
                         }
@@ -567,7 +567,7 @@ export class PaymentController {
                                         isOnline: true
                                     });
                                     await newPayment.save();
-                                    await this.balanceService.syncBalance(transaction.studentId, transaction.tenantId);
+                                    await this.balanceService.recordOnlinePayment(newPayment);
                                     this.logger.info(`[PaymentController] Card payment created for existing booking ref: ${result.reference}`);
                                 } else {
                                     this.logger.info(`[PaymentController] Card payment already exists for ref: ${result.reference}, skipping`);
@@ -607,7 +607,7 @@ export class PaymentController {
                                     await newPayment.save();
 
                                     // Sincronizar el balance después de crear el Payment y Booking
-                                    await this.balanceService.syncBalance(transaction.studentId, transaction.tenantId);
+                                    await this.balanceService.recordOnlinePayment(newPayment);
                                     this.logger.info(`[PaymentController] Auto-booking SUCCESS in getTransactionStatus for ref: ${result.reference}`);
                                 } catch (error) {
                                     this.logger.error('[PaymentController] Auto-booking failed in getTransactionStatus', {
@@ -628,7 +628,7 @@ export class PaymentController {
                                         isOnline: true
                                     });
                                     await newPayment.save();
-                                    await this.balanceService.syncBalance(transaction.studentId, transaction.tenantId);
+                                    await this.balanceService.recordOnlinePayment(newPayment);
                                 }
                             }
                         } else {
@@ -690,7 +690,7 @@ export class PaymentController {
                                         isOnline: true
                                     });
                                     await newPayment.save();
-                                    await this.balanceService.syncBalance(transaction.studentId, transaction.tenantId);
+                                    await this.balanceService.recordOnlinePayment(newPayment);
                                     this.logger.info(`[PaymentController] Payment linked to recent booking in getTransactionStatus for ref: ${result.reference}`);
                                 } else {
                                     this.logger.info(`[PaymentController] Card payment already exists for booking in getTransactionStatus, skipping ref: ${result.reference}`);
@@ -714,7 +714,7 @@ export class PaymentController {
                                 await newPayment.save();
 
                                 // Sincronizar el balance después de crear el Payment
-                                await this.balanceService.syncBalance(transaction.studentId, transaction.tenantId);
+                                await this.balanceService.recordOnlinePayment(newPayment);
                                 this.logger.info(`[PaymentController] Payment processed as recharge in getTransactionStatus and balance synced for ${result.reference}`);
                             }
                         }

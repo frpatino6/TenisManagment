@@ -12,6 +12,7 @@ import '../../../../core/observers/data_change_observer.dart';
 import '../../domain/models/tenant_booking_model.dart';
 import '../../domain/models/tenant_config_model.dart';
 import '../providers/tenant_admin_provider.dart';
+import '../widgets/manual_collection_dialog.dart';
 
 class TenantBookingDetailsScreen extends ConsumerStatefulWidget {
   final String bookingId;
@@ -818,54 +819,30 @@ class _TenantBookingDetailsScreenState
     BuildContext context,
     TenantBookingModel booking,
   ) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Confirmar Reserva'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              '¿Desea confirmar esta reserva y registrar el pago manual?',
-            ),
-            const Gap(16),
-            Text(
-              'Monto: ${CurrencyUtils.format(booking.price)}',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const Text(
-              'El saldo del estudiante se actualizará automáticamente.',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
-            child: const Text('Confirmar Pago'),
-          ),
-        ],
-      ),
+    final collection = await showManualCollectionDialog(
+      context,
+      title: 'Confirmar Reserva',
+      message:
+          '¿Desea confirmar esta reserva y registrar el pago manual de ${CurrencyUtils.format(booking.price)}?',
     );
 
-    if (confirmed == true && mounted) {
-      await _confirmBooking();
+    if (collection != null && mounted) {
+      await _confirmBooking(collection);
     }
   }
 
-  Future<void> _confirmBooking() async {
+  Future<void> _confirmBooking(ManualCollection collection) async {
     setState(() => _isConfirming = true);
 
     try {
       await ref
           .read(tenantAdminRepositoryProvider)
-          .confirmBooking(widget.bookingId, paymentStatus: 'paid');
+          .confirmBooking(
+            widget.bookingId,
+            paymentStatus: 'paid',
+            method: collection.method,
+            note: collection.note,
+          );
 
       final observer = ref.read(dataChangeObserverProvider);
       observer.notifyChange(

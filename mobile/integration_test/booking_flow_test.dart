@@ -1,206 +1,100 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:tennis_management/main_common.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:tennis_management/core/config/firebase_config.dart';
-import 'test_credentials.dart';
+import 'helpers/e2e_api.dart';
+import 'helpers/e2e_ui.dart';
 
+/// Cambio de club, reserva de cancha y reserva de clase contra producción. Al
+/// terminar cancela lo reservado, borra el horario, deja el saldo de est1 en 0
+/// y restaura el centro activo.
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  initE2eBinding();
 
-  Future<void> loginAsStudent(WidgetTester tester) async {
-    // Initialize Firebase safely
-    try {
-      await Firebase.initializeApp(options: FirebaseConfig.developmentOptions);
-    } catch (_) {
-      // Ignore duplicate app initialization
-    }
+  const otherClub = 'Carmen';
 
-    // 1. Launch App
-    await tester.pumpWidget(const ProviderScope(child: TennisManagementApp()));
-    await tester.pumpAndSettle();
-
-    // 2. Login
-    // Verify we are at login screen
-    if (find.text('Inicia sesión en tu cuenta').evaluate().isNotEmpty) {
-      final emailInput = find.byType(TextFormField).at(0);
-      final passwordInput = find.byType(TextFormField).at(1);
-
-      await tester.enterText(emailInput, 'cliente1@gmail.com');
-      await tester.enterText(passwordInput, testUserPassword);
-      await tester.pumpAndSettle();
-
-      final loginButton = find.widgetWithText(ElevatedButton, 'Iniciar Sesión');
-      await tester.tap(loginButton);
-      await tester.pumpAndSettle();
-      await tester.pumpAndSettle(const Duration(seconds: 2));
-    }
+  Future<void> changeClub(WidgetTester tester, String name) async {
+    await tap(tester, find.byType(DropdownButtonFormField<String>));
+    await tap(tester, find.textContaining(name).last);
+    await waitFor(tester, find.textContaining('Centro cambiado a'));
+    expect(find.textContaining(name), findsWidgets);
+    await wait(tester, 4);
   }
 
-  group('Booking Flow Integration Test', () {
-    testWidgets('Full Booking Flow - Student Happy Path', (
-      WidgetTester tester,
-    ) async {
-      await loginAsStudent(tester);
+  Future<void> pickDate(WidgetTester tester, DateTime date) async {
+    await tap(tester, find.text('Selecciona una fecha'));
+    final dialog = find.byType(DatePickerDialog);
+    Finder inDialog(Finder finder) =>
+        find.descendant(of: dialog, matching: finder);
+    if (date.month != DateTime.now().month) {
+      await tap(tester, inDialog(find.byIcon(Icons.chevron_right)));
+    }
+    await tap(tester, inDialog(find.text('${date.day}')));
+    await tap(tester, inDialog(find.byType(TextButton)).last);
+  }
 
-      // 3. Select Tenant (If prompted)
-      if (find.text('Seleccionar Centro').evaluate().isNotEmpty) {
-        await tester.pumpAndSettle();
-        final tenantCard = find.byType(Card).first;
-        await tester.tap(tenantCard);
-        await tester.pumpAndSettle();
-      }
+  String clock(DateTime time) {
+    final hour = time.hour % 12 == 0 ? 12 : time.hour % 12;
+    final minute = time.minute.toString().padLeft(2, '0');
+    return '$hour:$minute ${time.hour >= 12 ? 'PM' : 'AM'}';
+  }
 
-      // 4. Navigate to Booking
-      final bookingButton = find.text('Reservar Cancha');
-      await tester.scrollUntilVisible(
-        bookingButton,
-        500.0,
-        scrollable: find.byType(Scrollable).first,
-      );
+  testWidgets('reservas: cambio de club, cancha y clase', (tester) async {
+    final errors = captureAppErrors();
+    await startApp(tester);
+    final fixture = await E2eFixture.create();
+    addTearDown(fixture.cleanUp);
+    await fixture.trackUiBookings();
+    await fixture.setBalance(500000);
+    final schedule = await fixture.createSchedule(
+      const Duration(days: 8, minutes: 37),
+    );
+    final professors = await fixture.student.call(
+      'GET',
+      '/student-dashboard/professors',
+    );
+    final professor =
+        (professors['items'] as List).firstWhere(
+              (item) => item['email'] == 'prof1@tennis.test',
+            )['name']
+            as String;
 
-      await tester.tap(bookingButton);
-      await tester.pumpAndSettle();
+    await login(tester, 'est1', 'Mi Balance');
+    await tap(tester, find.text('Reservar Cancha'));
+    await changeClub(tester, otherClub);
+    await shot(tester, '01-otro-club');
+    await changeClub(tester, fixture.tenantName);
+    debugPrint('CHECK cambio-de-club: OK');
 
-      // 5. Select Court
-      expect(find.text('Reservar Cancha'), findsOneWidget);
-      await tester.pumpAndSettle(const Duration(seconds: 2));
+    await tap(tester, find.textContaining('/hora'));
+    await pickDate(tester, DateTime.now().add(const Duration(days: 7)));
+    await tap(tester, find.byType(FilterChip));
+    await tap(tester, find.text('Confirmar Reserva'));
+    await waitFor(tester, find.text('Reserva realizada exitosamente'));
+    await shot(tester, '02-cancha-reservada');
+    var created = await fixture.newBookings();
+    expect(created, hasLength(1));
+    expect(created.single['serviceType'], 'court_rental');
+    debugPrint('CHECK reserva-de-cancha: OK');
 
-      await tester.tap(find.byIcon(Icons.sports_tennis).first);
-      await tester.pumpAndSettle();
+    await waitFor(tester, find.text('Mi Balance'));
+    await wait(tester, 4);
+    await tap(tester, find.text('Reservar Clase'));
+    await tap(tester, find.text(professor));
+    final time = RegExp('^${clock(schedule.start)} - ');
+    await waitFor(tester, find.textContaining(time));
+    await tester.ensureVisible(find.textContaining(time).first);
+    await wait(tester, 1);
+    await tap(tester, inCardWith(time, find.text('Reservar')));
+    await waitFor(tester, find.text('¡Clase reservada exitosamente!'));
+    await shot(tester, '03-clase-reservada');
+    created = await fixture.newBookings();
+    expect(created, hasLength(2));
+    expect(
+      created.map((item) => item['schedule']['id']),
+      contains(schedule.id),
+    );
+    debugPrint('CHECK reserva-de-clase: OK');
 
-      // 6. Select Date
-      await tester.tap(find.text('Selecciona una fecha'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byType(TextButton).last);
-      await tester.pumpAndSettle();
-
-      // 7. Select Time
-      await tester.pumpAndSettle(const Duration(seconds: 1));
-      final stringTimeChips = find.byType(FilterChip);
-
-      if (stringTimeChips.evaluate().isNotEmpty) {
-        await tester.scrollUntilVisible(
-          stringTimeChips.first,
-          100.0,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.tap(stringTimeChips.first);
-        await tester.pumpAndSettle();
-      } else {
-        return;
-      }
-
-      // 8. Confirm
-      final confirmBtn = find.text('Confirmar Reserva');
-      await tester.scrollUntilVisible(
-        confirmBtn,
-        100.0,
-        scrollable: find.byType(Scrollable).first,
-      );
-
-      await tester.tap(confirmBtn);
-      await tester.pumpAndSettle();
-
-      // 9. Verify Success
-      expect(find.textContaining('exitosamente'), findsOneWidget);
-    });
-
-    testWidgets('Change Tenant Flow', (WidgetTester tester) async {
-      await loginAsStudent(tester);
-
-      // Navigate to "Reservar Cancha" where the dropdown is located
-      final bookingButton = find.text('Reservar Cancha');
-      await tester.scrollUntilVisible(
-        bookingButton,
-        500.0,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(bookingButton);
-      await tester.pumpAndSettle();
-
-      await tester.pumpAndSettle(const Duration(seconds: 2));
-
-      // Check if we are in "Selecciona un centro" state or if we have a dropdown
-      // The implementation of BookCourtScreen shows a dropdown if tenants are loaded
-      // We look for DropdownButtonFormField<String>
-      final dropdownFinder = find.byType(DropdownButtonFormField<String>);
-
-      if (dropdownFinder.evaluate().isNotEmpty) {
-        // Tap to open
-        await tester.tap(dropdownFinder);
-        await tester.pumpAndSettle();
-
-        // Select the second item (assuming there is more than 1)
-        // If there is only 1, this might fail or just re-select the same.
-        // We'll try to find DropdownMenuItem
-        final menuItems = find.byType(DropdownMenuItem<String>);
-        if (menuItems.evaluate().length > 1) {
-          final secondItem = menuItems.at(1);
-          await tester.tap(secondItem);
-          await tester.pumpAndSettle();
-
-          // Verify snackbar
-          expect(find.textContaining('Centro cambiado a'), findsOneWidget);
-
-          // Wait for courts to reload for the new tenant
-          await tester.pumpAndSettle(const Duration(seconds: 2));
-
-          // Now proceed with Booking for the new tenant
-
-          // 1. Select First Available Court
-          // Note: ID might have changed, so we find by Icon again
-          final courtIcons = find.byIcon(Icons.sports_tennis);
-          if (courtIcons.evaluate().isNotEmpty) {
-            await tester.tap(courtIcons.first);
-            await tester.pumpAndSettle();
-
-            // 2. Select Date
-            await tester.tap(find.text('Selecciona una fecha'));
-            await tester.pumpAndSettle();
-            await tester.tap(
-              find.byType(TextButton).last,
-            ); // Confirm DatePicker
-            await tester.pumpAndSettle();
-
-            // 3. Select Time
-            await tester.pumpAndSettle(const Duration(seconds: 1));
-            final stringTimeChips = find.byType(FilterChip);
-
-            if (stringTimeChips.evaluate().isNotEmpty) {
-              await tester.scrollUntilVisible(
-                stringTimeChips.first,
-                100.0,
-                scrollable: find.byType(Scrollable).first,
-              );
-              await tester.tap(stringTimeChips.first);
-              await tester.pumpAndSettle();
-
-              // 4. Confirm
-              final confirmBtn = find.text('Confirmar Reserva');
-              await tester.scrollUntilVisible(
-                confirmBtn,
-                100.0,
-                scrollable: find.byType(Scrollable).first,
-              );
-
-              await tester.tap(confirmBtn);
-              await tester.pumpAndSettle();
-
-              // 5. Verify Success
-              expect(find.textContaining('exitosamente'), findsOneWidget);
-            }
-          }
-        } else {
-          // Click the first one to close it or verify content
-          if (menuItems.evaluate().isNotEmpty) {
-            await tester.tap(menuItems.first);
-            await tester.pumpAndSettle();
-          }
-        }
-      }
-    });
+    debugPrint('CHECK errores-de-app: ${errors.length}');
+    expect(errors, isEmpty);
   });
 }

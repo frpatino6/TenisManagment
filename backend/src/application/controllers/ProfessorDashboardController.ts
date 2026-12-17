@@ -12,6 +12,7 @@ import { UserPreferencesModel } from '../../infrastructure/database/models/UserP
 import { TenantService } from '../services/TenantService';
 import { BookingService } from '../services/BookingService';
 import { BalanceService } from '../services/BalanceService';
+import { MoneyReportService } from '../services/MoneyReportService';
 import { CancelBookingUseCase } from '../use-cases/CancelBookingUseCase';
 import { createCancelBookingUseCase } from '../../infrastructure/di/cancelBookingFactory';
 import { CancelBookingBodySchema } from '../dtos/cancellation';
@@ -24,6 +25,7 @@ export class ProfessorDashboardController {
   private tenantService = new TenantService();
   private bookingService = new BookingService();
   private balanceService = new BalanceService();
+  private moneyReportService = new MoneyReportService(this.balanceService);
   private cancelBookingUseCase: CancelBookingUseCase = createCancelBookingUseCase();
 
   private async findClubIds(professorId: Types.ObjectId, tenantId?: string) {
@@ -517,49 +519,33 @@ export class ProfessorDashboardController {
         return res.status(404).json({ error: 'Profesor no encontrado' });
       }
 
-      // Calcular ganancias reales
       const now = new Date();
       const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-      const startOfWeek = new Date(now);
-      startOfWeek.setDate(now.getDate() - now.getDay());
+      const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
 
-      // Build payment queries with tenantId filter if present
-      const monthlyPaymentQuery: any = {
-        professorId: professor._id,
-        createdAt: { $gte: startOfMonth }
-      };
+      const scope = { professorId: professor._id, tenantId: req.tenantId };
+      const monthScope = { ...scope, range: { start: startOfMonth } };
+      const weekScope = { ...scope, range: { start: startOfWeek } };
 
-      const weeklyPaymentQuery: any = {
-        professorId: professor._id,
-        createdAt: { $gte: startOfWeek }
-      };
-
-      // Filter by tenantId if provided (from middleware)
-      if (req.tenantId) {
-        monthlyPaymentQuery.tenantId = new Types.ObjectId(req.tenantId);
-        weeklyPaymentQuery.tenantId = new Types.ObjectId(req.tenantId);
-      }
-
-      // Obtener pagos del mes
-      const monthlyPayments = await PaymentModel.find(monthlyPaymentQuery);
-
-      // Obtener pagos de la semana
-      const weeklyPayments = await PaymentModel.find(weeklyPaymentQuery);
-
-      // Calcular totales
-      const monthlyEarnings = monthlyPayments.reduce((sum, payment) => sum + payment.amount, 0);
-      const weeklyEarnings = weeklyPayments.reduce((sum, payment) => sum + payment.amount, 0);
-      const classesThisMonth = monthlyPayments.length;
-
-      // Obtener total de ganancias (todos los pagos)
-      const totalPayments = await PaymentModel.find({ professorId: professor._id });
-      const totalEarnings = totalPayments.reduce((sum, payment) => sum + payment.amount, 0);
+      const [monthly, weekly, total, classesThisMonth, pendingMonthly, pendingWeekly, pendingTotal] =
+        await Promise.all([
+          this.moneyReportService.getProfessorEarnings(monthScope),
+          this.moneyReportService.getProfessorEarnings(weekScope),
+          this.moneyReportService.getProfessorEarnings(scope),
+          this.moneyReportService.countPaid(monthScope),
+          this.moneyReportService.getReceivable(monthScope),
+          this.moneyReportService.getReceivable(weekScope),
+          this.moneyReportService.getReceivable(scope),
+        ]);
 
       const earnings = {
-        monthlyEarnings: monthlyEarnings,
-        weeklyEarnings: weeklyEarnings,
-        classesThisMonth: classesThisMonth,
-        totalEarnings: totalEarnings,
+        monthlyEarnings: monthly.total,
+        weeklyEarnings: weekly.total,
+        classesThisMonth,
+        totalEarnings: total.total,
+        pendingMonthlyEarnings: pendingMonthly.total,
+        pendingWeeklyEarnings: pendingWeekly.total,
+        pendingTotalEarnings: pendingTotal.total,
       };
 
       res.json(earnings);
@@ -1390,6 +1376,11 @@ export class ProfessorDashboardController {
           // No existing payment, create a new one
           const finalStatus = paymentStatus === 'pending' ? 'pending' : 'paid';
 
+          const balanceBefore = await this.balanceService.calculateBalance(
+            schedule.studentId.toString(),
+            booking.tenantId.toString()
+          );
+
           payment = await PaymentModel.create({
             studentId: schedule.studentId,
             professorId: professor._id,
@@ -1399,6 +1390,7 @@ export class ProfessorDashboardController {
             date: new Date(),
             status: finalStatus,
             method: 'cash', // Default to cash for manual payments
+            collectedBy: finalStatus === 'paid' ? req.user?.id : undefined,
             description: `Clase completada por profesor. Estado: ${finalStatus.toUpperCase()}. ${booking.serviceType} - ${schedule.startTime.toLocaleDateString()}`
           });
 
@@ -1409,11 +1401,9 @@ export class ProfessorDashboardController {
           // El BalanceService calculará correctamente: Recargas - Deudas - Gastos wallet
           // Donde el Payment 'cash' cancela la deuda del booking (lo remueve del cálculo de deudas)
           
-          // Sincronizar el balance después de crear/actualizar el Payment
-          await this.balanceService.syncBalance(
-            new Types.ObjectId(schedule.studentId.toString()),
-            new Types.ObjectId(booking.tenantId.toString())
-          );
+          if (finalStatus === 'paid') {
+            await this.balanceService.recordManualCollection(payment, balanceBefore, req.user?.id);
+          }
         }
       }
 

@@ -18,6 +18,7 @@ import { BookingModel } from '../../infrastructure/database/models/BookingModel'
 import { PaymentModel } from '../../infrastructure/database/models/PaymentModel';
 import { TransactionModel } from '../../infrastructure/database/models/TransactionModel';
 import { StudentTenantModel } from '../../infrastructure/database/models/StudentTenantModel';
+import { BalanceMovementModel } from '../../infrastructure/database/models/BalanceMovementModel';
 import { StudentModel } from '../../infrastructure/database/models/StudentModel';
 import { ScheduleModel } from '../../infrastructure/database/models/ScheduleModel';
 import { Request, Response } from 'express';
@@ -1161,6 +1162,15 @@ describe('TenantAdminController', () => {
         balance: 100,
       });
 
+      await PaymentModel.create({
+        tenantId: new Types.ObjectId(tenantId),
+        studentId: student._id,
+        amount: 100,
+        date: new Date(),
+        status: 'paid',
+        method: 'cash',
+      });
+
       mockRequest.params = { id: student._id.toString() };
       mockRequest.body = { amount: 50, type: 'add', reason: 'Bonus' };
 
@@ -1191,7 +1201,7 @@ describe('TenantAdminController', () => {
       });
 
       mockRequest.params = { id: student._id.toString() };
-      mockRequest.body = { amount: 25, type: 'set' };
+      mockRequest.body = { amount: 25, type: 'set', reason: 'Saldo corregido' };
 
       await controller.updateStudentBalance(mockRequest as Request, mockResponse as Response);
 
@@ -1200,6 +1210,53 @@ describe('TenantAdminController', () => {
           newBalance: 25,
         }),
       );
+    });
+  });
+
+  describe('balance traceability validation', () => {
+    it.each([
+      ['updateStudentBalance', { amount: 10, type: 'add' }],
+      ['updateStudentBalance', { amount: 0, type: 'add', reason: 'Motivo' }],
+      ['updateStudentBalance', { amount: -1, type: 'set', reason: 'Motivo' }],
+      ['confirmManualPayment', {}],
+      ['confirmManualPayment', { method: 'wallet' }],
+      ['confirmBooking', {}],
+      ['confirmBooking', { paymentStatus: 'paid' }],
+    ] as const)('%s rejects %j', async (handler, body) => {
+      mockRequest.params = { id: new Types.ObjectId().toString() };
+      mockRequest.body = body;
+
+      await controller[handler](mockRequest as Request, mockResponse as Response);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith(expect.objectContaining({ success: false }));
+    });
+
+    it('confirms a pending payment with method, note and collector from the token', async () => {
+      const studentId = new Types.ObjectId();
+      const payment = await PaymentModel.create({
+        tenantId: new Types.ObjectId(tenantId),
+        studentId,
+        amount: 40,
+        date: new Date(),
+        status: 'pending',
+        method: 'cash',
+      });
+      mockRequest.params = { id: payment._id.toString() };
+      mockRequest.body = { method: 'transfer', note: 'Ref 1', collectedBy: 'intruso' };
+
+      await controller.confirmManualPayment(mockRequest as Request, mockResponse as Response);
+
+      const updated = await PaymentModel.findById(payment._id);
+      expect(updated).toMatchObject({ status: 'paid', method: 'transfer', note: 'Ref 1', collectedBy: tenantAdminId });
+      const movement = await BalanceMovementModel.findOne({ paymentId: payment._id });
+      expect(movement).toMatchObject({
+        type: 'manual_collection',
+        amount: 40,
+        balanceBefore: 0,
+        balanceAfter: 40,
+        createdBy: tenantAdminId,
+      });
     });
   });
 

@@ -9,6 +9,8 @@ import {
   MongoReportRepository,
   MongoServiceRequestRepository,
 } from '../repositories/MongoRepositories';
+import { MongoBalanceMovementRepository } from '../repositories/MongoBalanceMovementRepository';
+import { BalanceMovementRepository } from '../../domain/repositories/BalanceMovementRepository';
 import {
   ProfessorRepository,
   StudentRepository,
@@ -55,6 +57,7 @@ export const TYPES = {
   ServiceRepository: Symbol.for('ServiceRepository'),
   ReportRepository: Symbol.for('ReportRepository'),
   ServiceRequestRepository: Symbol.for('ServiceRequestRepository'),
+  BalanceMovementRepository: Symbol.for('BalanceMovementRepository'),
   // Use cases
   PublishScheduleUseCase: Symbol.for('PublishScheduleUseCase'),
   ManageCourtAvailabilityUseCase: Symbol.for('ManageCourtAvailabilityUseCase'),
@@ -95,6 +98,9 @@ container
 container
   .bind<ServiceRequestRepository>(TYPES.ServiceRequestRepository)
   .toConstantValue(new MongoServiceRequestRepository());
+container
+  .bind<BalanceMovementRepository>(TYPES.BalanceMovementRepository)
+  .toConstantValue(new MongoBalanceMovementRepository());
 
 // services
 container.bind<JwtService>(TYPES.JwtService).toConstantValue(new JwtService(config.jwtSecret));

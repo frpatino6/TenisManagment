@@ -6,33 +6,20 @@ import '../../../../core/events/data_change_event.dart';
 import '../../../../core/observers/data_change_observer.dart';
 import '../../domain/models/tenant_booking_model.dart';
 import '../providers/tenant_admin_provider.dart';
+import '../widgets/manual_collection_dialog.dart';
 
 Future<void> confirmBookingQuickPayment(
   BuildContext context,
   WidgetRef ref,
   TenantBookingModel booking,
 ) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('Confirmar Pago'),
-      content: Text(
+  final collection = await showManualCollectionDialog(
+    context,
+    title: 'Confirmar Pago',
+    message:
         '¿Confirmar pago de ${CurrencyUtils.format(booking.price)} para ${booking.student.name}?',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(false),
-          child: const Text('Cancelar'),
-        ),
-        ElevatedButton(
-          onPressed: () => Navigator.of(ctx).pop(true),
-          style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
-          child: const Text('Confirmar'),
-        ),
-      ],
-    ),
   );
-  if (ok != true || !context.mounted) return;
+  if (collection == null || !context.mounted) return;
 
   showDialog<void>(
     context: context,
@@ -79,7 +66,12 @@ Future<void> confirmBookingQuickPayment(
   try {
     await ref
         .read(tenantAdminRepositoryProvider)
-        .confirmBooking(booking.id, paymentStatus: 'paid');
+        .confirmBooking(
+          booking.id,
+          paymentStatus: 'paid',
+          method: collection.method,
+          note: collection.note,
+        );
 
     if (!context.mounted) return;
     Navigator.of(context).pop();

@@ -4,6 +4,7 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/exceptions/exceptions.dart';
 import '../../../../core/services/http_client.dart';
 import '../../../../core/constants/timeouts.dart';
+import '../../../balance/domain/models/balance_movement_model.dart';
 import '../../domain/repositories/tenant_admin_repository.dart';
 import '../../domain/models/tenant_metrics_model.dart';
 import '../../domain/models/tenant_config_model.dart';
@@ -1110,13 +1111,20 @@ class TenantAdminRepositoryImpl implements TenantAdminRepository {
   }
 
   @override
-  Future<void> confirmBooking(String bookingId, {String? paymentStatus}) async {
+  Future<void> confirmBooking(
+    String bookingId, {
+    String? paymentStatus,
+    String? method,
+    String? note,
+  }) async {
     try {
       final headers = await _getAuthHeaders();
       final uri = Uri.parse('$_baseUrl/tenant/bookings/$bookingId/confirm');
 
       final body = <String, dynamic>{};
       if (paymentStatus != null) body['paymentStatus'] = paymentStatus;
+      if (method != null) body['method'] = method;
+      if (note != null) body['note'] = note;
 
       final response = await _httpClient.patch(
         uri,
@@ -1137,7 +1145,8 @@ class TenantAdminRepositoryImpl implements TenantAdminRepository {
       } else if (response.statusCode == 400) {
         final errorData = json.decode(response.body);
         throw ValidationException(
-          errorData['error']?.toString() ?? 'No se puede confirmar la reserva',
+          (errorData['message'] ?? errorData['error'])?.toString() ??
+              'No se puede confirmar la reserva',
           code: 'CANNOT_CONFIRM',
         );
       } else if (response.statusCode >= 500) {
@@ -1386,14 +1395,17 @@ class TenantAdminRepositoryImpl implements TenantAdminRepository {
     String studentId, {
     required double amount,
     required String type,
-    String? reason,
+    required String reason,
   }) async {
     try {
       final headers = await _getAuthHeaders();
       final uri = Uri.parse('$_baseUrl/tenant/students/$studentId/balance');
 
-      final body = <String, dynamic>{'amount': amount, 'type': type};
-      if (reason != null) body['reason'] = reason;
+      final body = <String, dynamic>{
+        'amount': amount,
+        'type': type,
+        'reason': reason,
+      };
 
       final response = await _httpClient.patch(
         uri,
@@ -1415,7 +1427,8 @@ class TenantAdminRepositoryImpl implements TenantAdminRepository {
       } else if (response.statusCode == 400) {
         final errorData = json.decode(response.body);
         throw ValidationException(
-          errorData['error']?.toString() ?? 'Error al actualizar balance',
+          (errorData['message'] ?? errorData['error'])?.toString() ??
+              'Error al actualizar balance',
           code: 'BALANCE_UPDATE_ERROR',
         );
       } else if (response.statusCode >= 500) {
@@ -1440,7 +1453,52 @@ class TenantAdminRepositoryImpl implements TenantAdminRepository {
   }
 
   @override
-  Future<void> confirmPayment(String paymentId) async {
+  Future<BalanceMovementPage> getStudentBalanceMovements(
+    String studentId, {
+    int page = 1,
+  }) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final uri = Uri.parse(
+        '$_baseUrl/tenant/students/$studentId/balance-movements',
+      ).replace(queryParameters: {'page': '$page'});
+
+      final response = await _httpClient.get(
+        uri,
+        headers: headers,
+        timeout: Timeouts.httpRequest,
+      );
+
+      if (response.statusCode == 200) {
+        return BalanceMovementPage.fromResponse(
+          json.decode(response.body) as Map<String, dynamic>,
+        );
+      } else if (response.statusCode == 401 || response.statusCode == 403) {
+        throw AuthException.tokenExpired();
+      } else if (response.statusCode == 404) {
+        throw ValidationException(
+          'Estudiante no encontrado',
+          code: 'STUDENT_NOT_FOUND',
+        );
+      } else {
+        throw NetworkException.serverError(statusCode: response.statusCode);
+      }
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      throw NetworkException.serverError(
+        statusCode: 0,
+        message: 'Error desconocido: $e',
+      );
+    }
+  }
+
+  @override
+  Future<void> confirmPayment(
+    String paymentId, {
+    required String method,
+    String? note,
+  }) async {
     try {
       final headers = await _getAuthHeaders();
       final uri = Uri.parse('$_baseUrl/tenant/payments/$paymentId/confirm');
@@ -1448,6 +1506,7 @@ class TenantAdminRepositoryImpl implements TenantAdminRepository {
       final response = await _httpClient.patch(
         uri,
         headers: headers,
+        body: json.encode({'method': method, 'note': ?note}),
         timeout: Timeouts.httpRequest,
       );
 
@@ -1460,7 +1519,8 @@ class TenantAdminRepositoryImpl implements TenantAdminRepository {
       } else if (response.statusCode == 400) {
         final errorData = json.decode(response.body);
         throw ValidationException(
-          errorData['error']?.toString() ?? 'Error al confirmar pago',
+          (errorData['message'] ?? errorData['error'])?.toString() ??
+              'Error al confirmar pago',
           code: 'PAYMENT_CONFIRM_ERROR',
         );
       } else {

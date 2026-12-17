@@ -130,6 +130,11 @@ describe('ProfessorDashboardController', () => {
       const { BookingModel } = require('../../infrastructure/database/models/BookingModel');
       const { PaymentModel } = require('../../infrastructure/database/models/PaymentModel');
 
+      const { BalanceService } = require('../../application/services/BalanceService');
+      const calculate = jest.spyOn(BalanceService.prototype, 'calculateBalance').mockResolvedValue(-50000 as never);
+      const collect = jest.spyOn(BalanceService.prototype, 'recordManualCollection').mockResolvedValue(undefined as never);
+      const sync = jest.spyOn(BalanceService.prototype, 'syncBalance').mockResolvedValue(0 as never);
+
       // Setup Mocks
       const mockProfessor = { _id: 'prof-id' };
       const mockAuthUser = { _id: 'user-id' };
@@ -181,6 +186,11 @@ describe('ProfessorDashboardController', () => {
       }));
 
       expect(mockResponse.json).toHaveBeenCalled();
+      expect(collect).toHaveBeenCalledWith(expect.anything(), -50000, undefined);
+
+      calculate.mockRestore();
+      collect.mockRestore();
+      sync.mockRestore();
     });
   });
 
@@ -285,6 +295,34 @@ describe('ProfessorDashboardController', () => {
           expect.objectContaining({ error: 'CONFLICT_SAME_TIME' })
         ])
       }));
+    });
+  });
+
+  describe('getEarningsStats', () => {
+    it('includes accrued unpaid classes in pending fields, scoped to professor and club', async () => {
+      const professorId = '507f1f77bcf86cd799439011';
+      const tenantId = '507f1f77bcf86cd799439012';
+      const { ProfessorModel } = require('../../infrastructure/database/models/ProfessorModel');
+      ProfessorModel.findOne.mockResolvedValue({ _id: professorId });
+      const getReceivable = jest.fn(async (_scope: unknown) => ({ pending: 25, accrued: 60, total: 85 }));
+      (controller as any).moneyReportService = {
+        getProfessorEarnings: jest.fn(async () => ({ total: 0, count: 0 })),
+        countPaid: jest.fn(async () => 0),
+        getReceivable,
+      };
+      mockRequest.user = { id: 'auth-id' };
+      mockRequest.tenantId = tenantId;
+
+      await controller.getEarningsStats(mockRequest, mockResponse);
+
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          pendingMonthlyEarnings: 85,
+          pendingWeeklyEarnings: 85,
+          pendingTotalEarnings: 85,
+        })
+      );
+      expect(getReceivable).toHaveBeenCalledWith({ professorId, tenantId });
     });
   });
 });

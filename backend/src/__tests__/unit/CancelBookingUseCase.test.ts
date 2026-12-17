@@ -49,7 +49,10 @@ const buildDeps = () => {
       releaseIfBookedBy: jest.fn<CancelBookingDependencies['schedules']['releaseIfBookedBy']>(),
     },
     policies: { getWindowHours: jest.fn<CancelBookingDependencies['policies']['getWindowHours']>() },
-    balance: { syncBalance: jest.fn<CancelBookingDependencies['balance']['syncBalance']>() },
+    balance: {
+      syncBalance: jest.fn<CancelBookingDependencies['balance']['syncBalance']>(),
+      recordRefund: jest.fn<CancelBookingDependencies['balance']['recordRefund']>(),
+    },
   };
   deps.bookings.findByIdAndTenant.mockResolvedValue(buildBooking());
   deps.bookings.markCancelled.mockResolvedValue(true);
@@ -259,6 +262,40 @@ describe('CancelBookingUseCase', () => {
       expect(result.status).toBe('cancelled');
       expect(deps.schedules.releaseIfBookedBy).toHaveBeenCalledWith('schedule-1', STUDENT_ID);
       expect(deps.balance.syncBalance).toHaveBeenCalled();
+    });
+  });
+
+  describe('movimiento de devolución', () => {
+    it('registra lo devuelto antes de marcar el reembolso como hecho', async () => {
+      await useCase.execute(studentRequest);
+
+      expect(deps.balance.recordRefund).toHaveBeenCalledWith({
+        studentId: STUDENT_ID,
+        tenantId: TENANT_ID,
+        bookingId: 'booking-1',
+        amount: 50000,
+      });
+      expect(deps.balance.recordRefund.mock.invocationCallOrder[0]).toBeLessThan(
+        deps.bookings.markRefundDone.mock.invocationCallOrder[0]!,
+      );
+    });
+
+    it('registra el cargo anulado de una reserva sin pagos', async () => {
+      deps.payments.sumPaidByBooking.mockResolvedValue(0);
+
+      await useCase.execute(studentRequest);
+
+      expect(deps.balance.recordRefund).toHaveBeenCalledWith(
+        expect.objectContaining({ amount: buildBooking().price }),
+      );
+    });
+
+    it('no registra nada si lo pagado no se devuelve', async () => {
+      deps.schedules.findStartTime.mockResolvedValue(hoursFromNow(5));
+
+      await useCase.execute(studentRequest);
+
+      expect(deps.balance.recordRefund).not.toHaveBeenCalled();
     });
   });
 

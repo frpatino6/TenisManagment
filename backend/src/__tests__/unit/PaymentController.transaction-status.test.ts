@@ -11,6 +11,7 @@ jest.mock('../../application/services/BalanceService', () => {
   return {
     BalanceService: jest.fn().mockImplementation(() => ({
       syncBalance: jest.fn().mockResolvedValue(0),
+      recordOnlinePayment: jest.fn().mockResolvedValue(undefined),
       getBalance: jest.fn().mockResolvedValue(0),
       calculateBalance: jest.fn().mockResolvedValue(0),
     })),

@@ -416,6 +416,16 @@ export class BookingService {
                 { upsert: true, new: true }
             );
 
+            if (price > 0) {
+                await this.balanceService.recordBookingCharge({
+                    studentId: studentId.toString(),
+                    tenantId: tenantId.toString(),
+                    bookingId: booking._id,
+                    price,
+                    balanceBefore: balanceBeforeDeduction
+                });
+            }
+
             // 7. If balance was sufficient AND online payments are enabled, create Payment automatically
             // This tracks that booking was paid with balance and prevents double-counting when admin confirms
             // Only create Payment if online payments are enabled (otherwise it's payment to professor)

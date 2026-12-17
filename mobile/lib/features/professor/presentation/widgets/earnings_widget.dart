@@ -21,6 +21,13 @@ class EarningsWidget extends ConsumerWidget {
             .toDouble();
         final weeklyEarnings = (earningsData['weeklyEarnings'] ?? 0.0)
             .toDouble();
+        final totalEarnings = (earningsData['totalEarnings'] ?? 0.0).toDouble();
+        final pendingMonthly = (earningsData['pendingMonthlyEarnings'] ?? 0.0)
+            .toDouble();
+        final pendingWeekly = (earningsData['pendingWeeklyEarnings'] ?? 0.0)
+            .toDouble();
+        final pendingTotal = (earningsData['pendingTotalEarnings'] ?? 0.0)
+            .toDouble();
         final classesThisMonth = earningsData['classesThisMonth'] ?? 0;
         final averagePerClass = classesThisMonth > 0
             ? monthlyEarnings / classesThisMonth
@@ -96,7 +103,7 @@ class EarningsWidget extends ConsumerWidget {
                         Expanded(
                           child: _buildEarningCard(
                             context,
-                            'Total del Mes',
+                            'Cobrado del mes',
                             CurrencyUtils.format(monthlyEarnings),
                             Icons.trending_up,
                             Colors.green,
@@ -106,7 +113,7 @@ class EarningsWidget extends ConsumerWidget {
                         Expanded(
                           child: _buildEarningCard(
                             context,
-                            'Esta Semana',
+                            'Cobrado semana',
                             CurrencyUtils.format(weeklyEarnings),
                             Icons.calendar_today,
                             colorScheme.primary,
@@ -114,6 +121,20 @@ class EarningsWidget extends ConsumerWidget {
                         ),
                       ],
                     ),
+
+                    const Gap(12),
+                    _buildAmountRow(context, 'Cobrado total', totalEarnings),
+                    const Gap(16),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Por cobrar',
+                        style: theme.textTheme.titleSmall,
+                      ),
+                    ),
+                    _buildAmountRow(context, 'Del mes', pendingMonthly),
+                    _buildAmountRow(context, 'De la semana', pendingWeekly),
+                    _buildAmountRow(context, 'Total', pendingTotal),
 
                     const Gap(16),
 
@@ -248,6 +269,21 @@ class EarningsWidget extends ConsumerWidget {
         .animate()
         .scale(duration: 400.ms, curve: Curves.easeOut)
         .fadeIn(duration: 400.ms);
+  }
+
+  Widget _buildAmountRow(BuildContext context, String label, double amount) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: textTheme.bodyMedium),
+          Text(CurrencyUtils.format(amount), style: textTheme.titleMedium),
+        ],
+      ),
+    );
   }
 
   Widget _buildStatCard(

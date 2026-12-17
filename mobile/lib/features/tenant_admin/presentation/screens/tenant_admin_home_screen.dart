@@ -211,6 +211,20 @@ class TenantAdminHomeScreen extends ConsumerWidget {
             ),
             _buildMetricCard(
               context,
+              'Por cobrar',
+              CurrencyUtils.format(metrics.payments.receivable.toDouble()),
+              Icons.pending_actions,
+              Colors.amber,
+            ),
+            _buildMetricCard(
+              context,
+              'Saldo a favor de alumnos',
+              CurrencyUtils.format(metrics.payments.studentCredit.toDouble()),
+              Icons.account_balance_wallet_outlined,
+              Colors.indigo,
+            ),
+            _buildMetricCard(
+              context,
               'Profesores',
               metrics.users.professors.toString(),
               Icons.person,

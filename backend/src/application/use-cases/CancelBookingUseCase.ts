@@ -14,6 +14,7 @@ import {
 } from '../../domain/repositories/CancellationRepositories';
 import { CancellationEvaluation, evaluateCancellation } from '../../domain/services/CancellationPolicy';
 import { Logger } from '../../infrastructure/services/Logger';
+import { clubNow } from '../../domain/services/ClubTime';
 
 export type CancellationActorContext =
   | { type: 'student'; studentId: string }
@@ -133,7 +134,7 @@ export class CancelBookingUseCase {
       this.deps.payments.sumPaidByBooking(booking.id),
       this.resolveStartsAt(booking),
     ]);
-    const now = request.now ?? new Date();
+    const now = clubNow(request.now);
     const evaluation = evaluateCancellation({
       status: booking.status,
       startsAt: startsAt ?? now,
@@ -159,7 +160,7 @@ export class CancelBookingUseCase {
       const scheduleStart = await this.deps.schedules.findStartTime(booking.scheduleId);
       if (scheduleStart) return scheduleStart;
     }
-    return booking.bookingDate ?? booking.createdAt;
+    return booking.bookingDate ?? (booking.createdAt && clubNow(booking.createdAt));
   }
 
   private hasPendingRefund(booking: CancellableBooking): boolean {

@@ -37,6 +37,7 @@ import {
   BalanceMovementsQuerySchema, ResourceIdParamsSchema,
   UpdateStudentBalanceBodySchema,
 } from '../dtos/balance';
+import { clubNow } from '../../domain/services/ClubTime';
 
 const logger = new Logger({ module: 'TenantAdminController' });
 
@@ -1330,7 +1331,7 @@ export class TenantAdminController {
   private async getTenantMetrics(tenantId: Types.ObjectId, dateRange: { start: Date; end: Date }) {
     const bookings = await BookingModel.find({
       tenantId,
-      bookingDate: { $gte: dateRange.start, $lte: dateRange.end }
+      bookingDate: { $gte: clubNow(dateRange.start), $lte: clubNow(dateRange.end) }
     }).lean();
 
     const duration = dateRange.end.getTime() - dateRange.start.getTime();
@@ -1430,7 +1431,7 @@ export class TenantAdminController {
     // 2. Service Type Breakdown (Bar/Pie)
     const bookings = await BookingModel.find({
       tenantId,
-      bookingDate: { $gte: dateRange.start, $lte: dateRange.end }
+      bookingDate: { $gte: clubNow(dateRange.start), $lte: clubNow(dateRange.end) }
     }).lean();
 
     const serviceTypeMap = new Map<string, number>();
@@ -2369,8 +2370,8 @@ export class TenantAdminController {
             };
 
             // Calcular ocupación actual
-            const currentFrom = from ? new Date(from as string) : new Date();
-            const currentTo = to ? new Date(to as string) : new Date();
+            const currentFrom = from ? new Date(from as string) : clubNow();
+            const currentTo = to ? new Date(to as string) : clubNow();
             const currentPercentage = await calculateOccupancy(currentFrom, currentTo);
 
             // Calcular ocupación de la semana anterior

@@ -5,6 +5,7 @@ import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/utils/club_time.dart';
 import '../../../preferences/domain/models/user_preferences_model.dart';
 import '../../../student/presentation/providers/student_provider.dart';
 import '../../../student/domain/models/booking_model.dart';
@@ -25,7 +26,7 @@ class FavoriteProfessorCard extends ConsumerWidget {
     // Find next upcoming class with this professor
     BookingModel? nextClass = bookingsAsync.maybeWhen(
       data: (bookings) {
-        final now = DateTime.now();
+        final now = clubNow();
         return bookings
             .where(
               (b) =>
@@ -276,7 +277,7 @@ class FavoriteProfessorCard extends ConsumerWidget {
   String _formatNextClassDate(BookingModel booking) {
     try {
       final startTime = DateTime.parse(booking.schedule.startTime);
-      final now = DateTime.now();
+      final now = clubNow();
       final today = DateTime(now.year, now.month, now.day);
       final classDate = DateTime(
         startTime.year,

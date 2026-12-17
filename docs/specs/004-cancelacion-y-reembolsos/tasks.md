@@ -2,7 +2,7 @@
 
 > Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/004-cancelacion-y-reembolsos`; nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
 
-Status: Approved. Rama: `feature/004-cancelacion-y-reembolsos`. Orden estricto; una tarea por agente.
+Status: Done. Rama: `feature/004-cancelacion-y-reembolsos`. Orden estricto; una tarea por agente.
 
 1. Datos: `cancellationPolicy?` en `TenantModel.config`; `cancelledBy/cancelledAt/cancellationReason/refundedAmount/refundStatus` en `BookingModel` y `domain/entities/Booking.ts`; `refundedBookingId?` en `PaymentModel`. Done: tsc ok, campos opcionales, sin migración.
 2. Backend: `evaluateCancellation` + `CancelBookingUseCase` (repositorios como interfaces, errores 403/404/409, atómico, recuperable con `refundStatus: 'pending'`, saldo vía `BalanceService.syncBalance`) + tests unit y con `MongoMemoryServer`. Files: `application/use-cases/`, `domain/`, `application/dtos/`. Done: tests de borde, doble cancelación y saldo pasan.

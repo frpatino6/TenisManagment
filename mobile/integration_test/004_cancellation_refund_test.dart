@@ -58,7 +58,7 @@ void main() {
       const Duration(days: 6, minutes: 23),
       paid: true,
     );
-    final byAdmin = await fixture.book(const Duration(hours: 11), paid: true);
+    final byAdmin = await fixture.book(const Duration(days: 30), paid: true);
     await fixture.setBalance(0);
 
     await login(tester, 'est1', 'Mi Balance');
@@ -202,10 +202,7 @@ void main() {
     expect(rejected.status, 409);
     debugPrint('CHECK alumno-reserva-empezada-409: OK');
 
-    final wallClock = DateTime.now();
-    final soon = await fixture.book(
-      wallClock.timeZoneOffset + const Duration(hours: 2),
-    );
+    final soon = await fixture.book(const Duration(hours: 2));
     final soonPreview = await fixture.student.call(
       'GET',
       '/student-dashboard/bookings/${soon.id}/cancellation-preview',

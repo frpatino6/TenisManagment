@@ -5,6 +5,7 @@ import { MongoProfessorRepository } from '../../infrastructure/repositories/Mong
 import { MongoBookingRepository } from '../../infrastructure/repositories/MongoRepositories';
 import { MongoPaymentRepository } from '../../infrastructure/repositories/MongoRepositories';
 import { MongoScheduleRepository } from '../../infrastructure/repositories/MongoRepositories';
+import { clubNow } from '../../domain/services/ClubTime';
 
 export class AnalyticsController {
   private professors: MongoProfessorRepository;
@@ -1003,7 +1004,7 @@ export class AnalyticsController {
       // Get all schedules for the period
       const allSchedules = await ScheduleModel.find({
         professorId: professorId,
-        startTime: { $gte: dateRange.start, $lte: dateRange.end }
+        startTime: { $gte: clubNow(dateRange.start), $lte: clubNow(dateRange.end) }
       }).lean();
 
 

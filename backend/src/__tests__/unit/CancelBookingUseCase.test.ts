@@ -13,11 +13,12 @@ import {
   BookingNotFoundError,
 } from '../../domain/errors/CancellationErrors';
 import { CancellableBooking } from '../../domain/repositories/CancellationRepositories';
+import { clubNow } from '../../domain/services/ClubTime';
 
 const NOW = new Date('2026-12-15T10:00:00.000Z');
 const TENANT_ID = 'tenant-1';
 const STUDENT_ID = 'student-1';
-const hoursFromNow = (hours: number) => new Date(NOW.getTime() + hours * 60 * 60 * 1000);
+const hoursFromNow = (hours: number) => new Date(clubNow(NOW).getTime() + hours * 60 * 60 * 1000);
 
 const buildBooking = (overrides: Partial<CancellableBooking> = {}): CancellableBooking => ({
   id: 'booking-1',
@@ -81,6 +82,34 @@ describe('CancelBookingUseCase', () => {
   beforeEach(() => {
     deps = buildDeps();
     useCase = new CancelBookingUseCase(deps);
+  });
+
+  describe('hora de pared del club', () => {
+    it('no da por comenzada una clase que empieza en 2 horas en Colombia', async () => {
+      deps.schedules.findStartTime.mockResolvedValue(new Date('2026-12-15T07:00:00.000Z'));
+
+      const preview = await useCase.preview(studentRequest);
+
+      expect(preview).toMatchObject({ allowed: true, withinWindow: false });
+    });
+
+    it('cuenta el plazo completo desde la hora del club', async () => {
+      deps.schedules.findStartTime.mockResolvedValue(new Date('2026-12-16T05:00:00.000Z'));
+
+      const preview = await useCase.preview(studentRequest);
+
+      expect(preview).toMatchObject({ allowed: true, withinWindow: true, refundAmount: 50000 });
+    });
+
+    it('convierte createdAt cuando no hay horario ni fecha de reserva', async () => {
+      deps.bookings.findByIdAndTenant.mockResolvedValue(
+        buildBooking({ scheduleId: undefined, createdAt: new Date(NOW.getTime() - 60 * 1000) }),
+      );
+
+      const preview = await useCase.preview(studentRequest);
+
+      expect(preview.allowed).toBe(false);
+    });
   });
 
   describe('execute', () => {

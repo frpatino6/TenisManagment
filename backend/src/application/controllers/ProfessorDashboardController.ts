@@ -19,6 +19,7 @@ import { CancelBookingBodySchema } from '../dtos/cancellation';
 import { sendCancellationError, sendValidationError } from './cancellationHttp';
 import { Logger } from '../../infrastructure/services/Logger';
 import { Types } from 'mongoose';
+import { clubNow } from '../../domain/services/ClubTime';
 const logger = new Logger({ controller: 'ProfessorDashboardController' });
 
 export class ProfessorDashboardController {
@@ -310,12 +311,10 @@ export class ProfessorDashboardController {
       }
 
       // Obtener horarios reales de hoy (usando startTime en lugar de date)
-      // Ajustar para zona horaria de Colombia (UTC-5)
-      const now = new Date();
-      const today = new Date(now.getTime() - (5 * 60 * 60 * 1000)); // Ajustar a Colombia UTC-5
-      today.setHours(0, 0, 0, 0);
+      const today = clubNow();
+      today.setUTCHours(0, 0, 0, 0);
       const tomorrow = new Date(today);
-      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
 
       logger.debug('Filtering schedules for today', {
         today: today.toISOString(),
@@ -460,10 +459,10 @@ export class ProfessorDashboardController {
       }
 
       // Obtener horarios reales de la semana (usando startTime)
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
+      const today = clubNow();
+      today.setUTCHours(0, 0, 0, 0);
       const weekEnd = new Date(today);
-      weekEnd.setDate(weekEnd.getDate() + 7);
+      weekEnd.setUTCDate(weekEnd.getUTCDate() + 7);
 
       // Build schedule query with tenantId filter if present
       const weekScheduleQuery: any = {
@@ -1082,7 +1081,7 @@ export class ProfessorDashboardController {
 
       // Get all schedules for the professor - only future schedules
       // Filter by tenantId if provided (from X-Tenant-ID header)
-      const now = new Date();
+      const now = clubNow();
 
       const query: any = {
         professorId: professor._id,

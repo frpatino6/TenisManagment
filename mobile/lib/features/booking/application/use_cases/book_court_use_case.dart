@@ -1,5 +1,6 @@
 import '../../domain/services/court_service.dart';
 import '../../../../core/exceptions/exceptions.dart';
+import '../../../../core/utils/club_time.dart';
 
 /// Request model for booking a court
 class BookCourtRequest {
@@ -39,7 +40,7 @@ class BookCourtRequest {
       );
     }
 
-    final now = DateTime.now();
+    final now = clubNow();
     if (startTime.isBefore(now)) {
       throw ValidationException(
         'No se puede reservar una cancha en el pasado',

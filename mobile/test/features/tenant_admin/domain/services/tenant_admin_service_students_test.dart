@@ -114,6 +114,7 @@ void main() {
         's1',
         amount: 50,
         type: 'add',
+        reason: 'Recarga en caja',
       );
 
       expect(result, 150.0);

@@ -595,6 +595,20 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
             ),
           ),
         if (_hasWompiConfigured) const Gap(12),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () => context.push('/my-balance/movements'),
+            icon: const Icon(Icons.history),
+            label: const Text('Ver movimientos'),
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+        ),
         const Gap(12),
         SizedBox(
           width: double.infinity,

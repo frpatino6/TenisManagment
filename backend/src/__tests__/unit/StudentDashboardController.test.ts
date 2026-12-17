@@ -109,6 +109,11 @@ jest.mock('../../application/services/BalanceService', () => {
   };
 });
 
+jest.mock('../../application/services/MoneyReportService', () => {
+  const getStudentSpent = jest.fn();
+  return { MoneyReportService: jest.fn().mockImplementation(() => ({ getStudentSpent })) };
+});
+
 jest.mock('../../application/services/ScheduleValidationService', () => {
   const mockFilterSchedulesWithoutConflicts = jest.fn().mockImplementation((schedules) => {
     // Por defecto, retornar los schedules sin filtrar
@@ -796,7 +801,8 @@ describe('StudentDashboardController', () => {
       AuthUserModel.findOne.mockResolvedValue(mockAuthUser);
       StudentModel.findOne.mockResolvedValue(mockStudent);
 
-      PaymentModel.aggregate.mockResolvedValue([{ total: 50000 }]);
+      const { MoneyReportService } = require('../../application/services/MoneyReportService');
+      new MoneyReportService().getStudentSpent.mockResolvedValue(50000);
       BookingModel.aggregate.mockResolvedValue([{ total: 120000 }]);
       PaymentModel.countDocuments.mockResolvedValue(1);
       BookingModel.countDocuments.mockResolvedValue(2);
@@ -850,7 +856,8 @@ describe('StudentDashboardController', () => {
 
       mockBalanceService.getBalance.mockResolvedValue(-120000);
 
-      PaymentModel.aggregate.mockResolvedValue([{ total: 0 }]);
+      const { MoneyReportService } = require('../../application/services/MoneyReportService');
+      new MoneyReportService().getStudentSpent.mockResolvedValue(0);
       BookingModel.aggregate.mockResolvedValue([{ total: 120000 }]);
       PaymentModel.countDocuments.mockResolvedValue(0);
       BookingModel.countDocuments.mockResolvedValue(2);

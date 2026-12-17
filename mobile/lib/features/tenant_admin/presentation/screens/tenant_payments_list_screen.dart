@@ -8,6 +8,7 @@ import '../../../../core/widgets/error_widget.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../domain/models/tenant_payment_model.dart';
 import '../providers/tenant_admin_provider.dart';
+import '../widgets/manual_collection_dialog.dart';
 
 class TenantPaymentsListScreen extends ConsumerStatefulWidget {
   const TenantPaymentsListScreen({super.key});
@@ -518,31 +519,21 @@ class _TenantPaymentsListScreenState
     BuildContext context,
     TenantPaymentModel payment,
   ) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Confirmar Cobro'),
-        content: Text(
+    final collection = await showManualCollectionDialog(
+      context,
+      title: 'Confirmar Cobro',
+      message:
           '¿Confirmas que has recibido el pago de ${CurrencyUtils.format(payment.amount)} por parte de ${payment.studentName}?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: FilledButton.styleFrom(backgroundColor: Colors.green),
-            child: const Text('Confirmar'),
-          ),
-        ],
-      ),
     );
 
-    if (confirmed == true && context.mounted) {
+    if (collection != null && context.mounted) {
       try {
         final notifier = ref.read(tenantAdminActionsProvider.notifier);
-        await notifier.confirmPayment(payment.id);
+        await notifier.confirmPayment(
+          payment.id,
+          method: collection.method,
+          note: collection.note,
+        );
 
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(

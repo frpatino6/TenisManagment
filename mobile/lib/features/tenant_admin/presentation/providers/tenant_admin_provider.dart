@@ -339,11 +339,15 @@ class TenantAdminActionsNotifier extends Notifier<AsyncValue<void>> {
     return const AsyncValue.data(null);
   }
 
-  Future<void> confirmPayment(String paymentId) async {
+  Future<void> confirmPayment(
+    String paymentId, {
+    required String method,
+    String? note,
+  }) async {
     state = const AsyncValue.loading();
     try {
       final repository = ref.read(tenantAdminRepositoryProvider);
-      await repository.confirmPayment(paymentId);
+      await repository.confirmPayment(paymentId, method: method, note: note);
 
       // Invalidate relevant providers to refresh UI
       ref.invalidate(tenantPaymentsProvider);

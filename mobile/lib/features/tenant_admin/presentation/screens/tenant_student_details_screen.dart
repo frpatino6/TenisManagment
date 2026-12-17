@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/widgets/error_widget.dart';
@@ -8,6 +9,7 @@ import '../../../../core/widgets/loading_widget.dart';
 import '../../domain/models/tenant_student_model.dart';
 import '../../domain/models/tenant_booking_model.dart';
 import '../providers/tenant_admin_provider.dart';
+import '../widgets/balance_adjustment_dialog.dart';
 
 class TenantStudentDetailsScreen extends ConsumerStatefulWidget {
   final String studentId;
@@ -178,6 +180,17 @@ class _TenantStudentDetailsScreenState
                   ),
               ],
             ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => context.push(
+                  '/tenant-admin-home/students/${student.id}/balance-movements',
+                ),
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                icon: const Icon(Icons.history),
+                label: const Text('Ver movimientos'),
+              ),
+            ),
             if (_isUpdatingBalance)
               const Padding(
                 padding: EdgeInsets.only(top: 8),
@@ -311,85 +324,18 @@ class _TenantStudentDetailsScreenState
     BuildContext context,
     TenantStudentDetailsModel student,
   ) async {
-    final amountController = TextEditingController();
-    final reasonController = TextEditingController();
-    String type = 'add'; // 'add', 'subtract', 'set'
-
-    final result = await showDialog<bool>(
+    final adjustment = await showDialog<BalanceAdjustment>(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Ajustar Balance'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<String>(
-                initialValue: type,
-                decoration: const InputDecoration(
-                  labelText: 'Tipo de operación',
-                ),
-                items: const [
-                  DropdownMenuItem(value: 'add', child: Text('Agregar saldo')),
-                  DropdownMenuItem(
-                    value: 'subtract',
-                    child: Text('Restar saldo'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'set',
-                    child: Text('Establecer saldo fijo'),
-                  ),
-                ],
-                onChanged: (val) => setDialogState(() => type = val!),
-              ),
-              const Gap(12),
-              TextField(
-                controller: amountController,
-                decoration: const InputDecoration(
-                  labelText: 'Monto',
-                  prefixText: '\$ ',
-                  border: OutlineInputBorder(),
-                ),
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-              ),
-              const Gap(12),
-              TextField(
-                controller: reasonController,
-                decoration: const InputDecoration(
-                  labelText: 'Motivo (opcional)',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancelar'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Confirmar'),
-            ),
-          ],
-        ),
-      ),
+      builder: (context) => const BalanceAdjustmentDialog(),
     );
 
-    if (result == true && context.mounted) {
-      final amount = double.tryParse(amountController.text);
-      if (amount == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Monto inválido'),
-            backgroundColor: Colors.red,
-          ),
-        );
-        return;
-      }
-
-      await _updateBalance(student.id, amount, type, reasonController.text);
+    if (adjustment != null && context.mounted) {
+      await _updateBalance(
+        student.id,
+        adjustment.amount,
+        adjustment.type,
+        adjustment.reason,
+      );
     }
   }
 
@@ -408,7 +354,7 @@ class _TenantStudentDetailsScreenState
             studentId,
             amount: amount,
             type: type,
-            reason: reason.isEmpty ? null : reason,
+            reason: reason,
           );
 
       if (mounted) {

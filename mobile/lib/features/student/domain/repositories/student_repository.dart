@@ -1,3 +1,4 @@
+import '../../../balance/domain/models/balance_movement_model.dart';
 import '../models/recent_activity_model.dart';
 import '../models/booking_model.dart';
 import '../models/cancellation_models.dart';
@@ -46,4 +47,6 @@ abstract class StudentRepository {
 
   /// Cancels the student's booking; the server decides the refund
   Future<CancellationResultModel> cancelBooking(String bookingId);
+
+  Future<BalanceMovementPage> getBalanceMovements({int page = 1});
 }

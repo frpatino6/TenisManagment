@@ -47,6 +47,14 @@ export interface CancellationPolicyRepository {
   getWindowHours(tenantId: string): Promise<number>;
 }
 
+export interface BookingRefund {
+  studentId: string;
+  tenantId: string;
+  bookingId: string;
+  amount: number;
+}
+
 export interface BalanceSynchronizer {
   syncBalance(studentId: string, tenantId: string): Promise<number>;
+  recordRefund(refund: BookingRefund): Promise<void>;
 }

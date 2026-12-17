@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { MoneyReportService } from '../services/MoneyReportService';
 import { Logger } from '../../infrastructure/services/Logger';
 import { MongoProfessorRepository } from '../../infrastructure/repositories/MongoRepositories';
 import { MongoBookingRepository } from '../../infrastructure/repositories/MongoRepositories';
@@ -12,6 +13,7 @@ export class AnalyticsController {
   private schedules: MongoScheduleRepository;
 
   private readonly logger: Logger;
+  private readonly moneyReport = new MoneyReportService();
 
   constructor() {
     this.professors = new MongoProfessorRepository();
@@ -371,32 +373,13 @@ export class AnalyticsController {
         b.createdAt <= dateRange.end
       );
 
-      // Filter payments by date range and criteria
-      const payments = await PaymentModel.find({ professorId }).lean();
-
-      // 1. Calculate revenue from PAID payments
-      let totalRevenue = 0;
-      const paidBookingIds = new Set<string>();
-
-      // Filter payments for period and count realized revenue
-      payments.filter((p: any) => {
-        const isInDateRange = p.date >= dateRange.start && p.date <= dateRange.end;
-        if (isInDateRange && p.status === 'paid') {
-          totalRevenue += p.amount;
-          if (p.bookingId) paidBookingIds.add(p.bookingId.toString());
-          return true;
-        }
-        return false;
-      });
-
-      // 2. Add Accrued Revenue from COMPLETED bookings that don't have a PAID payment
-      periodBookings.forEach((booking: any) => {
-        if (booking.status === 'completed' && !paidBookingIds.has(booking._id.toString())) {
-          // If it's completed and not paid, we count it as accrued revenue using the booking price
-          const price = booking.price || 0;
-          totalRevenue += price;
-        }
-      });
+      const bookingIds = serviceType || status ? this.toIdSet(bookings) : undefined;
+      const previousDateRange = this.getPreviousPeriod(dateRange);
+      const [currentEarnings, previousEarnings] = await Promise.all([
+        this.getEarnings(professorId, dateRange, bookingIds),
+        this.getEarnings(professorId, previousDateRange, bookingIds),
+      ]);
+      const totalRevenue = this.sumAmounts(currentEarnings);
 
       const completedBookings = periodBookings.filter((b: any) => b.status === 'completed');
       const uniqueStudentIds = [...new Set(periodBookings.map((b: any) => b.studentId.toString()))];
@@ -411,33 +394,7 @@ export class AnalyticsController {
         ? Math.round((occupiedSchedules.length / periodSchedules.length) * 100)
         : 0;
 
-      // Calculate previous period for comparison
-      const previousDateRange = this.getPreviousPeriod(dateRange);
-      const previousPayments = payments.filter((p: any) => {
-        const isInPreviousDateRange = p.date >= previousDateRange.start && p.date <= previousDateRange.end;
-
-        // Check if payment should be counted (same logic as above)
-        let shouldCount = p.status === 'paid';
-
-        if (!shouldCount && p.bookingId) {
-          const relatedBooking = bookings.find((b: any) => b._id.toString() === p.bookingId.toString());
-          if (relatedBooking && relatedBooking.status === 'completed') {
-            shouldCount = true;
-          }
-        }
-
-        if (!shouldCount) return false;
-
-        // If serviceType filter is applied, only include payments for matching bookings
-        if (serviceType) {
-          if (!p.bookingId) return false;
-          const relatedBooking = periodBookings.find((b: any) => b._id.toString() === p.bookingId.toString());
-          return isInPreviousDateRange && relatedBooking;
-        }
-
-        return isInPreviousDateRange;
-      });
-      const previousRevenue = previousPayments.reduce((sum: number, p: any) => sum + p.amount, 0);
+      const previousRevenue = this.sumAmounts(previousEarnings);
       const revenueChange = previousRevenue > 0
         ? Math.round(((totalRevenue - previousRevenue) / previousRevenue) * 100)
         : 0;
@@ -510,7 +467,6 @@ export class AnalyticsController {
   }
 
   private async getRevenueChart(professorId: string, dateRange: { start: Date; end: Date }, serviceType?: string, status?: string) {
-    const PaymentModel = require('../../infrastructure/database/models/PaymentModel').PaymentModel;
     const BookingModel = require('../../infrastructure/database/models/BookingModel').BookingModel;
 
     // Get all bookings first
@@ -525,38 +481,14 @@ export class AnalyticsController {
       (!status || b.status === status)
     );
 
-    // Get all payments
-    const allPayments = await PaymentModel.find({ professorId }).lean();
-    const periodPayments = allPayments.filter((p: any) => {
-      const isInDateRange = p.date >= dateRange.start && p.date <= dateRange.end;
-
-      // Check if payment should be counted
-      let shouldCount = p.status === 'paid';
-      if (!shouldCount && p.bookingId) {
-        const relatedBooking = allBookings.find((b: any) => b._id.toString() === p.bookingId.toString());
-        if (relatedBooking && relatedBooking.status === 'completed') {
-          shouldCount = true;
-        }
-      }
-
-      if (!shouldCount) return false;
-
-      // If serviceType filter is applied, only include payments for matching bookings
-      if (serviceType) {
-        if (!p.bookingId) return false;
-        const relatedBooking = filteredBookings.find((b: any) => b._id.toString() === p.bookingId.toString());
-        return isInDateRange && relatedBooking;
-      }
-
-      return isInDateRange;
-    });
+    const periodPayments = await this.getEarnings(professorId, dateRange);
 
     // Group by service type and month
     const serviceTypeMonthlyData = new Map<string, Map<string, number>>();
 
     for (const payment of periodPayments) {
       if (payment.bookingId) {
-        const relatedBooking = filteredBookings.find((b: any) => b._id.toString() === payment.bookingId.toString());
+        const relatedBooking = filteredBookings.find((b: any) => b._id.toString() === payment.bookingId);
         if (relatedBooking) {
           const serviceType = relatedBooking.serviceType || 'unknown';
           const month = payment.date.toISOString().substring(0, 7); // YYYY-MM
@@ -682,7 +614,6 @@ export class AnalyticsController {
   }
 
   private async getRevenueBreakdownData(professorId: string, dateRange: { start: Date; end: Date }, serviceType?: string, status?: string) {
-    const PaymentModel = require('../../infrastructure/database/models/PaymentModel').PaymentModel;
     const BookingModel = require('../../infrastructure/database/models/BookingModel').BookingModel;
 
     // Get bookings first to apply serviceType filter
@@ -696,38 +627,19 @@ export class AnalyticsController {
       (!status || b.status === status)
     );
 
-    // Get payments related to filtered bookings
-    const payments = await PaymentModel.find({ professorId }).lean();
-    const periodPayments = payments.filter((p: any) => {
-      const isInDateRange = p.date >= dateRange.start && p.date <= dateRange.end;
-
-      // Check if payment should be counted
-      let shouldCount = p.status === 'paid';
-      if (!shouldCount && p.bookingId) {
-        const relatedBooking = bookings.find((b: any) => b._id.toString() === p.bookingId.toString());
-        if (relatedBooking && relatedBooking.status === 'completed') {
-          shouldCount = true;
-        }
-      }
-
-      if (!shouldCount) return false;
-
-      if (serviceType) {
-        if (!p.bookingId) return false;
-        const relatedBooking = periodBookings.find((b: any) => b._id.toString() === p.bookingId.toString());
-        return isInDateRange && relatedBooking;
-      }
-
-      return isInDateRange;
-    });
+    const periodPayments = await this.getEarnings(
+      professorId,
+      dateRange,
+      serviceType || status ? this.toIdSet(periodBookings) : undefined
+    );
 
     // Group by service type
     const serviceTypeBreakdown = new Map<string, number>();
-    const totalRevenue = periodPayments.reduce((sum: number, p: any) => sum + p.amount, 0);
+    const totalRevenue = this.sumAmounts(periodPayments);
 
     for (const payment of periodPayments) {
       if (payment.bookingId) {
-        const relatedBooking = periodBookings.find((b: any) => b._id.toString() === payment.bookingId.toString());
+        const relatedBooking = periodBookings.find((b: any) => b._id.toString() === payment.bookingId);
         if (relatedBooking) {
           const serviceType = relatedBooking.serviceType || 'unknown';
           serviceTypeBreakdown.set(serviceType, (serviceTypeBreakdown.get(serviceType) || 0) + payment.amount);
@@ -800,7 +712,6 @@ export class AnalyticsController {
   }
 
   private async getRevenueTrendData(professorId: string, period: string, serviceType?: string, status?: string) {
-    const PaymentModel = require('../../infrastructure/database/models/PaymentModel').PaymentModel;
     const BookingModel = require('../../infrastructure/database/models/BookingModel').BookingModel;
 
     const months = this.getMonthsForPeriod(period);
@@ -820,21 +731,12 @@ export class AnalyticsController {
         (!status || b.status === status)
       );
 
-      // Get payments for this month
-      const payments = await PaymentModel.find({ professorId }).lean();
-      const monthPayments = payments.filter((p: any) => {
-        const isInMonth = p.date >= monthStart && p.date <= monthEnd && p.status === 'paid';
-
-        if (serviceType) {
-          if (!p.bookingId) return false;
-          const relatedBooking = monthBookings.find((b: any) => b._id.toString() === p.bookingId.toString());
-          return isInMonth && relatedBooking;
-        }
-
-        return isInMonth;
-      });
-
-      const totalRevenue = monthPayments.reduce((sum: number, p: any) => sum + p.amount, 0);
+      const monthPayments = await this.getEarnings(
+        professorId,
+        { start: monthStart, end: monthEnd },
+        serviceType || status ? this.toIdSet(monthBookings) : undefined
+      );
+      const totalRevenue = this.sumAmounts(monthPayments);
 
       trendData.push({
         period: month.name,
@@ -871,6 +773,20 @@ export class AnalyticsController {
     }
 
     return { trend: trendData };
+  }
+
+  private async getEarnings(professorId: string, range: { start: Date; end: Date }, bookingIds?: Set<string>) {
+    const payments = await this.moneyReport.getProfessorEarningsPayments({ professorId, range });
+    if (!bookingIds) return payments;
+    return payments.filter((p) => p.bookingId !== undefined && bookingIds.has(p.bookingId));
+  }
+
+  private sumAmounts(payments: Array<{ amount: number }>): number {
+    return payments.reduce((sum, p) => sum + p.amount, 0);
+  }
+
+  private toIdSet(bookings: Array<{ _id: { toString(): string } }>): Set<string> {
+    return new Set(bookings.map((booking) => booking._id.toString()));
   }
 
   private getMonthsForPeriod(period: string): Array<{ name: string, month: number, year: number }> {

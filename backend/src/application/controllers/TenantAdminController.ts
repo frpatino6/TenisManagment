@@ -1899,6 +1899,7 @@ export class TenantAdminController {
           existingPayment.status = 'paid';
           existingPayment.date = new Date();
           existingPayment.description = `Pago confirmado por admin (era pendiente): ${booking.serviceType}`;
+          existingPayment.professorId = existingPayment.professorId ?? booking.professorId;
           existingPayment.set(collection);
           await existingPayment.save();
           collected = true;
@@ -1925,6 +1926,7 @@ export class TenantAdminController {
             studentId: booking.studentId,
             tenantId: booking.tenantId,
             bookingId: booking._id,
+            professorId: booking.professorId,
             amount: booking.price,
             date: new Date(),
             status: paymentStatus,

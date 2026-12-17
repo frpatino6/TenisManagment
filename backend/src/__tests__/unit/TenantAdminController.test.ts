@@ -1232,6 +1232,27 @@ describe('TenantAdminController', () => {
       expect(mockResponse.json).toHaveBeenCalledWith(expect.objectContaining({ success: false }));
     });
 
+    it('credits the booking professor when the admin collects a booking', async () => {
+      const professorId = new Types.ObjectId();
+      const booking = await BookingModel.create({
+        tenantId: new Types.ObjectId(tenantId),
+        studentId: new Types.ObjectId(),
+        professorId,
+        scheduleId: new Types.ObjectId(),
+        serviceType: 'individual_class',
+        price: 50,
+        status: 'pending',
+        bookingDate: new Date(),
+      });
+      mockRequest.params = { id: booking._id.toString() };
+      mockRequest.body = { paymentStatus: 'paid', method: 'cash' };
+
+      await controller.confirmBooking(mockRequest as Request, mockResponse as Response);
+
+      const payment = await PaymentModel.findOne({ bookingId: booking._id });
+      expect(payment?.professorId?.toString()).toBe(professorId.toString());
+    });
+
     it('confirms a pending payment with method, note and collector from the token', async () => {
       const studentId = new Types.ObjectId();
       const payment = await PaymentModel.create({

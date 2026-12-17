@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:tennis_management/core/utils/club_time.dart';
 import '../test_credentials.dart';
 
 const _baseUrl = 'https://tenismanagment.onrender.com/api';
@@ -138,9 +139,9 @@ class E2eFixture {
         : null;
   }
 
-  /// Horario de prof1 que empieza [fromNow] a partir de la hora UTC actual.
+  /// Horario de prof1 que empieza [fromNow] a partir de la hora actual del club.
   Future<({String id, DateTime start})> createSchedule(Duration fromNow) async {
-    final target = DateTime.now().toUtc().add(fromNow);
+    final target = clubNow().add(fromNow);
     final start = DateTime.utc(
       target.year,
       target.month,
@@ -184,7 +185,7 @@ class E2eFixture {
     return (response['items'] as List).cast<Map<String, dynamic>>();
   }
 
-  /// Reserva de est1 que empieza [fromNow] a partir de la hora UTC actual.
+  /// Reserva de est1 que empieza [fromNow] a partir de la hora actual del club.
   Future<TestBooking> book(Duration fromNow, {bool paid = false}) async {
     final (id: scheduleId, :start) = await createSchedule(fromNow);
     final created = await student.call(

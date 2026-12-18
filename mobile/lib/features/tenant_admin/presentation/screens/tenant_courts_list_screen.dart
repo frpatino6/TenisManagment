@@ -9,7 +9,9 @@ import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/widgets/error_widget.dart';
 import '../../../../core/exceptions/exceptions.dart';
 import '../providers/tenant_admin_provider.dart';
+import '../../domain/exceptions/court_exceptions.dart';
 import '../../domain/models/tenant_court_model.dart';
+import '../widgets/court_blocks_sheet.dart';
 
 enum CourtFilter { all, active, inactive }
 
@@ -90,6 +92,11 @@ class _TenantCourtsListScreenState
           icon: Icon(Icons.arrow_back, color: colorScheme.onSurface),
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.calendar_view_day),
+            onPressed: () => context.push('/tenant-admin-home/courts/calendar'),
+            tooltip: 'Calendario de canchas',
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: _refreshCourts,
@@ -402,6 +409,8 @@ class _TenantCourtsListScreenState
                 onSelected: (value) {
                   if (value == 'edit') {
                     context.push('/tenant-admin-home/courts/${court.id}/edit');
+                  } else if (value == 'blocks') {
+                    showCourtBlocksSheet(context, court);
                   } else if (value == 'toggle') {
                     _toggleCourtStatus(court);
                   } else if (value == 'delete') {
@@ -420,6 +429,20 @@ class _TenantCourtsListScreenState
                         ),
                         const Gap(8),
                         const Text('Editar'),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'blocks',
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.event_busy,
+                          size: 20,
+                          color: colorScheme.onSurface,
+                        ),
+                        const Gap(8),
+                        const Text('Bloqueos'),
                       ],
                     ),
                   ),
@@ -540,23 +563,23 @@ class _TenantCourtsListScreenState
 
     if (confirmed != true) return;
 
+    await _setCourtActive(court, !court.isActive);
+  }
+
+  Future<void> _setCourtActive(TenantCourtModel court, bool active) async {
     try {
       final repository = ref.read(tenantAdminRepositoryProvider);
-      await repository.updateCourt(
-        courtId: court.id,
-        isActive: !court.isActive,
-      );
+      await repository.updateCourt(courtId: court.id, isActive: active);
 
-      // Refresh list
       ref.invalidate(tenantCourtsProvider);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              court.isActive
-                  ? 'Cancha desactivada exitosamente'
-                  : 'Cancha activada exitosamente',
+              active
+                  ? 'Cancha activada exitosamente'
+                  : 'Cancha desactivada exitosamente',
             ),
             backgroundColor: Colors.green,
           ),
@@ -611,7 +634,6 @@ class _TenantCourtsListScreenState
       final repository = ref.read(tenantAdminRepositoryProvider);
       await repository.deleteCourt(court.id);
 
-      // Refresh list
       ref.invalidate(tenantCourtsProvider);
 
       if (!mounted) return;
@@ -621,6 +643,9 @@ class _TenantCourtsListScreenState
           backgroundColor: Colors.green,
         ),
       );
+    } on CourtHasFutureBookingsException catch (e) {
+      if (!mounted) return;
+      await _offerDeactivation(court, e.message);
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(
@@ -630,5 +655,30 @@ class _TenantCourtsListScreenState
         ),
       );
     }
+  }
+
+  Future<void> _offerDeactivation(
+    TenantCourtModel court,
+    String message,
+  ) async {
+    final deactivate = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('No se puede eliminar'),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Desactivar'),
+          ),
+        ],
+      ),
+    );
+    if (deactivate != true || !mounted) return;
+    await _setCourtActive(court, false);
   }
 }

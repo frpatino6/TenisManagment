@@ -31,6 +31,7 @@ import '../../features/tenant_admin/presentation/screens/tenant_admin_home_scree
 import '../../features/tenant_admin/presentation/screens/tenant_config_screen.dart';
 import '../../features/tenant_admin/presentation/screens/tenant_professors_list_screen.dart';
 import '../../features/tenant_admin/presentation/screens/tenant_invite_professor_screen.dart';
+import '../../features/tenant_admin/presentation/screens/court_calendar_screen.dart';
 import '../../features/tenant_admin/presentation/screens/tenant_courts_list_screen.dart';
 import '../../features/tenant_admin/presentation/screens/tenant_create_court_screen.dart';
 import '../../features/tenant_admin/presentation/screens/tenant_edit_court_screen.dart';
@@ -233,6 +234,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             name: 'tenant-admin-courts',
             builder: (context, state) => const TenantCourtsListScreen(),
             routes: [
+              GoRoute(
+                path: 'calendar',
+                name: 'tenant-admin-courts-calendar',
+                builder: (context, state) => const CourtCalendarScreen(),
+              ),
               GoRoute(
                 path: 'create',
                 name: 'tenant-admin-courts-create',

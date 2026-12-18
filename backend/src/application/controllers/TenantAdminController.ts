@@ -37,6 +37,7 @@ import {
   BalanceMovementsQuerySchema, ResourceIdParamsSchema,
   UpdateStudentBalanceBodySchema,
 } from '../dtos/balance';
+import { BookingConflictError } from '../../domain/errors/BookingErrors';
 import { clubNow } from '../../domain/services/ClubTime';
 
 const logger = new Logger({ module: 'TenantAdminController' });
@@ -1153,40 +1154,6 @@ export class TenantAdminController {
   };
 
   /**
-   * DELETE /api/tenant/courts/:id
-   * Eliminar cancha
-   */
-  deleteCourt = async (req: Request, res: Response): Promise<void> => {
-    try {
-      const tenantId = req.tenantId;
-      if (!tenantId) {
-        res.status(400).json({ error: 'Tenant ID requerido' });
-        return;
-      }
-
-      const { id } = req.params;
-
-      const court = await CourtModel.findOneAndDelete({
-        _id: id,
-        tenantId: new Types.ObjectId(tenantId),
-      });
-
-      if (!court) {
-        res.status(404).json({ error: 'Cancha no encontrada' });
-        return;
-      }
-
-      res.json({
-        message: 'Cancha eliminada exitosamente',
-        id: id,
-      });
-    } catch (error) {
-      logger.error('Error eliminando cancha', { error: (error as Error).message });
-      res.status(500).json({ error: 'Error interno del servidor' });
-    }
-  };
-
-  /**
    * GET /api/tenant/analytics/overview
    * Obtener visión general de métricas del centro
    */
@@ -2078,6 +2045,10 @@ export class TenantAdminController {
     } catch (error) {
       const msg = (error as Error).message;
       logger.error('Error reprogramando reserva', { error: msg });
+      if (error instanceof BookingConflictError) {
+        res.status(409).json({ success: false, message: msg, error: msg });
+        return;
+      }
       const status = msg.includes('encontrada') || msg.includes('inválidas') ? 404 : msg.includes('ocupado') ? 409 : 500;
       res.status(status).json({ error: msg });
     }

@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tennis_management/core/utils/club_time.dart';
+import 'package:tennis_management/features/tenant_admin/presentation/widgets/court_blocks_sheet.dart';
 import 'helpers/e2e_api.dart';
 import 'helpers/e2e_ui.dart';
 
 /// Spec 007 (gestión de canchas): verifica el comportamiento corregido con
-/// `expect` e imprime `VEREDICTO` por comprobación. La parte de pantalla solo
-/// corre contra producción (la app no apunta al backend local).
+/// `expect` e imprime `VEREDICTO` por comprobación. Con
+/// `--dart-define=API_BASE_URL=http://localhost:3000/api` la app y la API
+/// apuntan al backend local.
 /// Solo toca canchas propias (prefijo `ZZ-TEST-007`) y limpia al terminar.
 const _prefix = 'ZZ-TEST-007';
 const _price = 50000;
-const _apiBaseUrl = String.fromEnvironment('API_BASE_URL');
 
 typedef ApiResponse = ({int status, dynamic body});
 
@@ -70,7 +71,7 @@ void main() {
   }
 
   DateTime slot(int days, int hour) {
-    final target = clubNow().add(Duration(days: days));
+    final target = clubNow().add(Duration(days: 2 + days % 24));
     return DateTime.utc(target.year, target.month, target.day, hour);
   }
 
@@ -80,13 +81,14 @@ void main() {
     DateTime start,
     DateTime end, {
     String? studentId,
+    num price = _price,
   }) async {
     final response =
         await api(session, 'POST', '/student-dashboard/book-court', {
           'courtId': courtId,
           'startTime': start.toIso8601String(),
           'endTime': end.toIso8601String(),
-          'price': _price,
+          'price': price,
           'studentId': ?studentId,
         }, false);
     final body = response.body;
@@ -96,12 +98,117 @@ void main() {
     return response;
   }
 
-  Future<String> createCourt(ApiSession admin, String label) async {
+  Future<ApiResponse> bookLesson(
+    ApiSession session,
+    String scheduleId,
+    num price,
+  ) async {
+    final response = await api(
+      session,
+      'POST',
+      '/student-dashboard/book-lesson',
+      {
+        'scheduleId': scheduleId,
+        'serviceType': 'individual_class',
+        'price': price,
+      },
+      false,
+    );
+    final body = response.body;
+    if (response.status == 201 && body is Map && body['id'] != null) {
+      bookingIds.add(body['id'] as String);
+    }
+    return response;
+  }
+
+  Future<num> balanceOf(ApiSession admin, String studentId) async =>
+      (await admin.call('GET', '/tenant/students/$studentId'))['balance']
+          as num;
+
+  Future<num> storedPrice(ApiSession admin, String bookingId) async {
+    final response = await admin.call('GET', '/tenant/bookings/$bookingId');
+    final data = response['data'] ?? response;
+    return data['price'] as num;
+  }
+
+  Future<({ApiSession session, String id, String how})> secondStudent(
+    ApiSession admin,
+    String est1Id,
+    List<Future<void> Function()> restores,
+  ) async {
+    final tenantId = admin.tenantId!;
+    Future<String?> activeTenant(ApiSession session) async {
+      final response = await session.send(
+        'GET',
+        '/student-dashboard/active-tenant',
+      );
+      final body = response.body;
+      return response.status == 200 && body is Map
+          ? body['tenantId'] as String?
+          : null;
+    }
+
+    Future<void> activate(ApiSession session) async {
+      final previous = await activeTenant(session);
+      await session.call('POST', '/student-dashboard/active-tenant', {
+        'tenantId': tenantId,
+      });
+      if (previous != null && previous != tenantId) {
+        restores.add(
+          () => session.call('POST', '/student-dashboard/active-tenant', {
+            'tenantId': previous,
+          }),
+        );
+      }
+    }
+
+    final listed = await admin.call('GET', '/tenant/students?limit=100');
+    final students = ((listed['students'] as List?) ?? const [])
+        .cast<Map<String, dynamic>>();
+    for (final student in students) {
+      final email = student['email'] as String? ?? '';
+      if (student['id'] == est1Id || !email.endsWith('@tennis.test')) continue;
+      try {
+        final session = await ApiSession.signIn(
+          email.substring(0, email.indexOf('@')),
+          tenantId: tenantId,
+        );
+        final me = await session.call('GET', '/student-dashboard/me');
+        if (me['id'] != student['id']) continue;
+        await activate(session);
+        return (
+          session: session,
+          id: student['id'] as String,
+          how: 'alumno existente del club (${student['email']})',
+        );
+      } catch (error) {
+        debugPrint('alumno ${student['email']} no utilizable: $error');
+      }
+    }
+    final session = await ApiSession.signIn('est2');
+    final me = await session.call('GET', '/student-dashboard/me');
+    await session.call('POST', '/student-dashboard/tenants/$tenantId/join');
+    session.tenantId = tenantId;
+    await activate(session);
+    return (
+      session: session,
+      id: me['id'] as String,
+      how:
+          'est2 unido a biosalud desde el directorio (no se puede sacar del '
+          'club: solo se restaura su club activo y su saldo)',
+    );
+  }
+
+  Future<String> createCourt(
+    ApiSession admin,
+    String label, {
+    num price = _price,
+  }) async {
     final name = '$_prefix-$label-${DateTime.now().millisecondsSinceEpoch}';
     final court = await admin.call('POST', '/tenant/courts', {
       'name': name,
       'type': 'tennis',
-      'price': _price,
+      'price': price,
       'description': 'cancha de prueba spec 007',
     });
     final id = court['id'] as String;
@@ -135,36 +242,66 @@ void main() {
     }
   }
 
-  Future<String> uiDeleteCourt(
-    WidgetTester tester,
-    String name,
-    String shotName,
-  ) async {
-    await press(tester, find.text('Gestionar canchas'));
-    await mustSee(tester, find.text('Gestión de Canchas'));
+  Future<void> searchCourt(WidgetTester tester, String name) async {
     await tester.enterText(find.byType(TextField).first, name);
     FocusManager.instance.primaryFocus?.unfocus();
     await wait(tester, 3);
-    await mustSee(tester, find.byIcon(Icons.more_vert));
-    await press(tester, find.byIcon(Icons.more_vert));
-    debugPrint('UI menu cancha: ${screenTexts(tester)}');
-    await press(tester, find.text('Eliminar'));
-    await press(tester, find.widgetWithText(ElevatedButton, 'Eliminar'));
-    await wait(tester, 1);
-    final texts = screenTexts(tester);
-    await shot(tester, shotName);
-    await goBack(tester);
-    await mustSee(tester, find.text('Accesos Rápidos'));
-    return texts;
   }
 
-  testWidgets('spec 007: limpieza + borrar cancha con reserva en UI', (
+  Future<void> openCourtMenu(WidgetTester tester, String name) async {
+    await press(tester, find.byTooltip('Actualizar lista'));
+    await wait(tester, 3);
+    await press(tester, find.text('Todos'));
+    await searchCourt(tester, name);
+    await mustSee(tester, find.text(name));
+    for (var i = 0; i < 75; i++) {
+      if (find.byIcon(Icons.more_vert).evaluate().length == 1) break;
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await press(tester, find.byIcon(Icons.more_vert));
+  }
+
+  Future<void> acceptPicker(WidgetTester tester) async {
+    final accept = find.byWidgetPredicate(
+      (w) =>
+          w is TextButton &&
+          w.child is Text &&
+          const ['ACEPTAR', 'Aceptar', 'OK'].contains((w.child as Text).data),
+    );
+    await press(tester, accept);
+  }
+
+  Future<void> pickDateTime(
+    WidgetTester tester,
+    String label,
+    DateTime day,
+    DateTime shownMonth,
+  ) async {
+    final sheet = find.byType(CourtBlocksSheet);
+    await press(
+      tester,
+      find.descendant(of: sheet, matching: find.textContaining('$label:')),
+    );
+    await mustSee(tester, find.byType(DatePickerDialog));
+    if (day.month != shownMonth.month) {
+      await press(tester, find.byTooltip('Mes siguiente'));
+    }
+    await press(
+      tester,
+      find.descendant(
+        of: find.byType(DatePickerDialog),
+        matching: find.text('${day.day}'),
+      ),
+    );
+    await acceptPicker(tester);
+    await mustSee(tester, find.byType(TimePickerDialog));
+    await acceptPicker(tester);
+    await wait(tester, 1);
+  }
+
+  testWidgets('spec 007: limpieza + UI de canchas (borrar, bloqueos, calendario)', (
     tester,
   ) async {
-    if (_apiBaseUrl.isNotEmpty) {
-      debugPrint('UI OMITIDA: la app apunta a producción, no a $_apiBaseUrl');
-      return;
-    }
     await startApp(tester);
     final fixture = await E2eFixture.create();
     addTearDown(fixture.cleanUp);
@@ -195,8 +332,38 @@ void main() {
           );
           debugPrint('CLEAN: cancelar reserva ${item['id']} -> ${c.status}');
         }
+        final blocks = await api(
+          admin,
+          'GET',
+          '/tenant/courts/${court['id']}/blocks',
+        );
+        final blocksBody = blocks.body;
+        if (blocksBody is Map && blocksBody['data'] is List) {
+          for (final b in (blocksBody['data'] as List).cast<Map>()) {
+            await api(
+              admin,
+              'DELETE',
+              '/tenant/courts/${court['id']}/blocks/${b['id']}',
+            );
+          }
+        }
         final r = await api(admin, 'DELETE', '/tenant/courts/${court['id']}');
         debugPrint('CLEAN: borrar cancha $name -> ${r.status}');
+      }
+    }
+
+    final failures = <String>[];
+    Future<void> uiStep(
+      String name,
+      Future<void> Function() body, [
+      int seconds = 90,
+    ]) async {
+      try {
+        await body().timeout(Duration(seconds: seconds));
+      } catch (error) {
+        failures.add(name);
+        debugPrint('UI PASO FALLÓ [$name]: $error');
+        debugPrint('UI pantalla: ${screenTexts(tester)}');
       }
     }
 
@@ -207,29 +374,102 @@ void main() {
       'reason': 'prueba spec 007',
     });
     try {
-      final courtId = await createCourt(admin, 'ui-con-reservas');
-      final booked = await bookCourt(est1, courtId, slot(52, 10), slot(52, 11));
+      final courtA = await createCourt(admin, 'ui-con-reservas');
+      final booked = await bookCourt(est1, courtA, slot(52, 10), slot(52, 11));
       debugPrint('DATA: reserva futura -> ${booked.status}');
-      final name = courtName(await listCourts(admin), courtId);
-      try {
-        await (() async {
-          await login(tester, 'admin1', 'Accesos Rápidos');
-          final texts = await uiDeleteCourt(tester, name, '01-ui-borrar');
-          final still = (await listCourts(
-            admin,
-          )).any((c) => c['id'] == courtId);
-          verdict(
-            '7a UI borrar-cancha-con-reservas',
-            texts.contains('Cancha eliminada exitosamente')
-                ? 'la app muestra "Cancha eliminada exitosamente"; la cancha '
-                      '${still ? "sigue" : "ya no existe"} en el backend'
-                : 'la app NO mostró éxito (cancha ${still ? "sigue" : "borrada"}). '
-                      'Pantalla: $texts',
-          );
-        })().timeout(const Duration(seconds: 90));
-      } catch (error) {
-        debugPrint('UI NO SE PUDO COMPROBAR: $error');
-      }
+      final courtB = await createCourt(admin, 'ui-bloqueos');
+      final nameA = courtName(await listCourts(admin), courtA);
+      final nameB = courtName(await listCourts(admin), courtB);
+      final blockReason = '$_prefix bloqueo-ui';
+
+      await uiStep('abrir gestión de canchas', () async {
+        await login(tester, 'admin1', 'Accesos Rápidos');
+        await press(tester, find.text('Gestionar canchas'));
+        await mustSee(tester, find.text('Gestión de Canchas'));
+      });
+
+      await uiStep('7a borrar cancha con reserva futura', () async {
+        await openCourtMenu(tester, nameA);
+        await press(tester, find.text('Eliminar'));
+        await press(tester, find.widgetWithText(ElevatedButton, 'Eliminar'));
+        await mustSee(tester, find.text('No se puede eliminar'));
+        await mustSee(
+          tester,
+          find.text(
+            'La cancha tiene reservas futuras; desactívala en su lugar',
+          ),
+        );
+        await shot(tester, '01-ui-borrar-con-reservas');
+        await press(tester, find.widgetWithText(ElevatedButton, 'Desactivar'));
+        await wait(tester, 3);
+        final court = (await listCourts(
+          admin,
+        )).firstWhere((c) => c['id'] == courtA);
+        expect(
+          court['isActive'],
+          isFalse,
+          reason: 'la cancha debe quedar inactiva',
+        );
+        verdict(
+          '7a UI borrar-cancha-con-reservas',
+          'OK: diálogo con mensaje y botón Desactivar; la cancha quedó inactiva',
+        );
+      });
+
+      await uiStep('7b crear bloqueo desde la app', () async {
+        await goBack(tester);
+        await mustSee(tester, find.text('Accesos Rápidos'));
+        await press(tester, find.text('Gestionar canchas'));
+        await mustSee(tester, find.text('Gestión de Canchas'));
+        await openCourtMenu(tester, nameB);
+        await press(tester, find.text('Bloqueos'));
+        await mustSee(tester, find.byType(CourtBlocksSheet));
+        final now = DateTime.now();
+        final tomorrow = now.add(const Duration(days: 1));
+        final afterTomorrow = now.add(const Duration(days: 2));
+        await pickDateTime(tester, 'Inicio', tomorrow, now);
+        await pickDateTime(tester, 'Fin', afterTomorrow, tomorrow);
+        await tester.enterText(
+          find.descendant(
+            of: find.byType(CourtBlocksSheet),
+            matching: find.widgetWithText(TextField, 'Motivo'),
+          ),
+          blockReason,
+        );
+        FocusManager.instance.primaryFocus?.unfocus();
+        await wait(tester, 1);
+        await press(tester, find.text('Crear bloqueo'));
+        await mustSee(tester, find.text('Bloqueo creado exitosamente'));
+        await mustSee(tester, find.text(blockReason));
+        await shot(tester, '02-ui-bloqueo-creado');
+        final blocks = await admin.call('GET', '/tenant/courts/$courtB/blocks');
+        expect((blocks['data'] as List).length, 1);
+        verdict(
+          '7b UI crear-bloqueo',
+          'OK: el bloqueo aparece en la lista de la app y existe en el backend',
+        );
+        Navigator.of(tester.element(find.byType(CourtBlocksSheet))).pop();
+        await wait(tester, 2);
+      });
+
+      await uiStep('7c calendario de canchas', () async {
+        if (find.byType(CourtBlocksSheet).evaluate().isNotEmpty) {
+          Navigator.of(tester.element(find.byType(CourtBlocksSheet))).pop();
+          await wait(tester, 2);
+        }
+        await press(tester, find.byTooltip('Calendario de canchas'));
+        await mustSee(tester, find.text('Calendario de canchas'));
+        await press(tester, find.byTooltip('Día siguiente'));
+        await mustSee(tester, find.text(nameB));
+        await mustSee(tester, find.text('Bloqueo'));
+        await mustSee(tester, find.text(blockReason));
+        await shot(tester, '03-ui-calendario');
+        verdict(
+          '7c UI calendario-de-canchas',
+          'OK: se ve la cancha y su bloqueo del día siguiente',
+        );
+        await goBack(tester);
+      });
     } finally {
       await sweep();
       await admin.call('PATCH', '/tenant/students/$est1Id/balance', {
@@ -239,6 +479,7 @@ void main() {
       });
       debugPrint('CLEAN: fin');
     }
+    expect(failures, isEmpty, reason: 'pasos de UI fallidos: $failures');
   });
 
   testWidgets('spec 007: comprobaciones por API (sin pantalla)', (
@@ -253,30 +494,20 @@ void main() {
         (await est1.call('GET', '/student-dashboard/me'))['id'] as String;
     fixture.studentId = est1Id;
 
-    var est2 = est1;
-    var est2Label = 'el mismo estudiante (est2 no pudo usarse)';
-    try {
-      est2 = await ApiSession.signIn('est2', tenantId: admin.tenantId);
-      await est2.call('POST', '/student-dashboard/active-tenant', {
-        'tenantId': admin.tenantId,
-      });
-      est2Label = 'dos estudiantes distintos (est1 y est2)';
-      final est2Id =
-          (await est2.call('GET', '/student-dashboard/me'))['id'] as String;
-      await admin.call('PATCH', '/tenant/students/$est2Id/balance', {
+    final restores = <Future<void> Function()>[];
+    final extraSchedules = <String>[];
+    final second = await secondStudent(admin, est1Id, restores);
+    final est2 = second.session;
+    final est2Id = second.id;
+    final est2Label = second.how;
+    debugPrint('DATA: segundo estudiante -> $est2Label');
+    for (final student in {est1Id, est2Id}) {
+      await admin.call('PATCH', '/tenant/students/$student/balance', {
         'amount': 1000000,
         'type': 'set',
         'reason': 'prueba spec 007',
       });
-    } catch (error) {
-      est2 = est1;
-      debugPrint('est2 no disponible en biosalud: $error');
     }
-    await admin.call('PATCH', '/tenant/students/$est1Id/balance', {
-      'amount': 1000000,
-      'type': 'set',
-      'reason': 'prueba spec 007',
-    });
 
     int created(List<ApiResponse> results) =>
         results.where((r) => r.status == 201).length;
@@ -368,7 +599,7 @@ void main() {
       final classCounts = <int>[];
       for (var round = 0; round < 3; round++) {
         final schedule = await fixture.createSchedule(
-          Duration(days: 70 + round),
+          Duration(days: 12 + round),
         );
         Future<ApiResponse> lesson(ApiSession session) =>
             api(session, 'POST', '/student-dashboard/book-lesson', {
@@ -511,6 +742,146 @@ void main() {
       expect(byAdmin.status, 201);
       expect(owner, est1Id);
       expect(conflict.status, 409);
+
+      final priceCourt = await createCourt(admin, 'api-precio');
+      final balanceBefore = await balanceOf(admin, est1Id);
+      final tampered = await bookCourt(
+        est1,
+        priceCourt,
+        slot(90, 10),
+        slot(90, 12),
+        price: 0.01,
+      );
+      expect(tampered.status, 201, reason: 'reserva con precio manipulado');
+      final tamperedBody = tampered.body as Map;
+      final tamperedId = tamperedBody['id'] as String;
+      const expectedCourtPrice = _price * 2;
+      final storedCourtPrice = await storedPrice(admin, tamperedId);
+      final courtCharge = balanceBefore - await balanceOf(admin, est1Id);
+      verdict(
+        '8a precio-de-cancha-manipulado',
+        'respuesta ${tamperedBody['price']}, guardado $storedCourtPrice, '
+            'descontado $courtCharge (esperado $expectedCourtPrice)',
+      );
+      expect(tamperedBody['price'], expectedCourtPrice);
+      expect(storedCourtPrice, expectedCourtPrice);
+      expect(courtCharge, expectedCourtPrice);
+
+      final baselineSchedule = await fixture.createSchedule(
+        const Duration(days: 17),
+      );
+      final baseline = await bookLesson(est1, baselineSchedule.id, _price);
+      expect(baseline.status, 201, reason: 'clase de referencia');
+      final effectivePrice = (baseline.body as Map)['price'] as num;
+      final tamperedSchedule = await fixture.createSchedule(
+        const Duration(days: 18),
+      );
+      final balanceLesson = await balanceOf(admin, est1Id);
+      final lessonTampered = await bookLesson(est1, tamperedSchedule.id, 1);
+      expect(lessonTampered.status, 201, reason: 'clase con precio manipulado');
+      final lessonBody = lessonTampered.body as Map;
+      final lessonCharge = balanceLesson - await balanceOf(admin, est1Id);
+      verdict(
+        '8b precio-de-clase-manipulado',
+        'precio efectivo $effectivePrice, cobrado ${lessonBody['price']}, '
+            'descontado $lessonCharge (enviado: 1)',
+      );
+      expect(effectivePrice, greaterThan(1));
+      expect(lessonBody['price'], effectivePrice);
+      expect(
+        await storedPrice(admin, lessonBody['id'] as String),
+        effectivePrice,
+      );
+      expect(lessonCharge, effectivePrice);
+
+      final admin2 = await ApiSession.signIn('admin2');
+      final tenant2 = await admin2.call('GET', '/tenant/me') as Map;
+      final tenant2Id = (tenant2['id'] ?? tenant2['_id']) as String;
+      final crossResults = <String, int>{};
+      for (final entry in <String, String?>{
+        'sin X-Tenant-ID': null,
+        'X-Tenant-ID propio': tenant2Id,
+        'X-Tenant-ID de biosalud': admin.tenantId,
+      }.entries) {
+        admin2.tenantId = entry.value;
+        final attempt =
+            await api(admin2, 'POST', '/student-dashboard/book-court', {
+              'courtId': priceCourt,
+              'startTime': slot(91, 10).toIso8601String(),
+              'endTime': slot(91, 11).toIso8601String(),
+              'studentId': est1Id,
+            }, false);
+        final attemptBody = attempt.body;
+        if (attempt.status == 201 && attemptBody is Map) {
+          bookingIds.add(attemptBody['id'] as String);
+        }
+        crossResults[entry.key] = attempt.status;
+      }
+      verdict(
+        '9 admin-de-otro-club-reserva-en-biosalud',
+        'HTTP por caso: $crossResults (esperado 403 en todos)',
+      );
+      expect(crossResults.values, everyElement(403));
+
+      final freeCourt = await createCourt(admin, 'api-gratis', price: 0);
+      final freeBefore = await balanceOf(admin, est1Id);
+      final free = await bookCourt(
+        est1,
+        freeCourt,
+        slot(92, 10),
+        slot(92, 11),
+        price: _price,
+      );
+      final freeBalanceAfter = await balanceOf(admin, est1Id);
+      verdict(
+        '10 cancha-con-precio-0-gratis',
+        'HTTP ${free.status}, precio ${free.body is Map ? (free.body as Map)['price'] : null}, '
+            'saldo ${freeBefore - freeBalanceAfter} descontado',
+      );
+      expect(free.status, 201);
+      expect((free.body as Map)['price'], 0);
+      expect(freeBalanceAfter, freeBefore);
+
+      final lessonCourt = await createCourt(admin, 'api-clase-bloqueo');
+      final lessonBlock = await api(
+        admin,
+        'POST',
+        '/tenant/courts/$lessonCourt/blocks',
+        blockBody(slot(83, 10), slot(83, 12)),
+        false,
+      );
+      expect(lessonBlock.status, 201);
+      final classStart = slot(83, 10);
+      final scheduleAttempt = await api(
+        fixture.professor,
+        'POST',
+        '/professor-dashboard/schedules',
+        {
+          'date': classStart.toIso8601String(),
+          'startTime': classStart.toIso8601String(),
+          'endTime': classStart.add(const Duration(hours: 1)).toIso8601String(),
+          'tenantId': admin.tenantId,
+          'courtId': lessonCourt,
+        },
+        false,
+      );
+      var lessonStatus = 0;
+      final scheduleBody = scheduleAttempt.body;
+      if (scheduleAttempt.status == 201 && scheduleBody is Map) {
+        final scheduleId = scheduleBody['id'] as String;
+        extraSchedules.add(scheduleId);
+        lessonStatus = (await bookLesson(est1, scheduleId, _price)).status;
+      }
+      verdict(
+        '11 clase-con-cancha-sobre-bloqueo',
+        'crear horario HTTP ${scheduleAttempt.status}, reservar clase HTTP '
+            '$lessonStatus (esperado 409 en uno de los dos pasos)',
+      );
+      expect(
+        scheduleAttempt.status == 409 || lessonStatus == 409,
+        isTrue,
+        reason: 'la clase con cancha bloqueada debe rechazarse',
+      );
     } finally {
       for (final id in bookingIds) {
         final r = await api(admin, 'PATCH', '/tenant/bookings/$id/cancel', {});
@@ -527,7 +898,21 @@ void main() {
         final r = await api(admin, 'DELETE', '/tenant/courts/$id');
         debugPrint('CLEAN: borrar cancha $id -> ${r.status}');
       }
-      for (final student in {est1Id}) {
+      for (final id in extraSchedules) {
+        await api(
+          fixture.professor,
+          'DELETE',
+          '/professor-dashboard/schedules/$id',
+        );
+      }
+      for (final restore in restores) {
+        try {
+          await restore();
+        } catch (error) {
+          debugPrint('CLEAN-ERROR: restaurar club activo: $error');
+        }
+      }
+      for (final student in {est1Id, est2Id}) {
         await admin.call('PATCH', '/tenant/students/$student/balance', {
           'amount': 0,
           'type': 'set',

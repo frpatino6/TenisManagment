@@ -68,6 +68,30 @@ void main() {
     expect(find.byKey(const ValueKey('block-b1')), findsOneWidget);
   });
 
+  testWidgets('un bloque muy corto no desborda', (tester) async {
+    final model = CourtCalendarModel(
+      date: '2030-01-01',
+      courts: [
+        CalendarCourtModel(
+          id: 'c1',
+          name: 'Cancha 1',
+          blocks: [
+            CalendarBlockModel(
+              id: 'b1',
+              startTime: DateTime.utc(2030, 1, 1, 10),
+              endTime: DateTime.utc(2030, 1, 1, 10, 15),
+              reason: 'Mantenimiento',
+            ),
+          ],
+        ),
+      ],
+    );
+    await tester.pumpWidget(_app(model));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('block-b1')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('muestra estado vacío sin canchas', (tester) async {
     await tester.pumpWidget(_app(const CourtCalendarModel(date: '2030-01-01')));
     await tester.pumpAndSettle();

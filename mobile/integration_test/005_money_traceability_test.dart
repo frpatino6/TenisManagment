@@ -93,7 +93,7 @@ void main() {
     await startApp(tester);
     final fixture = await E2eFixture.create();
     addTearDown(fixture.cleanUp);
-    final booking = await fixture.book(const Duration(days: 3, minutes: 7));
+    final booking = await fixture.book(const Duration(days: 30, minutes: 7));
     await adminFlow(tester, booking.id);
 
     await login(tester, 'est1', 'Mi Balance');

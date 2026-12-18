@@ -33,6 +33,10 @@ Reservas recurrentes, lista de espera, precios por deporte (014), rol recepción
 7c. WHEN dos estudiantes reservan a la vez el mismo horario de clase (`Schedule`), THE SYSTEM SHALL marcar el horario como tomado de forma atómica y aceptar solo uno.
 8. (Fase B) WHEN el administrador abre el calendario del día, THE SYSTEM SHALL mostrar una columna por cancha con reservas y bloqueos.
 
+## Decisiones
+- Las canchas con precio 0 son válidas (`CourtModel` `min: 0`) y se reservan gratis: la reserva se crea con precio 0, sin tocar el saldo ni exigir pago.
+- El precio de una reserva nunca viene del cliente: se recalcula en el servidor (clase: centro > profesor > base; cancha: precio por hora x duración), también en la reserva automática tras un pago Wompi, donde un monto pagado menor al precio no crea la reserva.
+
 ## Preguntas abiertas
 - Propuesta: rechazar el borrado si hay reservas FUTURAS no canceladas; el historial pasado no bloquea (la cancha se desactiva en lugar de borrarse). Confirmar con el dueño.
 - Propuesta: bloquear NO cancela reservas automáticamente. Confirmar.

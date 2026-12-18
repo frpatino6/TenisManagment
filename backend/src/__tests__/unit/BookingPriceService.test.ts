@@ -23,6 +23,23 @@ describe('BookingPriceService', () => {
     expect(BookingPriceService.resolveLessonPrice('group_class', undefined, base)).toBe(35000);
   });
 
+  it('el precio del centro tiene prioridad sobre el del profesor y el base', () => {
+    expect(
+      BookingPriceService.resolveLessonPrice('individual_class', { individualClass: 70000 }, base, { individualClass: 90000 })
+    ).toBe(90000);
+  });
+
+  it('sin precio del centro cae al profesor y sin ninguno al base', () => {
+    expect(BookingPriceService.resolveLessonPrice('individual_class', { individualClass: 70000 }, base, null)).toBe(70000);
+    expect(BookingPriceService.resolveLessonPrice('group_class', {}, base, {})).toBe(35000);
+  });
+
+  it('resolveEffectivePricing aplica la precedencia por campo', () => {
+    expect(
+      BookingPriceService.resolveEffectivePricing(base, { groupClass: 1, courtRental: 2 }, { courtRental: 3 })
+    ).toEqual({ individualClass: base.individualClass, groupClass: 1, courtRental: 3 });
+  });
+
   it('devuelve null para tipos no válidos', () => {
     expect(BookingPriceService.resolveLessonPrice('court_rental', undefined, base)).toBeNull();
   });

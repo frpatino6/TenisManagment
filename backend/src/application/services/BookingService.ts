@@ -394,7 +394,21 @@ export class BookingService {
                     );
 
                     if (hasConflict) {
-                        throw new Error('El horario seleccionado no está disponible debido a un alquiler de cancha');
+                        throw new BookingConflictError('El horario seleccionado no está disponible debido a un alquiler de cancha');
+                    }
+
+                    const scheduleCourtId = new Types.ObjectId(schedule.courtId.toString());
+                    courtLock = { courtId: scheduleCourtId, owner: await this.courtLockService.acquire(scheduleCourtId) };
+
+                    const courtFree = await this.isCourtAvailable(
+                        new Types.ObjectId(tenantId.toString()),
+                        scheduleCourtId,
+                        schedule.startTime,
+                        schedule.endTime,
+                        schedule._id
+                    );
+                    if (!courtFree) {
+                        throw new BookingConflictError('La cancha asignada a este horario ya está ocupada o bloqueada');
                     }
                 }
 
@@ -533,7 +547,7 @@ export class BookingService {
                 }
             }
             
-            if (wasPaidWithBalance && enableOnlinePayments && !paymentAlreadyProcessed && !existingPayment && !existingCardPayment && !paymentToLink) {
+            if (price > 0 && wasPaidWithBalance && enableOnlinePayments && !paymentAlreadyProcessed && !existingPayment && !existingCardPayment && !paymentToLink) {
                 await PaymentModel.create({
                     tenantId: new Types.ObjectId(tenantId.toString()),
                     studentId: new Types.ObjectId(studentId.toString()),

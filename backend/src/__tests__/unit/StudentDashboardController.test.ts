@@ -1559,6 +1559,40 @@ describe('StudentDashboardController', () => {
       expect(mockResponse.status).toHaveBeenCalledWith(201);
       expect(mockCreateBooking).toHaveBeenCalledWith(expect.objectContaining({ price: 70000 }));
     });
+
+    it('usa el precio fijado por el centro por encima del del profesor', async () => {
+      const { AuthUserModel } = require('../../infrastructure/database/models/AuthUserModel');
+      const { StudentModel } = require('../../infrastructure/database/models/StudentModel');
+      const { ScheduleModel } = require('../../infrastructure/database/models/ScheduleModel');
+      const { ProfessorModel } = require('../../infrastructure/database/models/ProfessorModel');
+      const { ProfessorTenantModel } = require('../../infrastructure/database/models/ProfessorTenantModel');
+      const { BookingService } = require('../../application/services/BookingService');
+
+      mockRequest.user = { uid: 'test-uid' };
+      mockRequest.body = { scheduleId: 'schedule-id', serviceType: 'individual_class', price: 1 };
+      AuthUserModel.findOne.mockResolvedValue({ _id: 'auth-user-id' });
+      StudentModel.findOne.mockResolvedValue({ _id: 'student-id' });
+      require('../../infrastructure/database/models/StudentTenantModel').StudentTenantModel.findOne.mockResolvedValue({ isActive: true });
+      ScheduleModel.findById.mockResolvedValue({
+        _id: 'schedule-id',
+        professorId: 'professor-id',
+        tenantId: 'tenant-id',
+        isAvailable: true,
+      });
+      ProfessorModel.findById.mockResolvedValue({ _id: 'professor-id', pricing: { individualClass: 70000 } });
+      ProfessorTenantModel.findOne.mockResolvedValue({ pricing: { individualClass: 90000 } });
+      require('../../infrastructure/database/models/SystemConfigModel').SystemConfigModel.findOne.mockResolvedValue(null);
+      // @ts-expect-error - Jest mock type issue
+      const createBooking = jest.fn().mockResolvedValue({ _id: 'booking-id', studentId: 'student-id', status: 'confirmed' });
+      // @ts-expect-error - Jest mock type issue
+      (BookingService as any).mockImplementation(() => ({ createBooking }));
+      controller = new StudentDashboardController();
+
+      await controller.bookLesson(mockRequest, mockResponse);
+
+      expect(ProfessorTenantModel.findOne).toHaveBeenCalledWith({ professorId: 'professor-id', tenantId: 'tenant-id' });
+      expect(createBooking).toHaveBeenCalledWith(expect.objectContaining({ price: 90000 }));
+    });
   });
   describe('bookCourt - aislamiento por tenant', () => {
     const courtTenantId = new Types.ObjectId();

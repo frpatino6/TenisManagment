@@ -22,16 +22,30 @@ export class BookingPriceService {
     return Math.round(hourlyPrice * hours * 100) / 100;
   }
 
+  static resolveEffectivePricing(
+    basePricing: BasePricing,
+    professorPricing?: Partial<BasePricing> | null,
+    tenantPricing?: Partial<BasePricing> | null
+  ): BasePricing {
+    return {
+      individualClass:
+        tenantPricing?.individualClass ?? professorPricing?.individualClass ?? basePricing.individualClass,
+      groupClass: tenantPricing?.groupClass ?? professorPricing?.groupClass ?? basePricing.groupClass,
+      courtRental: tenantPricing?.courtRental ?? professorPricing?.courtRental ?? basePricing.courtRental,
+    };
+  }
+
   static resolveLessonPrice(
     serviceType: string,
     professorPricing: Partial<BasePricing> | undefined,
-    basePricing: BasePricing
+    basePricing: BasePricing,
+    tenantPricing?: Partial<BasePricing> | null
   ): number | null {
     if (serviceType !== 'individual_class' && serviceType !== 'group_class') {
       return null;
     }
     const key = LESSON_PRICE_KEYS[serviceType];
-    const price = professorPricing?.[key] ?? basePricing[key];
+    const price = BookingPriceService.resolveEffectivePricing(basePricing, professorPricing, tenantPricing)[key];
     return typeof price === 'number' && price > 0 ? price : null;
   }
 }

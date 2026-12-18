@@ -468,21 +468,11 @@ export class StudentDashboardController {
         const prof = pt.professorId;
         if (!prof) return null;
 
-        // Use tenant-specific pricing if available, otherwise professor's pricing, otherwise base pricing
-        const effectivePricing = {
-          individualClass:
-            pt.pricing?.individualClass ??
-            prof.pricing?.individualClass ??
-            basePricing.individualClass,
-          groupClass:
-            pt.pricing?.groupClass ??
-            prof.pricing?.groupClass ??
-            basePricing.groupClass,
-          courtRental:
-            pt.pricing?.courtRental ??
-            prof.pricing?.courtRental ??
-            basePricing.courtRental,
-        };
+        const effectivePricing = BookingPriceService.resolveEffectivePricing(
+          basePricing,
+          prof.pricing,
+          pt.pricing
+        );
 
         return {
           id: prof._id.toString(),
@@ -973,10 +963,15 @@ export class StudentDashboardController {
       }
 
       const baseConfig = await SystemConfigModel.findOne({ key: 'base_pricing' });
+      const professorTenant = await ProfessorTenantModel.findOne({
+        professorId: schedule.professorId,
+        tenantId,
+      });
       const lessonPrice = BookingPriceService.resolveLessonPrice(
         String(serviceType),
         professor.pricing,
-        baseConfig?.value || DEFAULT_BASE_PRICING
+        baseConfig?.value || DEFAULT_BASE_PRICING,
+        professorTenant?.pricing
       );
       if (lessonPrice === null) {
         return res.status(400).json({ error: 'serviceType no válido para una clase' });

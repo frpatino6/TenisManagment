@@ -9,6 +9,8 @@ import { ScheduleModel } from '../../infrastructure/database/models/ScheduleMode
 import { CourtModel } from '../../infrastructure/database/models/CourtModel';
 import { CourtLockModel } from '../../infrastructure/database/models/CourtLockModel';
 import { StudentModel } from '../../infrastructure/database/models/StudentModel';
+import { CourtBlockModel } from '../../infrastructure/database/models/CourtBlockModel';
+import { PaymentModel } from '../../infrastructure/database/models/PaymentModel';
 import { StudentTenantModel } from '../../infrastructure/database/models/StudentTenantModel';
 
 describe('BookingService atomic bookings', () => {
@@ -67,6 +69,8 @@ describe('BookingService atomic bookings', () => {
       ScheduleModel.deleteMany({}),
       CourtModel.deleteMany({}),
       CourtLockModel.deleteMany({}),
+      CourtBlockModel.deleteMany({}),
+      PaymentModel.deleteMany({}),
       StudentModel.deleteMany({}),
       StudentTenantModel.deleteMany({}),
     ]);
@@ -141,5 +145,69 @@ describe('BookingService atomic bookings', () => {
     const reverted = await ScheduleModel.findById(schedule._id);
     expect(reverted?.isAvailable).toBe(true);
     expect(reverted?.studentId).toBeUndefined();
+  });
+
+  const createCourtSchedule = (hour: number) =>
+    ScheduleModel.create({
+      tenantId,
+      professorId,
+      courtId,
+      date: at(hour),
+      startTime: at(hour),
+      endTime: at(hour + 1),
+      isAvailable: true,
+    });
+
+  it('rejects a lesson with an assigned court that overlaps a court block', async () => {
+    const schedule = await createCourtSchedule(14);
+    await CourtBlockModel.create({
+      tenantId,
+      courtId,
+      startTime: at(13),
+      endTime: at(15),
+      reason: 'maintenance',
+      createdBy: new Types.ObjectId(),
+    });
+
+    await expect(lesson(studentIds[0], schedule._id)).rejects.toBeInstanceOf(BookingConflictError);
+
+    expect(await BookingModel.countDocuments({ courtId })).toBe(0);
+    const untouched = await ScheduleModel.findById(schedule._id);
+    expect(untouched?.isAvailable).toBe(true);
+  });
+
+  it('allows only one of two simultaneous lessons that share the assigned court and slot', async () => {
+    const first = await createCourtSchedule(16);
+    const second = await createCourtSchedule(16);
+
+    const results = await Promise.allSettled([
+      lesson(studentIds[0], first._id),
+      lesson(studentIds[1], second._id),
+    ]);
+
+    expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+    const rejected = results.find(r => r.status === 'rejected') as PromiseRejectedResult;
+    expect(rejected.reason).toBeInstanceOf(BookingConflictError);
+    expect(await BookingModel.countDocuments({ courtId })).toBe(1);
+  });
+
+  it('rejects a lesson with an assigned court that overlaps a court rental', async () => {
+    const schedule = await createCourtSchedule(18);
+    await rent(studentIds[0], 18, 19);
+
+    await expect(lesson(studentIds[1], schedule._id)).rejects.toBeInstanceOf(BookingConflictError);
+  });
+
+  it('books a zero-price court for free without touching balance or creating payments', async () => {
+    jest.spyOn(TenantService.prototype, 'getTenantById').mockResolvedValue({
+      config: { payments: { enableOnlinePayments: true, activeProvider: 'wompi', wompi: { pubKey: 'pub_test' } } },
+    } as never);
+
+    const booking = await rent(studentIds[0], 11, 12);
+
+    expect(booking.price).toBe(0);
+    const studentTenant = await StudentTenantModel.findOne({ studentId: studentIds[0], tenantId });
+    expect(studentTenant?.balance ?? 0).toBe(0);
+    expect(await PaymentModel.countDocuments({ bookingId: booking._id })).toBe(0);
   });
 });

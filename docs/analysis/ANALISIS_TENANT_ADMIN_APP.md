@@ -31,7 +31,10 @@ Este documento analiza el estado actual de la funcionalidad de Tenant Admin en e
 - ✅ `GET /api/tenant/courts` - Listar canchas
 - ✅ `POST /api/tenant/courts` - Crear cancha
 - ✅ `PUT /api/tenant/courts/:id` - Actualizar cancha
-- ✅ `DELETE /api/tenant/courts/:id` - Eliminar cancha
+- ✅ `DELETE /api/tenant/courts/:id` - Eliminar cancha (409 si hay reservas futuras pending/confirmed)
+- ✅ `POST /api/tenant/courts/:id/blocks` - Crear bloqueo `{startTime,endTime,reason?}` (201; 409 con `data.conflicts` si hay reservas en el rango)
+- ✅ `GET /api/tenant/courts/:id/blocks?from&to` - Listar bloqueos
+- ✅ `DELETE /api/tenant/courts/:id/blocks/:blockId` - Eliminar bloqueo
 - ✅ `GET /api/tenant/metrics` - Métricas del centro
 - ✅ Validación de rol (solo Tenant Admin de ese tenant)
 - ✅ Tests unitarios >80% coverage

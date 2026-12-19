@@ -26,8 +26,28 @@ class AppConfig {
   /// Obtiene el ambiente actual
   static Environment get environment => _environment;
 
+  static const String _backendUrlOverride = String.fromEnvironment(
+    'API_BASE_URL',
+  );
+
+  /// Normaliza una URL de backend recibida por `--dart-define=API_BASE_URL`
+  /// (acepta con o sin el sufijo `/api` y barra final).
+  static String normalizeBackendUrl(String url) {
+    var result = url.trim();
+    while (result.endsWith('/')) {
+      result = result.substring(0, result.length - 1);
+    }
+    if (result.endsWith('/api')) {
+      result = result.substring(0, result.length - 4);
+    }
+    return result;
+  }
+
   /// Obtiene la URL base del backend según el ambiente
   static String get backendUrl {
+    if (_backendUrlOverride.trim().isNotEmpty) {
+      return normalizeBackendUrl(_backendUrlOverride);
+    }
     switch (_environment) {
       case Environment.development:
         if (defaultTargetPlatform == TargetPlatform.android) {

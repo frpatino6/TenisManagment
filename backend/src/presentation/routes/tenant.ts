@@ -7,6 +7,7 @@
 
 import { Router } from 'express';
 import { TenantAdminController } from '../../application/controllers/TenantAdminController';
+import { CourtAdminController } from '../../application/controllers/CourtAdminController';
 import { TenantService } from '../../application/services/TenantService';
 import { firebaseAuthMiddleware } from '../../application/middleware/firebaseAuth';
 import { requireRole } from '../../application/middleware/auth';
@@ -15,6 +16,7 @@ import { extractTenantId, requireTenantAccess } from '../../application/middlewa
 const router = Router();
 const tenantService = new TenantService();
 const controller = new TenantAdminController(tenantService);
+const courtAdminController = new CourtAdminController();
 
 // Todas las rutas requieren autenticación Firebase y rol tenant_admin
 router.use(firebaseAuthMiddleware);
@@ -46,9 +48,13 @@ router.put('/professors/:id', controller.updateProfessor);
 
 // Gestión de canchas
 router.get('/courts', controller.listCourts);
+router.get('/courts/calendar', courtAdminController.getCalendar);
 router.post('/courts', controller.createCourt);
 router.put('/courts/:id', controller.updateCourt);
-router.delete('/courts/:id', controller.deleteCourt);
+router.delete('/courts/:id', courtAdminController.deleteCourt);
+router.post('/courts/:id/blocks', courtAdminController.createBlock);
+router.get('/courts/:id/blocks', courtAdminController.listBlocks);
+router.delete('/courts/:id/blocks/:blockId', courtAdminController.deleteBlock);
 
 // Gestión de pagos (transacciones)
 router.get('/payments', controller.listPayments);

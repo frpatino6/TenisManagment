@@ -1,5 +1,6 @@
 import { Types } from 'mongoose';
 import { BookingModel, BookingDocument } from '../../infrastructure/database/models/BookingModel';
+import { CourtBlockModel } from '../../infrastructure/database/models/CourtBlockModel';
 import { ScheduleModel } from '../../infrastructure/database/models/ScheduleModel';
 import { CourtModel } from '../../infrastructure/database/models/CourtModel';
 import { StudentModel } from '../../infrastructure/database/models/StudentModel';
@@ -11,6 +12,8 @@ import { BalanceService } from './BalanceService';
 import { ScheduleValidationService } from './ScheduleValidationService';
 import { Logger } from '../../infrastructure/services/Logger';
 import { isOnlinePaymentsActive } from './onlinePayments';
+import { CourtLockService } from './CourtLockService';
+import { BookingConflictError } from '../../domain/errors/BookingErrors';
 
 const logger = new Logger({ module: 'BookingService' });
 
@@ -28,11 +31,13 @@ export interface CreateBookingData {
     // Flag to indicate payment was already processed externally (e.g., Wompi)
     // When true, BookingService will NOT create automatic wallet payment
     paymentAlreadyProcessed?: boolean;
+    bookedByAdmin?: boolean;
 }
 
 export class BookingService {
     private tenantService = new TenantService();
     private balanceService = new BalanceService();
+    private courtLockService = new CourtLockService();
 
     /**
      * Checks if a court is available for a given time range.
@@ -137,6 +142,22 @@ export class BookingService {
                 isBlocked: conflictingSchedule.isBlocked,
                 hasStudentId: !!conflictingSchedule.studentId,
                 scheduleStatus: conflictingSchedule.status
+            });
+            return false;
+        }
+
+        const overlappingBlock = await CourtBlockModel.exists({
+            tenantId,
+            courtId,
+            startTime: { $lt: endTime },
+            endTime: { $gt: startTime }
+        });
+
+        if (overlappingBlock) {
+            logger.info('Court conflict found in CourtBlocks', {
+                courtId: courtId.toString(),
+                startTime: startTime.toISOString(),
+                endTime: endTime.toISOString()
             });
             return false;
         }
@@ -258,6 +279,19 @@ export class BookingService {
                     availabilityMap.set(slot.index, false);
                 }
             }
+
+            const blocks = await CourtBlockModel.find({
+                tenantId,
+                courtId,
+                startTime: { $lt: latestEnd },
+                endTime: { $gt: earliestStart }
+            }).lean();
+
+            for (const slot of courtSlots) {
+                if (blocks.some(block => block.startTime < slot.endTime && block.endTime > slot.startTime)) {
+                    availabilityMap.set(slot.index, false);
+                }
+            }
         }
 
         logger.info('Court availability batch check completed', {
@@ -280,11 +314,15 @@ export class BookingService {
 
     /**
      * Creates a booking and updates the schedule/court status.
-     * Centralized logic to be used by controllers and webhooks.
+     * Atomicity: court rentals hold a per-court lock (CourtLockService) while re-checking
+     * availability and inserting the booking; lessons claim the Schedule with
+     * findOneAndUpdate({isAvailable:true}) and revert it if the booking cannot be created.
      */
     async createBooking(data: CreateBookingData): Promise<BookingDocument> {
         const { tenantId, scheduleId, studentId, serviceType, price, courtId, startTime, endTime, paymentAlreadyProcessed } = data;
         const tenant = await this.tenantService.getTenantById(tenantId.toString());
+        let courtLock: { courtId: Types.ObjectId; owner: string } | undefined;
+        let claimedSchedule: { id: Types.ObjectId; previousStatus: string } | undefined;
 
         try {
             // 1. Get student and check balance in THIS tenant
@@ -300,7 +338,7 @@ export class BookingService {
 
             const currentBalance = studentTenant?.balance || 0;
 
-            if (isOnlinePaymentsActive(tenant?.config)) {
+            if (!data.bookedByAdmin && isOnlinePaymentsActive(tenant?.config)) {
                 if (currentBalance < price) {
                     throw new Error('Saldo insuficiente en este centro para realizar esta reserva');
                 }
@@ -321,19 +359,19 @@ export class BookingService {
                     throw new Error('Cancha no encontrada o no está activa');
                 }
 
-                // Check for conflicts
-                const hasConflict = await this.checkCourtConflict(
-                    new Types.ObjectId(tenantId.toString()),
-                    new Types.ObjectId(courtId.toString()),
-                    startTime,
-                    endTime
-                );
+                finalCourtId = new Types.ObjectId(courtId.toString());
+                const tenantObjectId = new Types.ObjectId(tenantId.toString());
 
-                if (hasConflict) {
-                    throw new Error('El horario seleccionado para esta cancha ya está ocupado');
+                if (await this.checkCourtConflict(tenantObjectId, finalCourtId, startTime, endTime)) {
+                    throw new BookingConflictError('El horario seleccionado para esta cancha ya está ocupado');
                 }
 
-                finalCourtId = new Types.ObjectId(courtId.toString());
+                courtLock = { courtId: finalCourtId, owner: await this.courtLockService.acquire(finalCourtId) };
+
+                if (await this.checkCourtConflict(tenantObjectId, finalCourtId, startTime, endTime)) {
+                    throw new BookingConflictError('El horario seleccionado para esta cancha ya está ocupado');
+                }
+
                 bookingStartTime = startTime;
 
             } else {
@@ -344,7 +382,7 @@ export class BookingService {
 
                 const schedule = await ScheduleModel.findById(scheduleId);
                 if (!schedule || !schedule.isAvailable) {
-                    throw new Error('El horario ya no está disponible');
+                    throw new BookingConflictError('El horario ya no está disponible');
                 }
 
                 // Validate that schedule doesn't have conflict with court_rental booking
@@ -356,15 +394,33 @@ export class BookingService {
                     );
 
                     if (hasConflict) {
-                        throw new Error('El horario seleccionado no está disponible debido a un alquiler de cancha');
+                        throw new BookingConflictError('El horario seleccionado no está disponible debido a un alquiler de cancha');
+                    }
+
+                    const scheduleCourtId = new Types.ObjectId(schedule.courtId.toString());
+                    courtLock = { courtId: scheduleCourtId, owner: await this.courtLockService.acquire(scheduleCourtId) };
+
+                    const courtFree = await this.isCourtAvailable(
+                        new Types.ObjectId(tenantId.toString()),
+                        scheduleCourtId,
+                        schedule.startTime,
+                        schedule.endTime,
+                        schedule._id
+                    );
+                    if (!courtFree) {
+                        throw new BookingConflictError('La cancha asignada a este horario ya está ocupada o bloqueada');
                     }
                 }
 
-                // Update schedule status
-                schedule.isAvailable = false;
-                schedule.status = data.status || 'pending';
-                schedule.studentId = new Types.ObjectId(studentId.toString());
-                await schedule.save();
+                const claimed = await ScheduleModel.findOneAndUpdate(
+                    { _id: schedule._id, isAvailable: true },
+                    { $set: { isAvailable: false, status: data.status || 'pending', studentId: new Types.ObjectId(studentId.toString()) } },
+                    { new: true }
+                );
+                if (!claimed) {
+                    throw new BookingConflictError('El horario ya no está disponible');
+                }
+                claimedSchedule = { id: claimed._id, previousStatus: schedule.status || 'pending' };
 
                 finalCourtId = schedule.courtId;
                 professorId = schedule.professorId;
@@ -398,6 +454,11 @@ export class BookingService {
             if (professorId) bookingData.professorId = professorId;
 
             const booking = await BookingModel.create(bookingData);
+            claimedSchedule = undefined;
+            if (courtLock) {
+                await this.courtLockService.release(courtLock.courtId, courtLock.owner);
+                courtLock = undefined;
+            }
 
             // 6. ALWAYS deduct balance from StudentTenant (creates debt)
             // Get balance BEFORE deduction to check if it was sufficient
@@ -486,7 +547,7 @@ export class BookingService {
                 }
             }
             
-            if (wasPaidWithBalance && enableOnlinePayments && !paymentAlreadyProcessed && !existingPayment && !existingCardPayment && !paymentToLink) {
+            if (price > 0 && wasPaidWithBalance && enableOnlinePayments && !paymentAlreadyProcessed && !existingPayment && !existingCardPayment && !paymentToLink) {
                 await PaymentModel.create({
                     tenantId: new Types.ObjectId(tenantId.toString()),
                     studentId: new Types.ObjectId(studentId.toString()),
@@ -537,8 +598,18 @@ export class BookingService {
 
             return booking;
         } catch (error) {
+            if (claimedSchedule) {
+                await ScheduleModel.updateOne(
+                    { _id: claimedSchedule.id },
+                    { $set: { isAvailable: true, status: claimedSchedule.previousStatus }, $unset: { studentId: '' } }
+                );
+            }
             logger.error('Error creating booking in service', { error: (error as Error).message, data });
             throw error;
+        } finally {
+            if (courtLock) {
+                await this.courtLockService.release(courtLock.courtId, courtLock.owner);
+            }
         }
     }
 
@@ -598,25 +669,35 @@ export class BookingService {
         }
 
         const courtIdToCheck = newCourtId ?? (booking.courtId as Types.ObjectId);
-        const available = await this.isCourtAvailable(
-            tenantId,
-            courtIdToCheck,
-            newStartTime,
-            newEndTime,
-            undefined,
-            bookingId
-        );
+        const conflictMessage = 'El horario seleccionado ya está ocupado';
+        let owner: string | undefined;
 
-        if (!available) {
-            throw new Error('El horario seleccionado ya está ocupado');
-        }
+        try {
+            owner = await this.courtLockService.acquire(courtIdToCheck);
+            const available = await this.isCourtAvailable(
+                tenantId,
+                courtIdToCheck,
+                newStartTime,
+                newEndTime,
+                undefined,
+                bookingId
+            );
 
-        booking.bookingDate = newStartTime;
-        booking.endTime = newEndTime;
-        if (newCourtId) {
-            booking.courtId = newCourtId;
+            if (!available) {
+                throw new BookingConflictError(conflictMessage);
+            }
+
+            booking.bookingDate = newStartTime;
+            booking.endTime = newEndTime;
+            if (newCourtId) {
+                booking.courtId = newCourtId;
+            }
+            await booking.save();
+        } finally {
+            if (owner) {
+                await this.courtLockService.release(courtIdToCheck, owner);
+            }
         }
-        await booking.save();
 
         return booking;
     }

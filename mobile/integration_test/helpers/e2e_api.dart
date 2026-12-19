@@ -7,7 +7,10 @@ import 'package:http/http.dart' as http;
 import 'package:tennis_management/core/utils/club_time.dart';
 import '../test_credentials.dart';
 
-const _baseUrl = 'https://tenismanagment.onrender.com/api';
+const _baseUrl = String.fromEnvironment(
+  'API_BASE_URL',
+  defaultValue: 'https://tenismanagment.onrender.com/api',
+);
 const _price = 50000;
 
 /// Sesión por API de un usuario de prueba, en una app de Firebase secundaria
@@ -67,11 +70,12 @@ class ApiSession {
 }
 
 class TestBooking {
-  TestBooking(this.id, this.scheduleId, this.start);
+  TestBooking(this.id, this.scheduleId, this.start, this.price);
 
   final String id;
   final String scheduleId;
   final DateTime start;
+  final num price;
 
   /// Hora guardada, tal como la muestran las pantallas.
   String get time =>
@@ -198,7 +202,12 @@ class E2eFixture {
       },
     );
     studentId = created['studentId'] as String;
-    final booking = TestBooking(created['id'] as String, scheduleId, start);
+    final booking = TestBooking(
+      created['id'] as String,
+      scheduleId,
+      start,
+      created['price'] as num,
+    );
     _bookings.add(booking);
     if (paid) {
       await admin.call('PATCH', '/tenant/bookings/${booking.id}/confirm', {

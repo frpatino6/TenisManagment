@@ -9,6 +9,7 @@ import '../../domain/repositories/tenant_admin_repository.dart';
 import '../../domain/models/tenant_metrics_model.dart';
 import '../../domain/models/tenant_config_model.dart';
 import '../../domain/models/tenant_professor_model.dart';
+import '../../domain/exceptions/court_exceptions.dart';
 import '../../domain/models/tenant_court_model.dart';
 import '../../domain/models/tenant_booking_model.dart';
 import '../../domain/models/booking_stats_model.dart';
@@ -847,6 +848,15 @@ class TenantAdminRepositoryImpl implements TenantAdminRepository {
         throw AuthException.tokenExpired();
       } else if (response.statusCode == 404) {
         throw TenantException.notFound();
+      } else if (response.statusCode == 409) {
+        final payload = json.decode(response.body);
+        final message = payload is Map<String, dynamic>
+            ? payload['message']?.toString()
+            : null;
+        throw CourtHasFutureBookingsException(
+          message ??
+              'La cancha tiene reservas futuras; desactívala en su lugar',
+        );
       } else if (response.statusCode >= 500) {
         throw NetworkException.serverError(statusCode: response.statusCode);
       } else {
@@ -1621,13 +1631,15 @@ class TenantAdminRepositoryImpl implements TenantAdminRepository {
       } else if (response.statusCode == 400) {
         final errorData = json.decode(response.body);
         throw ValidationException(
-          errorData['error']?.toString() ?? 'Datos de reserva inválidos',
+          (errorData['message'] ?? errorData['error'])?.toString() ??
+              'Datos de reserva inválidos',
           code: 'INVALID_BOOKING_DATA',
         );
       } else if (response.statusCode == 409) {
         final errorData = json.decode(response.body);
         throw ValidationException(
-          errorData['error']?.toString() ?? 'Conflicto de horario',
+          (errorData['message'] ?? errorData['error'])?.toString() ??
+              'La franja está ocupada o bloqueada',
           code: 'BOOKING_CONFLICT',
         );
       } else if (response.statusCode >= 500) {

@@ -10,7 +10,6 @@ import 'helpers/e2e_ui.dart';
 void main() {
   initE2eBinding();
 
-  const price = 50000;
   const studentBookings = 'Mis Reservas';
 
   Future<void> studentCancels(
@@ -67,11 +66,11 @@ void main() {
     await studentCancels(
       tester,
       outside,
-      'Se devolverán ${CurrencyUtils.format(price.toDouble())} a tu saldo del club',
+      'Se devolverán ${CurrencyUtils.format(outside.price.toDouble())} a tu saldo del club',
       '01-alumno-fuera-plazo',
     );
     expect(await fixture.status(outside), 'cancelled');
-    expect(await fixture.balance() - before, price);
+    expect(await fixture.balance() - before, outside.price);
     debugPrint('CHECK alumno-fuera-de-plazo-devuelve: OK');
 
     before = await fixture.balance();
@@ -120,7 +119,7 @@ void main() {
     await waitFor(tester, find.textContaining('Reserva cancelada'));
     await shot(tester, '05-profesor-resultado');
     expect(await fixture.status(byProfessor), 'cancelled');
-    expect(await fixture.balance() - before, price);
+    expect(await fixture.balance() - before, byProfessor.price);
     debugPrint('CHECK profesor-devuelve-todo: OK');
     await logout(tester);
 
@@ -149,7 +148,7 @@ void main() {
     await waitFor(tester, find.text('Reserva cancelada exitosamente'));
     await shot(tester, '07-admin-resultado');
     expect(await fixture.status(byAdmin), 'cancelled');
-    expect(await fixture.balance() - before, price);
+    expect(await fixture.balance() - before, byAdmin.price);
     debugPrint('CHECK admin-devuelve-todo: OK');
 
     await back(tester);

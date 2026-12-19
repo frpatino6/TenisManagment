@@ -12,6 +12,7 @@ import { AuthUserModel, UserRole } from '../../infrastructure/database/models/Au
 import { TenantService } from '../services/TenantService';
 import { BookingService } from '../services/BookingService';
 import { BalanceService } from '../services/BalanceService';
+import { BookingInfoPriceService, BookingPriceInfo } from '../services/BookingInfoPriceService';
 import { StudentTenantModel } from '../../infrastructure/database/models/StudentTenantModel';
 import { Logger } from '../../infrastructure/services/Logger';
 
@@ -31,9 +32,22 @@ export class PaymentController {
     private tenantService = new TenantService();
     private bookingService = new BookingService();
     private balanceService = new BalanceService();
+    private bookingInfoPriceService = new BookingInfoPriceService();
 
     constructor(paymentGateway: PaymentGateway) {
         this.paymentGateway = paymentGateway;
+    }
+
+    private async resolveServerPrice(
+        tenantId: string,
+        bInfo: BookingPriceInfo,
+        paidAmount: number
+    ): Promise<number> {
+        const serverPrice = await this.bookingInfoPriceService.resolvePrice(tenantId, bInfo);
+        if (paidAmount < serverPrice) {
+            throw new Error(`Monto pagado ${paidAmount} menor al precio de la reserva ${serverPrice}`);
+        }
+        return serverPrice;
     }
 
     /**
@@ -263,12 +277,13 @@ export class PaymentController {
                             // Booking doesn't exist, create it
                             try {
                                 this.logger.info(`[PaymentController] Auto-booking for ref: ${reference}`);
+                                const serverPrice = await this.resolveServerPrice(transaction.tenantId.toString(), bInfo, result.amount);
                                 const booking = await this.bookingService.createBooking({
                                     tenantId: transaction.tenantId.toString(),
                                     studentId: transaction.studentId.toString(),
                                     scheduleId: bInfo.scheduleId,
                                     serviceType: bInfo.serviceType,
-                                    price: bInfo.price,
+                                    price: serverPrice,
                                     status: 'confirmed',
                                     // Pass court rental fields if present in metadata
                                     courtId: bInfo.courtId,
@@ -576,12 +591,13 @@ export class PaymentController {
                                 // Booking doesn't exist, create it
                                 try {
                                     this.logger.info(`[PaymentController] Auto-booking in getTransactionStatus for ref: ${result.reference}`);
+                                    const serverPrice = await this.resolveServerPrice(transaction.tenantId.toString(), bInfo, result.amount);
                                     const booking = await this.bookingService.createBooking({
                                         tenantId: transaction.tenantId.toString(),
                                         studentId: transaction.studentId.toString(),
                                         scheduleId: bInfo.scheduleId,
                                         serviceType: bInfo.serviceType,
-                                        price: bInfo.price,
+                                        price: serverPrice,
                                         courtId: bInfo.courtId,
                                         startTime: bInfo.startTime,
                                         endTime: bInfo.endTime,

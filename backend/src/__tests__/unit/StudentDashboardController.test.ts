@@ -1412,6 +1412,24 @@ describe('StudentDashboardController', () => {
       jest.clearAllMocks();
     });
 
+    it('should return 409 if the schedule is no longer available', async () => {
+      mockRequest.user = { uid: 'test-uid' };
+      mockRequest.body = { scheduleId: 'schedule-id', serviceType: 'individual_class', price: 50000 };
+
+      const { AuthUserModel } = require('../../infrastructure/database/models/AuthUserModel');
+      const { StudentModel } = require('../../infrastructure/database/models/StudentModel');
+      const { ScheduleModel } = require('../../infrastructure/database/models/ScheduleModel');
+
+      AuthUserModel.findOne.mockResolvedValue({ _id: 'auth-user-id' });
+      StudentModel.findOne.mockResolvedValue({ _id: 'student-id' });
+      ScheduleModel.findById.mockResolvedValue({ _id: 'schedule-id', isAvailable: false });
+
+      await controller.bookLesson(mockRequest, mockResponse);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(409);
+      expect(mockResponse.json).toHaveBeenCalledWith(expect.objectContaining({ success: false }));
+    });
+
     it('should return 403 if professor is not active in tenant', async () => {
       // Arrange
       const firebaseUid = 'test-uid';
@@ -1530,11 +1548,146 @@ describe('StudentDashboardController', () => {
       // Recreate controller to use the mocked BookingService
       controller = new StudentDashboardController();
 
+      mockRequest.body.price = 0.01;
+      ProfessorModel.findById.mockResolvedValue({ _id: professorId, pricing: { individualClass: 70000 } });
+      require('../../infrastructure/database/models/SystemConfigModel').SystemConfigModel.findOne.mockResolvedValue(null);
+
       // Act
       await controller.bookLesson(mockRequest, mockResponse);
 
       // Assert
       expect(mockResponse.status).toHaveBeenCalledWith(201);
+      expect(mockCreateBooking).toHaveBeenCalledWith(expect.objectContaining({ price: 70000 }));
+    });
+
+    it('usa el precio fijado por el centro por encima del del profesor', async () => {
+      const { AuthUserModel } = require('../../infrastructure/database/models/AuthUserModel');
+      const { StudentModel } = require('../../infrastructure/database/models/StudentModel');
+      const { ScheduleModel } = require('../../infrastructure/database/models/ScheduleModel');
+      const { ProfessorModel } = require('../../infrastructure/database/models/ProfessorModel');
+      const { ProfessorTenantModel } = require('../../infrastructure/database/models/ProfessorTenantModel');
+      const { BookingService } = require('../../application/services/BookingService');
+
+      mockRequest.user = { uid: 'test-uid' };
+      mockRequest.body = { scheduleId: 'schedule-id', serviceType: 'individual_class', price: 1 };
+      AuthUserModel.findOne.mockResolvedValue({ _id: 'auth-user-id' });
+      StudentModel.findOne.mockResolvedValue({ _id: 'student-id' });
+      require('../../infrastructure/database/models/StudentTenantModel').StudentTenantModel.findOne.mockResolvedValue({ isActive: true });
+      ScheduleModel.findById.mockResolvedValue({
+        _id: 'schedule-id',
+        professorId: 'professor-id',
+        tenantId: 'tenant-id',
+        isAvailable: true,
+      });
+      ProfessorModel.findById.mockResolvedValue({ _id: 'professor-id', pricing: { individualClass: 70000 } });
+      ProfessorTenantModel.findOne.mockResolvedValue({ pricing: { individualClass: 90000 } });
+      require('../../infrastructure/database/models/SystemConfigModel').SystemConfigModel.findOne.mockResolvedValue(null);
+      // @ts-expect-error - Jest mock type issue
+      const createBooking = jest.fn().mockResolvedValue({ _id: 'booking-id', studentId: 'student-id', status: 'confirmed' });
+      // @ts-expect-error - Jest mock type issue
+      (BookingService as any).mockImplementation(() => ({ createBooking }));
+      controller = new StudentDashboardController();
+
+      await controller.bookLesson(mockRequest, mockResponse);
+
+      expect(ProfessorTenantModel.findOne).toHaveBeenCalledWith({ professorId: 'professor-id', tenantId: 'tenant-id' });
+      expect(createBooking).toHaveBeenCalledWith(expect.objectContaining({ price: 90000 }));
+    });
+  });
+  describe('bookCourt - aislamiento por tenant', () => {
+    const courtTenantId = new Types.ObjectId();
+    let createBooking: jest.Mock;
+
+    const setup = () => {
+      const { AuthUserModel } = require('../../infrastructure/database/models/AuthUserModel');
+      const { StudentModel } = require('../../infrastructure/database/models/StudentModel');
+      const { CourtModel } = require('../../infrastructure/database/models/CourtModel');
+      const { BookingService } = require('../../application/services/BookingService');
+      AuthUserModel.findOne.mockResolvedValue({ _id: 'auth-user-id' });
+      StudentModel.findOne.mockResolvedValue({ _id: new Types.ObjectId() });
+      StudentModel.findById = jest.fn().mockResolvedValue({ _id: new Types.ObjectId() });
+      CourtModel.findById.mockResolvedValue({ _id: 'court-id', isActive: true, tenantId: courtTenantId, price: 20000 });
+      createBooking = jest.fn().mockResolvedValue({ _id: 'booking-id', studentId: 'sid', serviceType: 'court_rental', status: 'confirmed', price: 10, createdAt: new Date() });
+      (BookingService as any).mockImplementation(() => ({ createBooking }));
+      controller = new StudentDashboardController();
+      (controller as any).tenantService = { isStudentMember: jest.fn().mockResolvedValue(true) };
+      mockRequest.body = {
+        courtId: 'court-id',
+        startTime: '2031-01-10T10:00:00.000Z',
+        endTime: '2031-01-10T11:00:00.000Z',
+        price: 10,
+        studentId: new Types.ObjectId().toString(),
+      };
+    };
+
+    beforeEach(() => {
+      jest.clearAllMocks();
+      setup();
+    });
+
+    it('rechaza con 403 a un admin sin tenant en el contexto', async () => {
+      mockRequest.user = { uid: 'uid', role: 'tenant_admin' };
+      mockRequest.tenantId = undefined;
+      await controller.bookCourt(mockRequest, mockResponse);
+      expect(mockResponse.status).toHaveBeenCalledWith(403);
+      expect(createBooking).not.toHaveBeenCalled();
+    });
+
+    it('rechaza con 403 a un admin de otro tenant', async () => {
+      mockRequest.user = { uid: 'uid', role: 'tenant_admin' };
+      mockRequest.tenantId = new Types.ObjectId().toString();
+      await controller.bookCourt(mockRequest, mockResponse);
+      expect(mockResponse.status).toHaveBeenCalledWith(403);
+      expect(createBooking).not.toHaveBeenCalled();
+    });
+
+    it('permite al admin del tenant correcto y marca bookedByAdmin', async () => {
+      mockRequest.user = { uid: 'uid', role: 'tenant_admin' };
+      mockRequest.tenantId = courtTenantId.toString();
+      await controller.bookCourt(mockRequest, mockResponse);
+      expect(mockResponse.status).toHaveBeenCalledWith(201);
+      expect(createBooking).toHaveBeenCalledWith(expect.objectContaining({ bookedByAdmin: true }));
+    });
+
+    it('ignora el price del body y cobra court.price por 1 hora', async () => {
+      mockRequest.user = { uid: 'uid', role: 'student' };
+      mockRequest.body.price = 0.01;
+      await controller.bookCourt(mockRequest, mockResponse);
+      expect(createBooking).toHaveBeenCalledWith(expect.objectContaining({ price: 20000 }));
+    });
+
+    it('cobra 1.5 h y 2 h proporcionalmente', async () => {
+      mockRequest.user = { uid: 'uid', role: 'student' };
+      mockRequest.body.endTime = '2031-01-10T11:30:00.000Z';
+      await controller.bookCourt(mockRequest, mockResponse);
+      expect(createBooking).toHaveBeenLastCalledWith(expect.objectContaining({ price: 30000 }));
+      mockRequest.body.endTime = '2031-01-10T12:00:00.000Z';
+      await controller.bookCourt(mockRequest, mockResponse);
+      expect(createBooking).toHaveBeenLastCalledWith(expect.objectContaining({ price: 40000 }));
+    });
+
+    it('admin con studentId usa el precio calculado, no el del body', async () => {
+      mockRequest.user = { uid: 'uid', role: 'tenant_admin' };
+      mockRequest.tenantId = courtTenantId.toString();
+      mockRequest.body.price = 1;
+      await controller.bookCourt(mockRequest, mockResponse);
+      expect(createBooking).toHaveBeenCalledWith(expect.objectContaining({ price: 20000, bookedByAdmin: true }));
+    });
+
+    it('acepta la petición sin price en el body', async () => {
+      mockRequest.user = { uid: 'uid', role: 'student' };
+      delete mockRequest.body.price;
+      await controller.bookCourt(mockRequest, mockResponse);
+      expect(mockResponse.status).toHaveBeenCalledWith(201);
+    });
+
+    it('un estudiante que envía studentId no activa bookedByAdmin', async () => {
+      mockRequest.user = { uid: 'uid', role: 'student' };
+      mockRequest.tenantId = undefined;
+      mockRequest.body.bookedByAdmin = true;
+      await controller.bookCourt(mockRequest, mockResponse);
+      expect(mockResponse.status).toHaveBeenCalledWith(201);
+      expect(createBooking).toHaveBeenCalledWith(expect.objectContaining({ bookedByAdmin: false }));
     });
   });
 });

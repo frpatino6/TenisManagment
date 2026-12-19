@@ -533,36 +533,6 @@ describe('TenantAdminController', () => {
     });
   });
 
-  describe('deleteCourt', () => {
-    it('should delete a court', async () => {
-      const court = await CourtModel.create({
-        tenantId: new Types.ObjectId(tenantId),
-        name: 'Cancha 1',
-        type: 'tennis',
-        price: 50,
-        isActive: true,
-      });
-
-      mockRequest.params = { id: court._id.toString() };
-
-      await controller.deleteCourt(mockRequest as Request, mockResponse as Response);
-
-      expect(mockResponse.json).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: 'Cancha eliminada exitosamente',
-        }),
-      );
-    });
-
-    it('should return 404 if court does not exist', async () => {
-      mockRequest.params = { id: new Types.ObjectId().toString() };
-
-      await controller.deleteCourt(mockRequest as Request, mockResponse as Response);
-
-      expect(mockResponse.status).toHaveBeenCalledWith(404);
-    });
-  });
-
   describe('getMetrics', () => {
     it('should return tenant metrics', async () => {
       // Create test data
@@ -922,6 +892,22 @@ describe('TenantAdminController', () => {
 
       const updatedSchedule = await ScheduleModel.findById(schedule._id);
       expect(updatedSchedule?.isAvailable).toBe(true);
+    });
+  });
+
+  describe('rescheduleBooking', () => {
+    it('responde 409 cuando el servicio lanza BookingConflictError', async () => {
+      const { BookingService } = require('../../application/services/BookingService');
+      const { BookingConflictError } = require('../../domain/errors/BookingErrors');
+      const spy = jest.spyOn(BookingService.prototype, 'rescheduleBooking').mockRejectedValue(new BookingConflictError());
+      mockRequest.params = { id: new Types.ObjectId().toString() };
+      mockRequest.body = { startTime: '2031-01-10T10:00:00.000Z', endTime: '2031-01-10T11:00:00.000Z' };
+
+      await controller.rescheduleBooking(mockRequest as Request, mockResponse as Response);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(409);
+      expect(mockResponse.json).toHaveBeenCalledWith(expect.objectContaining({ success: false }));
+      spy.mockRestore();
     });
   });
 

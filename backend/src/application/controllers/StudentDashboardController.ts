@@ -26,7 +26,10 @@ import { BookingIdParamsSchema } from '../dtos/cancellation';
 import { sendCancellationError, sendValidationError } from './cancellationHttp';
 import { Logger } from '../../infrastructure/services/Logger';
 import { Types } from 'mongoose';
+import { CourtBlockModel } from '../../infrastructure/database/models/CourtBlockModel';
 import { clubNow } from '../../domain/services/ClubTime';
+import { BookingConflictError } from '../../domain/errors/BookingErrors';
+import { BookingPriceService } from '../services/BookingPriceService';
 
 // Default base pricing
 const DEFAULT_BASE_PRICING = {
@@ -465,21 +468,11 @@ export class StudentDashboardController {
         const prof = pt.professorId;
         if (!prof) return null;
 
-        // Use tenant-specific pricing if available, otherwise professor's pricing, otherwise base pricing
-        const effectivePricing = {
-          individualClass:
-            pt.pricing?.individualClass ??
-            prof.pricing?.individualClass ??
-            basePricing.individualClass,
-          groupClass:
-            pt.pricing?.groupClass ??
-            prof.pricing?.groupClass ??
-            basePricing.groupClass,
-          courtRental:
-            pt.pricing?.courtRental ??
-            prof.pricing?.courtRental ??
-            basePricing.courtRental,
-        };
+        const effectivePricing = BookingPriceService.resolveEffectivePricing(
+          basePricing,
+          prof.pricing,
+          pt.pricing
+        );
 
         return {
           id: prof._id.toString(),
@@ -924,7 +917,7 @@ export class StudentDashboardController {
         return res.status(401).json({ error: 'Usuario no autenticado' });
       }
 
-      const { scheduleId, serviceType, price } = req.body;
+      const { scheduleId, serviceType } = req.body;
 
 
       if (!scheduleId) {
@@ -933,10 +926,6 @@ export class StudentDashboardController {
 
       if (!serviceType) {
         return res.status(400).json({ error: 'serviceType es requerido' });
-      }
-
-      if (!price || price <= 0) {
-        return res.status(400).json({ error: 'price es requerido y debe ser mayor a 0' });
       }
 
       // Get student
@@ -958,7 +947,7 @@ export class StudentDashboardController {
       }
 
       if (!schedule.isAvailable) {
-        return res.status(400).json({ error: 'Este horario ya no está disponible' });
+        return res.status(409).json({ success: false, message: 'Este horario ya no está disponible' });
       }
 
       // Get professor from schedule
@@ -973,13 +962,28 @@ export class StudentDashboardController {
         return res.status(403).json({ success: false, message: NOT_A_MEMBER });
       }
 
+      const baseConfig = await SystemConfigModel.findOne({ key: 'base_pricing' });
+      const professorTenant = await ProfessorTenantModel.findOne({
+        professorId: schedule.professorId,
+        tenantId,
+      });
+      const lessonPrice = BookingPriceService.resolveLessonPrice(
+        String(serviceType),
+        professor.pricing,
+        baseConfig?.value || DEFAULT_BASE_PRICING,
+        professorTenant?.pricing
+      );
+      if (lessonPrice === null) {
+        return res.status(400).json({ error: 'serviceType no válido para una clase' });
+      }
+
       // Create booking using service
       const booking = await this.bookingService.createBooking({
         tenantId: tenantId.toString(),
         scheduleId: scheduleId.toString(),
         studentId: student._id.toString(),
         serviceType: serviceType as any,
-        price: price
+        price: lessonPrice
       });
 
       res.status(201).json({
@@ -993,6 +997,9 @@ export class StudentDashboardController {
         createdAt: booking.createdAt
       });
     } catch (error) {
+      if (error instanceof BookingConflictError) {
+        return res.status(409).json({ success: false, message: error.message });
+      }
       console.error('Error booking lesson:', error);
       res.status(500).json({ error: 'Error interno del servidor' });
     }
@@ -1186,7 +1193,7 @@ export class StudentDashboardController {
         return res.status(401).json({ error: 'Usuario no autenticado' });
       }
 
-      const { courtId, startTime, endTime, price, studentId } = req.body;
+      const { courtId, startTime, endTime, studentId } = req.body;
 
       if (!courtId) {
         return res.status(400).json({ error: 'courtId es requerido' });
@@ -1194,10 +1201,6 @@ export class StudentDashboardController {
 
       if (!startTime || !endTime) {
         return res.status(400).json({ error: 'startTime y endTime son requeridos' });
-      }
-
-      if (!price || price <= 0) {
-        return res.status(400).json({ error: 'price es requerido y debe ser mayor a 0' });
       }
 
       let student;
@@ -1233,7 +1236,7 @@ export class StudentDashboardController {
         return res.status(400).json({ error: 'La cancha no tiene un tenant asociado' });
       }
 
-      if (req.user?.role === 'tenant_admin' && req.tenantId && tenantId.toString() !== req.tenantId) {
+      if (req.user?.role === 'tenant_admin' && (!req.tenantId || tenantId.toString() !== req.tenantId)) {
         return res.status(403).json({ error: 'No tienes acceso a crear reservas en este centro' });
       }
 
@@ -1246,9 +1249,19 @@ export class StudentDashboardController {
       const requestedEnd = new Date(endTime);
 
       // Validate date range
+      if (Number.isNaN(requestedStart.getTime()) || Number.isNaN(requestedEnd.getTime())) {
+        return res.status(400).json({ error: 'startTime y endTime deben ser fechas válidas' });
+      }
+
       if (requestedStart >= requestedEnd) {
         return res.status(400).json({ error: 'La hora de inicio debe ser anterior a la hora de fin' });
       }
+
+      if (typeof court.price !== 'number' || court.price < 0) {
+        return res.status(400).json({ error: 'La cancha no tiene un precio configurado' });
+      }
+
+      const courtPrice = BookingPriceService.calculateCourtPrice(court.price, requestedStart, requestedEnd);
 
       // Check for conflicting bookings for this specific court
       // We need to check both court_rental and lessons that have this court assigned
@@ -1264,7 +1277,8 @@ export class StudentDashboardController {
         startTime: requestedStart,
         endTime: requestedEnd,
         serviceType: 'court_rental',
-        price: price
+        price: courtPrice,
+        bookedByAdmin: Boolean(studentId) && req.user?.role === 'tenant_admin'
       });
 
       res.status(201).json({
@@ -1279,6 +1293,9 @@ export class StudentDashboardController {
         createdAt: booking.createdAt
       });
     } catch (error) {
+      if (error instanceof BookingConflictError) {
+        return res.status(409).json({ success: false, message: error.message });
+      }
       console.error('Error booking court:', error);
       const errorMessage = error instanceof Error ? error.message : String(error);
       const errorStack = error instanceof Error ? error.stack : 'No stack trace';
@@ -1667,6 +1684,21 @@ export class StudentDashboardController {
           bookedSlots.add(`${hour.toString().padStart(2, '0')}:00`);
         }
       });
+
+      const courtBlocks = await CourtBlockModel.find({
+        tenantId: new Types.ObjectId(tenantId),
+        courtId: new Types.ObjectId(courtId),
+        startTime: { $lt: queryEnd },
+        endTime: { $gt: queryStart },
+      }).lean();
+
+      for (let hour = 0; hour < 24; hour++) {
+        const slotStart = new Date(targetDate.getTime() + hour * 60 * 60 * 1000);
+        const slotEnd = new Date(slotStart.getTime() + 60 * 60 * 1000);
+        if (courtBlocks.some(block => block.startTime < slotEnd && block.endTime > slotStart)) {
+          bookedSlots.add(`${hour.toString().padStart(2, '0')}:00`);
+        }
+      }
 
       // Generate all possible slots based on operating hours (in local time)     
       for (let hour = startHour; hour < endHour; hour++) {

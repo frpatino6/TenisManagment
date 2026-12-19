@@ -1,21 +1,25 @@
 # Handoff
 
-Actualizado: 2026-12-17 (spec 005 cerrada y desplegada; zona horaria corregida)
+Actualizado: 2026-12-18 (spec 007 implementada y probada, PR #186 abierto)
 
 ## Estado
-- En `main` y en `Done`: specs 001, 002, 003, 004, 005 y 022. Las demás siguen en `Draft`. PR mergeados hasta #184.
+- En `main` y en `Done`: specs 001, 002, 003, 004, 005 y 022. Las demás siguen en `Draft`. PR mergeados hasta #185.
 - Versiones: backend 3.5.2 (Render despliega solo al mergear en `main`; `/health` no muestra versión) y web 3.1.1 publicada en Firebase Hosting.
 - Saldos iniciales: ejecutado `npm run balance:opening -- --apply` en `tennis_mgmt` (0 descuadrados, todos en 0).
 - `main` se reescribió el 2026-12-17 para quitar `Co-Authored-By` de 8 commits. Otras copias del repo deben hacer `git reset --hard origin/main` (borra lo no subido).
-- Tests de integración en `mobile/integration_test/`: `booking_flow_test`, `004_cancellation_refund_test`, `005_money_traceability_test` (helpers en `helpers/`). Pasaron en el simulador contra producción; 004 no se volvió a ejecutar tras mover utilidades a `helpers/`.
-- Sin probar: arreglo de zona horaria en la app/simulador, tarjeta de profesor favorito y grilla de canchas del admin; pago real con Wompi.
+- Tests de integración en `mobile/integration_test/`: `booking_flow_test`, `004_cancellation_refund_test`, `005_money_traceability_test` (helpers en `helpers/`). Pasaron en el simulador contra producción. El 004 se volvió a ejecutar tras el arreglo de zona horaria y pasa completo (clase empezada → 409; clase en 2 h → cancelable sin devolución); el #185 corrigió el test para usar la hora del club (`clubNow()`) y poner la reserva del admin a 30 días (la lista del admin pagina de 20 en 20, de la fecha más lejana a la más cercana).
+- Spec 007 (gestión de canchas): rama `feature/007-gestion-canchas`, PR #186 abierto (sin mergear), spec en `Approved`. Backend 3.6.0 (versión ya subida en su commit). Reserva atómica con lock por cancha, borrar cancha (409 con reservas futuras), bloqueos, calendario por cancha, reserva del admin a nombre del alumno, precio calculado en el servidor (centro > profesor > base; cancha con precio 0 = gratis; Wompi recalcula). Pasan: backend 72 suites/1005 tests, app 585 tests, integración 007 (UI y API), 004 y 005 contra backend local (`API_BASE_URL=http://localhost:3012/api`, con `RATE_LIMIT_MAX=1000000 RATE_LIMIT_AUTH_MAX=1000000`).
+- Tras mergear #186: marcar la spec 007 `Done`. El backend se despliega solo en Render.
+- Limitaciones 007: cobro Wompi real solo con tests unitarios; est2 quedó unido a biosalud por el test; 52 avisos de `flutter analyze` ya existían.
+- Los tests 004/005 crean su reserva a 30 días; las reservas viejas de pruebas se acumulan en la lista del admin (borrar con script si vuelven a tapar la lista).
+- Sin probar: tarjeta de profesor favorito y grilla de canchas del admin; pago real con Wompi.
 
 Ejecutar un test (deja datos de prueba en biosalud):
 `cd mobile && flutter test integration_test/<archivo> -d B574A96E-9F42-4A36-B9B1-12C424C55A40 --dart-define=TEST_USER_PASSWORD='Test123!'`
 
-## Siguiente: spec 006 (avisos y recordatorios)
-- `docs/specs/006-avisos-y-recordatorios/`, en `Draft`; no empezar sin `Approved`. Resolver antes sus decisiones pendientes.
-- Después, 007 (gestión de canchas) fase A.
+## Siguiente
+- Mergear #186 (lo hace el usuario) y marcar 007 `Done`.
+- Spec 006 (avisos y recordatorios) en pausa por decisión del usuario. Sus decisiones ya están resueltas (correo primero y push después, SMTP Brevo, sin opción de apagar recordatorios, cron externo cada 10 min) pero sigue en `Draft`.
 - Implementar con subagentes, una tarea pequeña por agente, anunciando el costo.
 
 ## Decisiones vigentes
@@ -49,6 +53,8 @@ Ejecutar un test (deja datos de prueba en biosalud):
 - Usuarios de prueba (`Test123!`): `est1/prof1/admin1` (biosalud), `est2/prof2/admin2` (hacienda-el-carmen), `super`, todos `@tennis.test`. `est1` pertenece a los dos clubes.
 - En Atlas tocar solo `tennis_mgmt`.
 - Render: `backend/.npmrc` (`include=dev`) es necesario para compilar; no quitarlo. Wompi rechaza direcciones de retorno con `localhost`.
+- Si un integration test falla dentro de `captureAppErrors`, el test se cuelga y no corre la limpieza: pararlo y cancelar a mano las reservas de prueba que queden en biosalud.
+- En macOS no existe `timeout`: usar `perl -e 'alarm N; exec @ARGV' <cmd>`; correr tests con `run_in_background`, sin `sleep`.
 - Los e2e del backend fallan al azar en paralelo; usar `npx jest --runInBand`.
 - `flutter analyze` muestra errores de `mobile/build/ios` y avisos previos; ignorar. Los dos avisos de nombre de archivo de los tests 004/005 son esperados.
 - Un hook formatea Dart al editar; formatear solo archivos tocados.
@@ -56,4 +62,19 @@ Ejecutar un test (deja datos de prueba en biosalud):
 - `gcloud` requiere `export CLOUDSDK_PYTHON=/opt/homebrew/bin/python3.12`.
 
 ## Prompt para la próxima sesión
-Lee `AGENTS.md` y este archivo. Siguiente: spec 006. Responder en español, corto y sencillo; hacer solo lo pedido. No commitear ni desplegar sin pedirlo.
+Lee `AGENTS.md` y este archivo. Siguiente: confirmar el merge del PR #186 y marcar la 007 como `Done`; la 006 está en pausa. Responder en español, corto y sencillo; hacer solo lo pedido. No commitear ni desplegar sin pedirlo.
+
+---
+
+## Handoff: 2026-12-18T18:10:14Z
+
+### Model Summary
+- Spec 007 (gestión de canchas) implementada en `feature/007-gestion-canchas`; PR #186 abierto, sin mergear.
+- Backend 3.6.0: reserva atómica con lock por cancha, borrar cancha (409 con reservas futuras), bloqueos, calendario, reserva del admin a nombre del alumno, precio calculado en el servidor.
+- Revisión del code-reviewer: todos los hallazgos corregidos (precio por centro, Wompi recalcula, cancha gratis, clase con cancha respeta bloqueos, admin de otro club → 403).
+- Pasan backend (72 suites/1005 tests), app (585 tests) e integración 007 (UI y API), 004 y 005 contra backend local.
+- Spec 006 en pausa por decisión del usuario.
+- Limitación: cobro Wompi real solo con tests unitarios.
+
+### Handoff Context (paste into next session)
+Leer `AGENTS.md` y este archivo. El usuario debe mergear el PR #186 (Render despliega solo); después marcar la spec 007 como `Done`. No commitear ni desplegar sin pedirlo. Para correr tests de integración: backend local en PORT 3012 con `RATE_LIMIT_MAX=1000000 RATE_LIMIT_AUTH_MAX=1000000` y `--dart-define=API_BASE_URL=http://localhost:3012/api`. En macOS no hay `timeout`; usar `perl -e 'alarm N; exec @ARGV'` y `run_in_background`. Responder en español, corto y sencillo.

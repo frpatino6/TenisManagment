@@ -5,7 +5,11 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/widgets/error_widget.dart';
+import '../../../../core/exceptions/app_exception.dart';
+import '../../../../core/utils/currency_utils.dart';
 import '../../domain/models/tenant_student_model.dart';
+import '../../domain/repositories/tenant_admin_repository.dart';
+import '../widgets/manual_collection_dialog.dart';
 import '../../domain/models/tenant_debt_report_model.dart';
 import '../providers/tenant_admin_provider.dart';
 
@@ -553,6 +557,27 @@ class _TenantBookingCreationScreenState
     );
   }
 
+  Future<bool> _registerManualCollection(
+    TenantAdminRepository repository,
+    String bookingId,
+    double price,
+  ) async {
+    final collection = await showManualCollectionDialog(
+      context,
+      title: 'Registrar cobro',
+      message:
+          'Registra el cobro de ${CurrencyUtils.format(price)} a ${_selectedStudent!.name}. Si cancelas, la reserva queda con pago pendiente.',
+    );
+    if (collection == null) return false;
+    await repository.confirmBooking(
+      bookingId,
+      paymentStatus: 'paid',
+      method: collection.method,
+      note: collection.note,
+    );
+    return true;
+  }
+
   Future<void> _createBooking() async {
     if (_selectedStudent == null) return;
 
@@ -562,16 +587,24 @@ class _TenantBookingCreationScreenState
       final price = (widget.courtPrice / 60) * _durationMinutes;
 
       final repository = ref.read(tenantAdminRepositoryProvider);
-      await repository.createBooking(
+      final booking = await repository.createBooking(
         courtId: widget.courtId,
         studentId: _selectedStudent!.id,
         startTime: widget.startTime,
         endTime: _endTime,
-        paymentStatus: _paymentMethod == 'wallet' ? 'pending' : 'paid',
+        paymentStatus: 'pending',
         paymentMethod: _paymentMethod == 'wallet' ? 'wallet' : 'cash',
         price: price,
         serviceType: 'court_rental',
       );
+      var pendingCollection = false;
+      if (_paymentMethod != 'wallet') {
+        pendingCollection = !await _registerManualCollection(
+          repository,
+          booking.id,
+          price,
+        );
+      }
 
       ref.invalidate(adminCourtGridDataProvider(widget.date));
       ref.invalidate(tenantBookingsProvider);
@@ -579,7 +612,11 @@ class _TenantBookingCreationScreenState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Reserva creada exitosamente'),
+            content: Text(
+              pendingCollection
+                  ? 'Reserva creada con pago pendiente'
+                  : 'Reserva creada exitosamente',
+            ),
             backgroundColor: Theme.of(context).colorScheme.tertiary,
           ),
         );
@@ -589,7 +626,7 @@ class _TenantBookingCreationScreenState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: ${e.toString()}'),
+            content: Text(e is AppException ? e.userMessage : e.toString()),
             backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );

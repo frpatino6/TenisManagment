@@ -53,7 +53,7 @@ class LeadsTab extends ConsumerWidget {
           child: leads.when(
             loading: () => const PanelLoading(),
             error: (error, _) => PanelError(
-              message: error.toString(),
+              message: panelErrorMessage(error),
               onRetry: () => ref.invalidate(ownerLeadsProvider),
             ),
             data: (page) {

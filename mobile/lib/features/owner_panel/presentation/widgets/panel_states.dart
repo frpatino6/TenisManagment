@@ -105,10 +105,13 @@ String formatPanelDateTime(DateTime? date) {
   return '${formatPanelDate(date)} ${two(date.hour)}:${two(date.minute)}';
 }
 
+String panelErrorMessage(Object error) =>
+    'No pudimos cargar los datos. Intenta de nuevo.';
+
 void showPanelError(BuildContext context, Object error) {
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
-      content: Text(error.toString()),
+      content: Text(panelErrorMessage(error)),
       backgroundColor: Theme.of(context).colorScheme.error,
     ),
   );

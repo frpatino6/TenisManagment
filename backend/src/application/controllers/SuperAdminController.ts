@@ -18,7 +18,6 @@ import { StudentTenantModel } from '../../infrastructure/database/models/Student
 import { Logger } from '../../infrastructure/services/Logger';
 import { RecordAuditUseCase } from '../use-cases/OwnerPanelUseCases';
 import { AuditAction } from '../../domain/entities/AuditLog';
-import { createOwnerPanelUseCases } from '../../infrastructure/di/ownerPanelFactory';
 import {
   TenantAdminInviteService,
   TenantInviteNotFoundError,
@@ -52,7 +51,7 @@ export class SuperAdminController {
   constructor(
     private readonly tenantService: TenantService,
     private readonly inviteService: TenantAdminInviteService = new TenantAdminInviteService(),
-    private readonly recordAudit: RecordAuditUseCase = createOwnerPanelUseCases().recordAudit,
+    private readonly recordAudit: RecordAuditUseCase,
   ) {}
 
   private recordAuditSafely = async (

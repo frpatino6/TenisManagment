@@ -68,7 +68,7 @@ class TenantsTab extends ConsumerWidget {
           child: tenants.when(
             loading: () => const PanelLoading(),
             error: (error, _) => PanelError(
-              message: error.toString(),
+              message: panelErrorMessage(error),
               onRetry: () => ref.invalidate(ownerTenantsProvider),
             ),
             data: (items) {

@@ -40,7 +40,12 @@ void main() {
     await pump(tester, setup: (r) => r.error = Exception('boom'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('boom'), findsOneWidget);
+    expect(find.textContaining('boom'), findsNothing);
+    expect(find.textContaining('Exception'), findsNothing);
+    expect(
+      find.text('No pudimos cargar los datos. Intenta de nuevo.'),
+      findsOneWidget,
+    );
     expect(find.text('Reintentar'), findsOneWidget);
   });
 

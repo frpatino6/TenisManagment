@@ -14,7 +14,7 @@ class AuditTab extends ConsumerWidget {
     return audit.when(
       loading: () => const PanelLoading(),
       error: (error, _) => PanelError(
-        message: error.toString(),
+        message: panelErrorMessage(error),
         onRetry: () => ref.invalidate(ownerAuditProvider),
       ),
       data: (page) {

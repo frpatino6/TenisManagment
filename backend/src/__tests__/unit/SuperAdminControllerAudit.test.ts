@@ -1,3 +1,4 @@
+import { RecordAuditUseCase } from '../../application/use-cases/OwnerPanelUseCases';
 /**
  * Spec 011: auditoría al activar/desactivar club, métricas separadas y búsqueda
  */
@@ -33,7 +34,7 @@ describe('SuperAdminController spec 011', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     const service = { updateTenant } as unknown as TenantService;
-    controller = new SuperAdminController(service, undefined, recordAudit as never);
+    controller = new SuperAdminController(service, undefined, recordAudit as unknown as RecordAuditUseCase);
     updateTenant.mockResolvedValue({ _id: { toString: () => TENANT_ID }, name: 'Club', isActive: true });
   });
 

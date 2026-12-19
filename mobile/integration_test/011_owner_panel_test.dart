@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:tennis_management/core/utils/club_time.dart';
+import 'package:tennis_management/features/owner_panel/domain/models/owner_models.dart';
 import 'helpers/e2e_api.dart';
 import 'helpers/e2e_ui.dart';
 
@@ -75,9 +76,9 @@ void main() {
 
     await tester.enterText(find.byKey(const Key('tenant_search')), clubName);
     await tester.testTextInput.receiveAction(TextInputAction.search);
-    await wait(tester, 3);
+    await waitUntilGone(tester, find.text('Biosalud'));
+    await waitFor(tester, find.widgetWithText(ListTile, clubName));
     expect(find.widgetWithText(ListTile, clubName), findsOneWidget);
-    expect(find.text('Biosalud'), findsNothing);
     await shot(tester, '02-busqueda');
 
     final start = clubNow().add(const Duration(days: 40, minutes: 11));
@@ -147,8 +148,17 @@ void main() {
     await waitFor(tester, find.text(leadClub));
     await shot(tester, '06-prospecto-nuevo');
     await tap(tester, find.byKey(Key('lead_status_$leadId')));
-    await tap(tester, find.text('Contactado').last);
-    await wait(tester, 3);
+    await tap(
+      tester,
+      find.widgetWithText(PopupMenuItem<LeadStatus>, 'Contactado'),
+    );
+    await waitFor(
+      tester,
+      find.descendant(
+        of: find.byKey(Key('lead_status_$leadId')),
+        matching: find.text('Contactado'),
+      ),
+    );
     final leads = await owner.call('GET', '/admin/leads?status=contactado');
     expect(jsonEncode(leads), contains(leadId));
     await shot(tester, '07-prospecto-contactado');

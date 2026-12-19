@@ -25,7 +25,7 @@ class MetricsTab extends ConsumerWidget {
     return metrics.when(
       loading: () => const PanelLoading(),
       error: (error, _) => PanelError(
-        message: error.toString(),
+        message: panelErrorMessage(error),
         onRetry: () => ref.invalidate(ownerMetricsProvider),
       ),
       data: (OwnerMetrics data) => ListView(

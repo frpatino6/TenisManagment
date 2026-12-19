@@ -1,15 +1,15 @@
 # Handoff
 
-Actualizado: 2026-12-18 (spec 007 implementada y probada, PR #186 abierto)
+Actualizado: 2026-12-18 (spec 011 panel del dueño implementada, PR #187 abierto)
 
 ## Estado
-- En `main` y en `Done`: specs 001, 002, 003, 004, 005 y 022. Las demás siguen en `Draft`. PR mergeados hasta #185.
+- En `main` y en `Done`: specs 001, 002, 003, 004, 005, 007 y 022. Las demás siguen en `Draft` (011 incluida). PR mergeados hasta #187.
 - Versiones: backend 3.5.2 (Render despliega solo al mergear en `main`; `/health` no muestra versión) y web 3.1.1 publicada en Firebase Hosting.
 - Saldos iniciales: ejecutado `npm run balance:opening -- --apply` en `tennis_mgmt` (0 descuadrados, todos en 0).
 - `main` se reescribió el 2026-12-17 para quitar `Co-Authored-By` de 8 commits. Otras copias del repo deben hacer `git reset --hard origin/main` (borra lo no subido).
 - Tests de integración en `mobile/integration_test/`: `booking_flow_test`, `004_cancellation_refund_test`, `005_money_traceability_test` (helpers en `helpers/`). Pasaron en el simulador contra producción. El 004 se volvió a ejecutar tras el arreglo de zona horaria y pasa completo (clase empezada → 409; clase en 2 h → cancelable sin devolución); el #185 corrigió el test para usar la hora del club (`clubNow()`) y poner la reserva del admin a 30 días (la lista del admin pagina de 20 en 20, de la fecha más lejana a la más cercana).
-- Spec 007 (gestión de canchas): rama `feature/007-gestion-canchas`, PR #186 abierto (sin mergear), spec en `Approved`. Backend 3.6.0 (versión ya subida en su commit). Reserva atómica con lock por cancha, borrar cancha (409 con reservas futuras), bloqueos, calendario por cancha, reserva del admin a nombre del alumno, precio calculado en el servidor (centro > profesor > base; cancha con precio 0 = gratis; Wompi recalcula). Pasan: backend 72 suites/1005 tests, app 585 tests, integración 007 (UI y API), 004 y 005 contra backend local (`API_BASE_URL=http://localhost:3012/api`, con `RATE_LIMIT_MAX=1000000 RATE_LIMIT_AUTH_MAX=1000000`).
-- Tras mergear #186: marcar la spec 007 `Done`. El backend se despliega solo en Render.
+- Spec 007 mergeada (#186, `Done`), backend 3.6.0. Reserva atómica con lock por cancha, bloqueos, calendario, precio calculado en el servidor.
+- Spec 011 (panel del dueño): rama `feature/011-panel-del-dueno`, PR #187 mergeado, spec `Done`. Backend 3.7.0 (versión ya subida en commit aparte). Tras el code-review se corrigieron 3 menores (recordAudit obligatorio en `SuperAdminController`, mensajes de error amigables, esperas por condición en el test) y se rechazaron 3 a propósito. Pasan backend 76 suites/1033 tests, app 602 tests (antes de los últimos arreglos, luego owner_panel+router 24) e integración `011_owner_panel_test.dart`.
 - Limitaciones 007: cobro Wompi real solo con tests unitarios; est2 quedó unido a biosalud por el test; 52 avisos de `flutter analyze` ya existían.
 - Los tests 004/005 crean su reserva a 30 días; las reservas viejas de pruebas se acumulan en la lista del admin (borrar con script si vuelven a tapar la lista).
 - Sin probar: tarjeta de profesor favorito y grilla de canchas del admin; pago real con Wompi.
@@ -18,7 +18,7 @@ Ejecutar un test (deja datos de prueba en biosalud):
 `cd mobile && flutter test integration_test/<archivo> -d B574A96E-9F42-4A36-B9B1-12C424C55A40 --dart-define=TEST_USER_PASSWORD='Test123!'`
 
 ## Siguiente
-- Mergear #186 (lo hace el usuario) y marcar 007 `Done`.
+- Elegir la siguiente spec (008 y 006 siguen en `Draft`).
 - Spec 006 (avisos y recordatorios) en pausa por decisión del usuario. Sus decisiones ya están resueltas (correo primero y push después, SMTP Brevo, sin opción de apagar recordatorios, cron externo cada 10 min) pero sigue en `Draft`.
 - Implementar con subagentes, una tarea pequeña por agente, anunciando el costo.
 
@@ -78,3 +78,44 @@ Lee `AGENTS.md` y este archivo. Siguiente: confirmar el merge del PR #186 y marc
 
 ### Handoff Context (paste into next session)
 Leer `AGENTS.md` y este archivo. El usuario debe mergear el PR #186 (Render despliega solo); después marcar la spec 007 como `Done`. No commitear ni desplegar sin pedirlo. Para correr tests de integración: backend local en PORT 3012 con `RATE_LIMIT_MAX=1000000 RATE_LIMIT_AUTH_MAX=1000000` y `--dart-define=API_BASE_URL=http://localhost:3012/api`. En macOS no hay `timeout`; usar `perl -e 'alarm N; exec @ARGV'` y `run_in_background`. Responder en español, corto y sencillo.
+
+---
+
+## Handoff: 2026-12-18T21:00:00Z
+
+### Current Task State
+Spec 011 (panel del dueño) construida de punta a punta. Rama `feature/011-panel-del-dueno`, PR #187 abierto y sin mergear. Tres commits: feat, chore (backend 3.7.0) y fix (hallazgos del review).
+
+### Key Decisions
+- `pending` en métricas = pagos pendientes + devengado (recomendación del product-owner, spec 005); desglose en `pendingPayments` y `accrued`; nunca se suma a `collected`.
+- Desactivar un club solo bloquea reservas nuevas, sin borrar datos (recomendación del CEO). Se añadió el chequeo en `BookingService.createBooking` porque no existía.
+- El panel no crea clubes (queda para la 013).
+- `/admin` usa `firebaseAuthMiddleware` + `requireSuperAdmin`: la app envía token Firebase y antes solo aceptaba JWT propio. `admin-environments` no llama a `/api/admin`.
+- Review: corregidos recordAudit obligatorio, mensajes amigables y esperas por condición; rechazados a propósito: auditoría que no bloquea la acción, `{error}` en el 400 de listTenants, correo/teléfono visibles en prospectos.
+
+### Modified Files
+- `backend/src/application/controllers/{OwnerPanelController,SuperAdminController}.ts`, `application/use-cases/OwnerPanelUseCases.ts`, `application/services/BookingService.ts`, `presentation/routes/admin.ts`, modelo y repos `AuditLog`/leads, `infrastructure/di/ownerPanelFactory.ts` y sus tests.
+- `mobile/lib/features/owner_panel/`, `core/router/{app_router,role_route_policy}.dart`, tests y `integration_test/011_owner_panel_test.dart` (+ `waitUntilGone` en `helpers/e2e_ui.dart`).
+
+### Blockers / Open Questions
+- Merge de #187 por el usuario. Detalle de club "solo cifras agregadas" no verificado en pantalla.
+
+### Next Steps
+1. Mergear #187, marcar spec 011 `Done`, revisar `/health`.
+2. Specs 008 (cobros Wompi, el CEO recomienda posponer) y 006 (en pausa) siguen en `Draft`.
+3. Pendientes 1-9 de la lista de arriba.
+
+### Critical Context
+- El test 011 deja en Atlas un prospecto "Club E2E ..." descartado y filas de auditoría (no se pueden borrar); siempre reactiva `hacienda-el-carmen`.
+- Correr el test: backend local `PORT=3012 RATE_LIMIT_MAX=1000000 RATE_LIMIT_AUTH_MAX=1000000 npm run dev` y `--dart-define=API_BASE_URL=http://localhost:3012/api`. Usuario `super@tennis.test` / `Test123!`.
+- Si falla un integration test, reactivar a mano el club desactivado.
+
+### Model Summary
+- 011 completa: backend (AuditLog, leads, audit, métricas, búsqueda), app (4 pestañas), test de integración, seguridad sin bloqueantes, review corregido.
+- Backend 3.7.0. PR #187 pendiente de merge por el usuario.
+- 008 y 006 sin empezar.
+
+### Handoff Context (paste into next session)
+Lee `AGENTS.md` y este archivo. Siguiente: confirmar el merge del PR #187, marcar la spec 011 `Done` y verificar `/health` en Render. No commitear ni desplegar sin pedirlo. Responder en español, corto y sencillo; agentes nuevos con brief corto.
+
+---

@@ -1,6 +1,6 @@
 # 007 Diseño
 
-Status: Draft
+Status: Done
 
 ## Estado actual (verificado)
 - `CourtModel` (`infrastructure/database/models/CourtModel.ts`): name, type, price, isActive. Sin bloqueos.

@@ -1,6 +1,6 @@
 # 007 Gestión de canchas
 
-Status: Approved
+Status: Done
 Prioridad: Alta (parte mínima = Fase A del piloto). Esfuerzo total L; mínimo M.
 
 ## Problema

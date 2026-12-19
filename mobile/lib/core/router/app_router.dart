@@ -56,6 +56,7 @@ import '../../features/tournaments/presentation/screens/group_stage_view_screen.
 import '../../features/tournaments/domain/models/tournament_model.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/super_admin/presentation/screens/owner_account_screen.dart';
+import '../../features/owner_panel/presentation/screens/owner_panel_screen.dart';
 import 'role_route_policy.dart';
 import '../providers/tenant_provider.dart';
 
@@ -467,6 +468,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/select-tenant',
         name: 'select-tenant',
         builder: (context, state) => const SelectTenantScreen(),
+      ),
+      GoRoute(
+        path: RoleRoutePolicy.ownerPanelPath,
+        name: 'owner-panel',
+        builder: (context, state) => const OwnerPanelScreen(),
       ),
       GoRoute(
         path: RoleRoutePolicy.ownerAccountPath,

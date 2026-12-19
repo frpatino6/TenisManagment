@@ -198,8 +198,17 @@ describe('BookingService atomic bookings', () => {
     await expect(lesson(studentIds[1], schedule._id)).rejects.toBeInstanceOf(BookingConflictError);
   });
 
+  it('rejects new bookings when the club is inactive and keeps existing data', async () => {
+    jest.spyOn(TenantService.prototype, 'getTenantById').mockResolvedValue({ isActive: false } as never);
+    const before = await BookingModel.countDocuments({});
+
+    await expect(rent(studentIds[0], 13, 14)).rejects.toThrow('El club no está activo');
+    expect(await BookingModel.countDocuments({})).toBe(before);
+  });
+
   it('books a zero-price court for free without touching balance or creating payments', async () => {
     jest.spyOn(TenantService.prototype, 'getTenantById').mockResolvedValue({
+      isActive: true,
       config: { payments: { enableOnlinePayments: true, activeProvider: 'wompi', wompi: { pubKey: 'pub_test' } } },
     } as never);
 

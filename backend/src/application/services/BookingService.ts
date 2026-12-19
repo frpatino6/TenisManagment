@@ -321,6 +321,9 @@ export class BookingService {
     async createBooking(data: CreateBookingData): Promise<BookingDocument> {
         const { tenantId, scheduleId, studentId, serviceType, price, courtId, startTime, endTime, paymentAlreadyProcessed } = data;
         const tenant = await this.tenantService.getTenantById(tenantId.toString());
+        if (tenant && !tenant.isActive) {
+            throw new Error('El club no está activo; no se pueden crear reservas');
+        }
         let courtLock: { courtId: Types.ObjectId; owner: string } | undefined;
         let claimedSchedule: { id: Types.ObjectId; previousStatus: string } | undefined;
 

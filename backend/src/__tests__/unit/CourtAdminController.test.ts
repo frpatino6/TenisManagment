@@ -296,6 +296,7 @@ describe('CourtAdminController', () => {
 
     it('reserva del administrador omite el saldo exigido por pagos en línea; la del estudiante no', async () => {
       jest.spyOn(TenantService.prototype, 'getTenantById').mockResolvedValue({
+        isActive: true,
         config: { payments: { enableOnlinePayments: true, activeProvider: 'wompi', wompi: { pubKey: 'pk' } } },
       } as never);
       await expect(

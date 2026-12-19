@@ -29,6 +29,13 @@ Future<void> waitFor(WidgetTester tester, Finder finder) async {
   await wait(tester, 1);
 }
 
+Future<void> waitUntilGone(WidgetTester tester, Finder finder) async {
+  for (var i = 0; i < 450 && finder.evaluate().isNotEmpty; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+  expect(finder, findsNothing);
+}
+
 Future<void> tap(WidgetTester tester, Finder finder) async {
   await waitFor(tester, finder);
   await tester.ensureVisible(finder.first);

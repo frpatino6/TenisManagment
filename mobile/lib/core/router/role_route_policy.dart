@@ -1,6 +1,7 @@
 /// Qué pantallas puede abrir cada rol.
 abstract final class RoleRoutePolicy {
   static const ownerAccountPath = '/owner-account';
+  static const ownerPanelPath = '/owner-panel';
 
   static const _public = ['/login', '/register'];
 
@@ -33,7 +34,7 @@ abstract final class RoleRoutePolicy {
   static const _members = ['/theme-settings', '/ranking', '/tournaments'];
 
   static String homeFor(String role) => switch (role) {
-    'super_admin' => ownerAccountPath,
+    'super_admin' => ownerPanelPath,
     'tenant_admin' => '/tenant-admin-home',
     'professor' => '/professor-home',
     _ => '/home',
@@ -42,7 +43,9 @@ abstract final class RoleRoutePolicy {
   /// Devuelve a dónde redirigir, o `null` si el rol puede abrir [path].
   static String? redirectFor(String role, String path) {
     if (role == 'super_admin') {
-      return path == ownerAccountPath ? null : ownerAccountPath;
+      return path == ownerPanelPath || path == ownerAccountPath
+          ? null
+          : ownerPanelPath;
     }
     if (_public.contains(path)) return null;
 

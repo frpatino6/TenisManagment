@@ -1,3 +1,4 @@
+import { RecordAuditUseCase } from '../../application/use-cases/OwnerPanelUseCases';
 /**
  * Unit Tests for SuperAdminController (alta con correo de bienvenida y reenvío)
  * Spec 002 tarea 3
@@ -46,6 +47,7 @@ describe('SuperAdminController invitaciones', () => {
     controller = new SuperAdminController(
       tenantService as unknown as TenantService,
       inviteService as unknown as TenantAdminInviteService,
+      { execute: jest.fn().mockResolvedValue(undefined) } as unknown as RecordAuditUseCase,
     );
     res = { status: jest.fn().mockReturnThis(), json: jest.fn().mockReturnThis() } as unknown as Response;
   });

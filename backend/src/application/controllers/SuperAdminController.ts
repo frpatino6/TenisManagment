@@ -16,6 +16,8 @@ import { PaymentModel } from '../../infrastructure/database/models/PaymentModel'
 import { ProfessorTenantModel } from '../../infrastructure/database/models/ProfessorTenantModel';
 import { StudentTenantModel } from '../../infrastructure/database/models/StudentTenantModel';
 import { Logger } from '../../infrastructure/services/Logger';
+import { RecordAuditUseCase } from '../use-cases/OwnerPanelUseCases';
+import { AuditAction } from '../../domain/entities/AuditLog';
 import {
   TenantAdminInviteService,
   TenantInviteNotFoundError,
@@ -39,13 +41,35 @@ const CreateTenantSchema = z.object({
   config: z.record(z.string(), z.unknown()).optional(),
 });
 
+const ListTenantsQuerySchema = z.object({ search: z.string().trim().max(100).optional() });
+
+const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const TenantIdParamsSchema = z.object({ id: z.string().regex(/^[a-f0-9]{24}$/i) });
 
 export class SuperAdminController {
   constructor(
     private readonly tenantService: TenantService,
     private readonly inviteService: TenantAdminInviteService = new TenantAdminInviteService(),
+    private readonly recordAudit: RecordAuditUseCase,
   ) {}
+
+  private recordAuditSafely = async (
+    userId: string,
+    action: AuditAction,
+    tenantId: string,
+    name: string,
+  ): Promise<void> => {
+    try {
+      await this.recordAudit.execute(userId, action, tenantId, { name });
+    } catch (error) {
+      logger.error('Error registrando auditoría del tenant', {
+        tenantId,
+        action,
+        error: (error as Error).message,
+      });
+    }
+  };
 
   /**
    * POST /api/admin/tenants
@@ -144,7 +168,15 @@ export class SuperAdminController {
    */
   listTenants = async (req: Request, res: Response): Promise<void> => {
     try {
-      const tenants = await TenantModel.find({}).sort({ createdAt: -1 }).lean();
+      const query = ListTenantsQuerySchema.safeParse(req.query ?? {});
+      if (!query.success) {
+        res.status(400).json({ error: 'Parámetros inválidos', errors: query.error.issues });
+        return;
+      }
+      const filter = query.data.search
+        ? { name: { $regex: escapeRegex(query.data.search), $options: 'i' } }
+        : {};
+      const tenants = await TenantModel.find(filter).sort({ createdAt: -1 }).lean();
 
       const tenantsWithMetrics = await Promise.all(
         tenants.map(async (tenant) => {
@@ -263,6 +295,15 @@ export class SuperAdminController {
         return;
       }
 
+      if (typeof isActive === 'boolean') {
+        await this.recordAuditSafely(
+          userId,
+          isActive ? 'tenant.activated' : 'tenant.deactivated',
+          tenant._id.toString(),
+          tenant.name,
+        );
+      }
+
       res.json({
         id: tenant._id.toString(),
         name: tenant.name,
@@ -313,6 +354,8 @@ export class SuperAdminController {
         return;
       }
 
+      await this.recordAuditSafely(userId, 'tenant.activated', tenant._id.toString(), tenant.name);
+
       res.json({
         id: tenant._id.toString(),
         name: tenant.name,
@@ -356,6 +399,8 @@ export class SuperAdminController {
         return;
       }
 
+      await this.recordAuditSafely(userId, 'tenant.deactivated', tenant._id.toString(), tenant.name);
+
       res.json({
         id: tenant._id.toString(),
         name: tenant.name,
@@ -398,9 +443,17 @@ export class SuperAdminController {
       ]);
 
       // Calcular ingresos totales
-      const { total: totalRevenue } = await new MoneyReportService().getCollected({});
+      const moneyReport = new MoneyReportService();
+      const [{ total: totalRevenue }, receivable] = await Promise.all([
+        moneyReport.getCollected({}),
+        moneyReport.getReceivable({}),
+      ]);
 
       res.json({
+        collected: totalRevenue,
+        pending: receivable.total,
+        pendingPayments: receivable.pending,
+        accrued: receivable.accrued,
         tenants: {
           total: totalTenants,
           active: activeTenants,

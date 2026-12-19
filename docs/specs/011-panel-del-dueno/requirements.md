@@ -1,6 +1,6 @@
 # 011 Panel del dueño: requirements
 
-Status: Draft
+Status: Approved
 Ola: 4. Prioridad: Alta. Esfuerzo: L. Depende de: 001 (super admin con pantalla propia), 005 (cifras cobrado/pendiente).
 
 ## Problema

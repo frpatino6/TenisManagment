@@ -1,3 +1,4 @@
+import { RecordAuditUseCase } from '../../application/use-cases/OwnerPanelUseCases';
 /**
  * Unit Tests for SuperAdminController
  * TEN-87: MT-BACK-005 - Testing de SuperAdminController
@@ -30,7 +31,11 @@ describe('SuperAdminController', () => {
     const mongoUri = mongo.getUri();
     await mongoose.connect(mongoUri);
     tenantService = new TenantService();
-    controller = new SuperAdminController(tenantService);
+    controller = new SuperAdminController(
+      tenantService,
+      undefined,
+      { execute: jest.fn().mockResolvedValue(undefined) } as unknown as RecordAuditUseCase,
+    );
   });
 
   beforeEach(async () => {

@@ -7,13 +7,26 @@ void main() {
       for (final path in ['/home', '/login', '/tournaments', '/book-court']) {
         expect(
           RoleRoutePolicy.redirectFor('super_admin', path),
-          RoleRoutePolicy.ownerAccountPath,
+          RoleRoutePolicy.ownerPanelPath,
         );
       }
+      expect(
+        RoleRoutePolicy.redirectFor('super_admin', '/owner-panel'),
+        isNull,
+      );
       expect(
         RoleRoutePolicy.redirectFor('super_admin', '/owner-account'),
         isNull,
       );
+    });
+
+    test('should keep the owner panel closed to other roles', () {
+      for (final role in ['student', 'professor', 'tenant_admin']) {
+        expect(
+          RoleRoutePolicy.redirectFor(role, '/owner-panel'),
+          RoleRoutePolicy.homeFor(role),
+        );
+      }
     });
 
     test('should redirect each role away from other roles screens', () {

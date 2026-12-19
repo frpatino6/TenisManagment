@@ -8,18 +8,19 @@
 import { Router } from 'express';
 import { SuperAdminController } from '../../application/controllers/SuperAdminController';
 import { TenantService } from '../../application/services/TenantService';
-import { authMiddleware } from '../../application/middleware/auth';
+import { firebaseAuthMiddleware } from '../../application/middleware/firebaseAuth';
 import { requireSuperAdmin } from '../../application/middleware/auth';
-import { JwtService } from '../../infrastructure/services/JwtService';
-import { config } from '../../infrastructure/config';
+import { OwnerPanelController } from '../../application/controllers/OwnerPanelController';
+import { createOwnerPanelUseCases } from '../../infrastructure/di/ownerPanelFactory';
 
 const router = Router();
-const jwtService = new JwtService(config.jwtSecret);
 const tenantService = new TenantService();
-const controller = new SuperAdminController(tenantService);
+const ownerPanelUseCases = createOwnerPanelUseCases();
+const controller = new SuperAdminController(tenantService, undefined, ownerPanelUseCases.recordAudit);
+const ownerPanelController = new OwnerPanelController(ownerPanelUseCases);
 
 // Todas las rutas requieren autenticación y rol de Super Admin
-router.use(authMiddleware(jwtService));
+router.use(firebaseAuthMiddleware);
 router.use(requireSuperAdmin);
 
 // CRUD de tenants
@@ -33,5 +34,10 @@ router.patch('/tenants/:id/deactivate', controller.deactivateTenant);
 
 // Métricas globales
 router.get('/metrics', controller.getGlobalMetrics);
+
+router.get('/leads', ownerPanelController.listLeads);
+router.patch('/leads/:id/status', ownerPanelController.updateLeadStatus);
+
+router.get('/audit', ownerPanelController.listAudit);
 
 export default router;

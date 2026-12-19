@@ -1,6 +1,6 @@
 # 011 Panel del dueño: design
 
-Status: Approved
+Status: Done
 
 ## Capas
 - Datos: modelo nuevo `AuditLog` (actorId, action, targetType, targetId, meta, createdAt; solo inserción, índice por createdAt y targetId). `LeadModel` ya existe (`clubName, contactName, email, phone, status`); no cambia.

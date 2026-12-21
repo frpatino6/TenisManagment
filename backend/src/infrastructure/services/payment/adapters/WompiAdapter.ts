@@ -4,9 +4,17 @@ import { AuthUserDocument } from '../../../database/models/AuthUserModel';
 import { TenantDocument } from '../../../database/models/TenantModel';
 import { Logger } from '../../Logger';
 import { config as configApp } from '../../../config';
+import { SecretCipher } from '../../SecretCipher';
 
 export class WompiAdapter implements PaymentGateway {
     private logger = new Logger();
+
+    constructor(private readonly cipher: SecretCipher = new SecretCipher()) {}
+
+    private decryptKey(value?: string): string | undefined {
+        if (!value) return undefined;
+        return this.cipher.isEncrypted(value) ? this.cipher.decrypt(value) : value;
+    }
 
     /**
      * Generates a unique reference for the transaction.
@@ -44,7 +52,11 @@ export class WompiAdapter implements PaymentGateway {
         if (!config || !config.pubKey || !config.integrityKey) {
             throw new Error('Wompi configuration is missing or incomplete for this tenant.');
         }
-        return config;
+        return {
+            ...config,
+            integrityKey: this.decryptKey(config.integrityKey) as string,
+            eventsKey: this.decryptKey(config.eventsKey),
+        };
     }
 
     /**

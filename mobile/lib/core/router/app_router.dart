@@ -29,6 +29,7 @@ import '../../features/settings/presentation/screens/theme_settings_screen.dart'
 import '../../features/tenant/presentation/screens/select_tenant_screen.dart';
 import '../../features/tenant_admin/presentation/screens/tenant_admin_home_screen.dart';
 import '../../features/tenant_admin/presentation/screens/tenant_config_screen.dart';
+import '../../features/tenant_admin/presentation/screens/tenant_payment_settings_screen.dart';
 import '../../features/tenant_admin/presentation/screens/tenant_professors_list_screen.dart';
 import '../../features/tenant_admin/presentation/screens/tenant_invite_professor_screen.dart';
 import '../../features/tenant_admin/presentation/screens/court_calendar_screen.dart';
@@ -208,6 +209,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: 'config',
             name: 'tenant-admin-config',
             builder: (context, state) => const TenantConfigScreen(),
+          ),
+          GoRoute(
+            path: 'payment-settings',
+            name: 'tenant-admin-payment-settings',
+            builder: (context, state) => const TenantPaymentSettingsScreen(),
           ),
           GoRoute(
             path: 'professors',

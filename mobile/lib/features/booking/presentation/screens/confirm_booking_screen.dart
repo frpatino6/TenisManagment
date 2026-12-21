@@ -87,6 +87,11 @@ class _ConfirmBookingScreenState extends ConsumerState<ConfirmBookingScreen> {
           return false;
         }
 
+        final onlinePaymentsStatus = payments['onlinePaymentsStatus'];
+        if (onlinePaymentsStatus != null && onlinePaymentsStatus != 'ready') {
+          return false;
+        }
+
         // Then check for wompi config
         final wompi = payments['wompi'];
         if (wompi is Map) {

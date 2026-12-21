@@ -38,6 +38,8 @@ router.patch('/directory-listing', controller.updateDirectoryListing);
 // Configuración del centro
 router.put('/me', controller.updateTenantConfig);
 router.put('/operating-hours', controller.updateOperatingHours);
+router.get('/payment-settings', controller.getPaymentSettings);
+router.put('/payment-settings', controller.updatePaymentSettings);
 
 // Gestión de profesores
 router.get('/professors', controller.listProfessors);

@@ -31,13 +31,16 @@ export interface TenantConfig {
     activeProvider: 'wompi' | 'stripe';
     wompi?: {
       pubKey: string;
-      eventsKey: string; // To validate webhook signature
-      integrityKey: string; // To sign payment requests
+      eventsKey: string;
+      integrityKey: string;
       isTest: boolean;
     };
     stripe?: {
       // Future Stripe config
     };
+    updatedAt?: Date;
+    updatedBy?: string;
+    onlinePaymentsStatus?: 'ready' | 'pending_configuration' | 'disabled';
   };
 }
 
@@ -92,6 +95,8 @@ const TenantConfigSchema = new Schema<TenantConfig>(
         integrityKey: { type: String },
         isTest: { type: Boolean, default: false },
       },
+      updatedAt: { type: Date },
+      updatedBy: { type: String },
     },
   },
   { _id: false },

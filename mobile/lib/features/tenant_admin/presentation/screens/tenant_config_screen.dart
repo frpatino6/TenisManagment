@@ -45,6 +45,7 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
   bool _isCancellationExpanded = false;
   bool _isOperatingHoursExpanded = false;
   bool _isBrandingExpanded = false;
+  bool _isPaymentsExpanded = false;
 
   @override
   void dispose() {
@@ -216,6 +217,7 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
   }
 
   Widget _buildForm(BuildContext context, TenantConfigModel tenant) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Form(
       key: _formKey,
       onChanged: _markAsChanged,
@@ -483,6 +485,45 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
                   icon: Icons.location_on,
                   keyboardType: TextInputType.streetAddress,
                   onChanged: (_) => _markAsChanged(),
+                ),
+              ],
+            ),
+            const Gap(16),
+            _buildAccordionSection(
+              context,
+              title: 'Cobros en Línea',
+              icon: Icons.credit_card,
+              isExpanded: _isPaymentsExpanded,
+              subtitle: 'Wompi: llaves y activación',
+              onExpansionChanged: (value) {
+                setState(() {
+                  _isPaymentsExpanded = value;
+                });
+              },
+              children: [
+                Text(
+                  'Configura tus llaves de Wompi para que los alumnos puedan '
+                  'pagar con tarjeta desde la app.',
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const Gap(16),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () =>
+                        context.push('/tenant-admin-home/payment-settings'),
+                    icon: const Icon(Icons.settings_outlined),
+                    label: const Text('Configurar cobros Wompi'),
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 12,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),

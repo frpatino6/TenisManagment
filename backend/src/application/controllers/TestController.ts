@@ -6,6 +6,7 @@ import { Logger } from '../../infrastructure/services/Logger';
 import { createHash } from 'crypto';
 import axios from 'axios';
 import { config } from '../../infrastructure/config';
+import { SecretCipher } from '../../infrastructure/services/SecretCipher';
 
 export class TestController {
     private logger = new Logger({ service: 'TestController' });
@@ -41,7 +42,11 @@ export class TestController {
                 return res.status(400).json({ error: 'Tenant o Wompi eventsKey no configurado' });
             }
 
-            const eventsKey = tenant.config.payments.wompi.eventsKey;
+            const storedEventsKey = tenant.config.payments.wompi.eventsKey;
+            const cipher = new SecretCipher();
+            const eventsKey = cipher.isEncrypted(storedEventsKey)
+                ? cipher.decrypt(storedEventsKey)
+                : storedEventsKey;
             const ref = transaction.reference;
             const amountCents = (amount || transaction.amount) * 100;
             const externalId = `SIM-${Date.now()}`;

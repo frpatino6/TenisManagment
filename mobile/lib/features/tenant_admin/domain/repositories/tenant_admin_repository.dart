@@ -8,6 +8,7 @@ import '../models/booking_stats_model.dart';
 import '../models/tenant_student_model.dart';
 import '../models/tenant_payment_model.dart';
 import '../models/tenant_debt_report_model.dart';
+import '../models/tenant_payment_settings_model.dart';
 
 /// Repository interface for tenant admin data operations
 ///
@@ -195,4 +196,12 @@ abstract class TenantAdminRepository {
     String studentId, {
     int page = 1,
   });
+
+  /// Estado de cobros online (sin llaves).
+  Future<TenantPaymentSettingsModel> getPaymentSettings();
+
+  /// Guarda llaves Wompi y el interruptor de cobros online.
+  Future<TenantPaymentSettingsModel> updatePaymentSettings(
+    TenantPaymentSettingsUpdate update,
+  );
 }

@@ -1,4 +1,7 @@
-export type AuditAction = 'tenant.activated' | 'tenant.deactivated';
+export type AuditAction =
+  | 'tenant.activated'
+  | 'tenant.deactivated'
+  | 'tenant.payment_settings_updated';
 
 export type AuditTargetType = 'tenant';
 

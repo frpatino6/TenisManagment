@@ -9,6 +9,8 @@ import { Request, Response } from 'express';
 import { z } from 'zod';
 import { TenantService, CreateTenantInput, UpdateTenantInput } from '../services/TenantService';
 import { TenantModel } from '../../infrastructure/database/models/TenantModel';
+import { TenantAdminModel } from '../../infrastructure/database/models/TenantAdminModel';
+import { AuthUserModel } from '../../infrastructure/database/models/AuthUserModel';
 import { BookingModel } from '../../infrastructure/database/models/BookingModel';
 import { ScheduleModel } from '../../infrastructure/database/models/ScheduleModel';
 import { MoneyReportService } from '../services/MoneyReportService';
@@ -29,6 +31,18 @@ import {
   PasswordSetupRateLimitError,
   PasswordSetupSendError,
 } from '../../domain/services/PasswordSetupMailer';
+import { toSafeTenantConfig } from '../mappers/tenantResponse';
+import {
+  TenantPaymentsInputSchema,
+  TenantPaymentSettingsInput,
+  toPaymentSettingsInput,
+} from '../dtos/paymentSettings';
+import {
+  PaymentSettingsValidationError,
+  PaymentTenantNotFoundError,
+  UpdateTenantPaymentSettings,
+  assertCanActivateOnlinePayments,
+} from '../use-cases/paymentSettings';
 
 const logger = new Logger({ module: 'SuperAdminController' });
 
@@ -52,7 +66,31 @@ export class SuperAdminController {
     private readonly tenantService: TenantService,
     private readonly inviteService: TenantAdminInviteService = new TenantAdminInviteService(),
     private readonly recordAudit: RecordAuditUseCase,
+    private readonly updatePaymentSettings: UpdateTenantPaymentSettings = new UpdateTenantPaymentSettings(),
   ) {}
+
+  private extractPayments(
+    config: unknown,
+  ): {
+    config: unknown;
+    paymentsInput?: TenantPaymentSettingsInput;
+    validationError?: string;
+  } {
+    if (!config || typeof config !== 'object') return { config };
+    const record = config as Record<string, unknown>;
+    if (record.payments === undefined) return { config };
+    const rest = { ...record };
+    delete rest.payments;
+    if (record.payments === null) return { config: rest };
+    const parsed = TenantPaymentsInputSchema.safeParse(record.payments);
+    if (!parsed.success) {
+      return {
+        config,
+        validationError: parsed.error.issues[0]?.message ?? 'La configuración de pagos no es válida',
+      };
+    }
+    return { config: rest, paymentsInput: toPaymentSettingsInput(parsed.data) };
+  }
 
   private recordAuditSafely = async (
     userId: string,
@@ -89,7 +127,16 @@ export class SuperAdminController {
         return;
       }
 
-      const { name, slug, domain, adminEmail, adminName, config } = parsed.data;
+      const { name, slug, domain, adminEmail, adminName } = parsed.data;
+      const extracted = this.extractPayments(parsed.data.config);
+      if (extracted.validationError) {
+        res.status(400).json({ success: false, message: extracted.validationError });
+        return;
+      }
+
+      if (extracted.paymentsInput) {
+        assertCanActivateOnlinePayments(extracted.paymentsInput);
+      }
 
       const input: CreateTenantInput = {
         name,
@@ -97,10 +144,33 @@ export class SuperAdminController {
         domain,
         adminEmail,
         adminName,
-        config: config as CreateTenantInput['config'],
+        config: extracted.config as CreateTenantInput['config'],
       };
 
       const tenant = await this.tenantService.createTenant(input, userId);
+      if (extracted.paymentsInput) {
+        try {
+          await this.updatePaymentSettings.execute(
+            tenant._id.toString(),
+            userId,
+            extracted.paymentsInput,
+          );
+        } catch (error) {
+          try {
+            await Promise.all([
+              TenantAdminModel.deleteMany({ tenantId: tenant._id }),
+              TenantModel.deleteOne({ _id: tenant._id }),
+              AuthUserModel.deleteOne({ _id: tenant.adminUserId }),
+            ]);
+          } catch (cleanupError) {
+            logger.error('Error revirtiendo tenant tras fallo en configuración de pagos', {
+              tenantId: tenant._id.toString(),
+              error: (cleanupError as Error).message,
+            });
+          }
+          throw error;
+        }
+      }
       const welcomeEmail = await this.inviteService.sendWelcomeToNewAdmin(
         tenant.adminUserId.toString(),
         tenant._id.toString(),
@@ -117,6 +187,10 @@ export class SuperAdminController {
       });
     } catch (error) {
       logger.error('Error creando tenant', { error: (error as Error).message });
+      if (error instanceof PaymentSettingsValidationError) {
+        res.status(400).json({ success: false, message: error.message });
+        return;
+      }
       const message = (error as Error).message;
       if (message.includes('ya está') || message.includes('ya está en uso')) {
         res.status(409).json({ error: message });
@@ -247,7 +321,7 @@ export class SuperAdminController {
         name: tenant.name,
         slug: tenant.slug,
         domain: tenant.domain,
-        config: tenant.config,
+        config: toSafeTenantConfig(tenant.config),
         isActive: tenant.isActive,
         createdAt: tenant.createdAt,
         updatedAt: tenant.updatedAt,
@@ -279,16 +353,37 @@ export class SuperAdminController {
 
       const { id } = req.params;
       const { name, slug, domain, config, isActive } = req.body;
+      const extracted = this.extractPayments(config);
+      if (extracted.validationError) {
+        res.status(400).json({ success: false, message: extracted.validationError });
+        return;
+      }
+
+      if (extracted.paymentsInput) {
+        await this.updatePaymentSettings.execute(id, userId, extracted.paymentsInput);
+      }
+
+      const cleanConfig = extracted.config;
+      const hasTenantFields =
+        name !== undefined ||
+        slug !== undefined ||
+        domain !== undefined ||
+        isActive !== undefined ||
+        (cleanConfig !== undefined &&
+          typeof cleanConfig === 'object' &&
+          Object.keys(cleanConfig as Record<string, unknown>).length > 0);
 
       const input: UpdateTenantInput = {
         name,
         slug,
         domain,
-        config,
+        config: cleanConfig as UpdateTenantInput['config'],
         isActive,
       };
 
-      const tenant = await this.tenantService.updateTenant(id, input, userId, 'super_admin');
+      const tenant = hasTenantFields
+        ? await this.tenantService.updateTenant(id, input, userId, 'super_admin')
+        : await this.tenantService.getTenantById(id);
 
       if (!tenant) {
         res.status(404).json({ error: 'Tenant no encontrado' });
@@ -309,12 +404,20 @@ export class SuperAdminController {
         name: tenant.name,
         slug: tenant.slug,
         domain: tenant.domain,
-        config: tenant.config,
+        config: toSafeTenantConfig(tenant.config),
         isActive: tenant.isActive,
         updatedAt: tenant.updatedAt,
       });
     } catch (error) {
       logger.error('Error actualizando tenant', { error: (error as Error).message });
+      if (error instanceof PaymentSettingsValidationError) {
+        res.status(400).json({ success: false, message: error.message });
+        return;
+      }
+      if (error instanceof PaymentTenantNotFoundError) {
+        res.status(404).json({ error: error.message });
+        return;
+      }
       const message = (error as Error).message;
       if (message.includes('no encontrado')) {
         res.status(404).json({ error: message });

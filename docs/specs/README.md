@@ -10,13 +10,13 @@ Solo el dueño cambia una spec a `Status: Approved`. Los agentes no empiezan una
 | 002 | Acceso y registro | 1 | Done | Piloto | M |
 | 003 | Limpieza de pantallas a medias | 1 | Done | Piloto | S |
 | 004 | Cancelación y reembolsos (mínimo) | 2 | Done | Piloto | M |
-| 005 | Trazabilidad de dinero (mínimo) | 2 | Draft | Piloto | M |
+| 005 | Trazabilidad de dinero (mínimo) | 2 | Done | Piloto | M |
 | 006 | Avisos y recordatorios (mínimo) | 2 | Draft | Piloto | M |
-| 007 | Gestión de canchas (fase A mínima, fase B calendario) | 3 | Draft | Piloto (fase A) | M |
-| 008 | Cobros online de autoservicio (Wompi) | 3 | Draft | Pospuesta | M |
+| 007 | Gestión de canchas (fase A mínima, fase B calendario) | 3 | Done | Piloto (fase A) | M |
+| 008 | Cobros online de autoservicio (Wompi) | 3 | Approved | Pospuesta | M |
 | 009 | Confianza en ranking y torneos | 3 | Draft | Pospuesta | M |
 | 010 | Resumen y reportes del club | 3 | Draft | Pospuesta | M |
-| 011 | Panel del dueño | 4 | Draft | Pospuesta | M |
+| 011 | Panel del dueño | 4 | Done | Pospuesta | M |
 | 012 | Planes y suscripción | 4 | Draft | Pospuesta (hasta 3 clubes pagando) | M |
 | 013 | Alta guiada de club | 4 | Draft | Pospuesta | M |
 | 014 | Multideporte | 4 | Draft | Pospuesta (validar con 5 clubes) | L |
@@ -29,7 +29,7 @@ Solo el dueño cambia una spec a `Status: Approved`. Los agentes no empiezan una
 | 021 | Privacidad y datos del usuario | Hallazgos | Draft | Obligatoria antes de tiendas | L |
 | 022 | Alta simple de estudiantes y clientes | Hallazgos | Done | Piloto | M |
 
-Orden recomendado para el piloto: 001, 002, 004, 005, 006, 007 (fase A), 003.
+Piloto: 001, 002, 003, 004, 005, 007 (fase A), 011 y 022 en Done; queda pendiente 006 (Draft, sin aprobar).
 
 Nota: la tarea 0 de 002 (hotfix de `/firebase/register`, rama `fix/002-firebase-register`) se aprueba y despliega aparte, sin esperar el resto de 002 (propuesta, pendiente de confirmar por el dueño).
 

@@ -12,6 +12,7 @@ import '../../domain/models/tenant_student_model.dart';
 import '../../domain/models/tenant_booking_model.dart';
 import '../../domain/models/booking_stats_model.dart';
 import '../../domain/models/tenant_payment_model.dart';
+import '../../domain/models/tenant_payment_settings_model.dart';
 
 import '../../../../core/services/http_client.dart';
 
@@ -537,4 +538,46 @@ class DirectoryListingNotifier extends Notifier<bool> {
 final directoryListingProvider =
     NotifierProvider<DirectoryListingNotifier, bool>(
       DirectoryListingNotifier.new,
+    );
+
+/// Estado de la configuración de cobros online (sin llaves).
+final tenantPaymentSettingsProvider =
+    FutureProvider<TenantPaymentSettingsModel>((ref) async {
+      final tenantId = ref.watch(currentTenantIdProvider);
+      if (tenantId == null || tenantId.isEmpty) {
+        throw Exception('Tenant ID requerido');
+      }
+      return ref.read(tenantAdminRepositoryProvider).getPaymentSettings();
+    });
+
+/// Guarda la configuración de cobros online y refresca los datos del club.
+class TenantPaymentSettingsActionsNotifier extends Notifier<AsyncValue<void>> {
+  @override
+  AsyncValue<void> build() {
+    return const AsyncValue.data(null);
+  }
+
+  Future<TenantPaymentSettingsModel> save(
+    TenantPaymentSettingsUpdate update,
+  ) async {
+    state = const AsyncValue.loading();
+    try {
+      final saved = await ref
+          .read(tenantAdminRepositoryProvider)
+          .updatePaymentSettings(update);
+      ref.invalidate(tenantPaymentSettingsProvider);
+      ref.invalidate(tenantInfoProvider);
+      ref.invalidate(currentTenantProvider);
+      state = const AsyncValue.data(null);
+      return saved;
+    } catch (error, stackTrace) {
+      state = AsyncValue.error(error, stackTrace);
+      rethrow;
+    }
+  }
+}
+
+final tenantPaymentSettingsActionsProvider =
+    NotifierProvider<TenantPaymentSettingsActionsNotifier, AsyncValue<void>>(
+      TenantPaymentSettingsActionsNotifier.new,
     );

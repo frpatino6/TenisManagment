@@ -16,6 +16,7 @@ import { ProfessorModel } from '../../infrastructure/database/models/ProfessorMo
 import { StudentModel } from '../../infrastructure/database/models/StudentModel';
 import { Logger } from '../../infrastructure/services/Logger';
 import { MAX_ACTIVE_TENANTS_PER_STUDENT, TenantMembershipLimitError } from './TenantMembershipLimitError';
+import { SafeTenantConfig, toSafeTenantConfig } from '../mappers/tenantResponse';
 
 const logger = new Logger({ module: 'TenantService' });
 
@@ -43,7 +44,7 @@ export interface UserTenantInfo {
   isActive: boolean;
   joinedAt: Date;
   role?: 'tenant_admin' | 'professor' | 'student';
-  config?: TenantConfig;
+  config?: SafeTenantConfig;
 }
 
 export interface TenantAccessResult {
@@ -51,23 +52,49 @@ export interface TenantAccessResult {
   reason?: string;
 }
 
+function isMaskedOrEmpty(value: unknown): boolean {
+  if (value === undefined || value === null) return true;
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  return trimmed === '' || /^[•\u2022*]+$/.test(trimmed);
+}
+
+function mergeWompi(
+  current: Record<string, unknown> | undefined,
+  incoming: Record<string, unknown> | undefined,
+): Record<string, unknown> | undefined {
+  if (!current && !incoming) return undefined;
+  const merged: Record<string, unknown> = { ...current, ...incoming };
+  for (const key of ['pubKey', 'integrityKey', 'eventsKey']) {
+    if (incoming && isMaskedOrEmpty(incoming[key]) && current && current[key] !== undefined) {
+      merged[key] = current[key];
+    }
+  }
+  return merged;
+}
+
 /**
  * Une la configuración nueva con la guardada: lo que el request no envía
  * (en particular las claves de pago) se conserva.
  */
 export function mergeTenantConfig<T extends { payments?: { wompi?: object } }>(current: T | undefined, changes: T): T {
+  const currentPayments = current?.payments as Record<string, unknown> | undefined;
+  const incomingPayments = changes.payments as Record<string, unknown> | undefined;
   const payments =
-    current?.payments || changes.payments
+    currentPayments || incomingPayments
       ? {
-          ...current?.payments,
-          ...changes.payments,
-          ...((current?.payments?.wompi || changes.payments?.wompi) && {
-            wompi: { ...current?.payments?.wompi, ...changes.payments?.wompi },
+          ...currentPayments,
+          ...incomingPayments,
+          ...((currentPayments?.wompi !== undefined || incomingPayments?.wompi !== undefined) && {
+            wompi: mergeWompi(
+              currentPayments?.wompi as Record<string, unknown> | undefined,
+              incomingPayments?.wompi as Record<string, unknown> | undefined,
+            ),
           }),
         }
       : undefined;
 
-  return { ...current, ...changes, ...(payments && { payments }) };
+  return { ...current, ...changes, ...(payments && { payments: payments as T['payments'] }) };
 }
 
 export interface DirectoryTenant {
@@ -233,7 +260,7 @@ export class TenantService {
               isActive: ta.isActive,
               joinedAt: ta.joinedAt,
               role: 'tenant_admin',
-              config: tenant.config,
+              config: toSafeTenantConfig(tenant.config),
             });
           }
         }
@@ -256,7 +283,7 @@ export class TenantService {
                 isActive: pt.isActive,
                 joinedAt: pt.joinedAt,
                 role: 'professor',
-                config: tenant.config,
+                config: toSafeTenantConfig(tenant.config),
               });
             }
           }
@@ -280,7 +307,7 @@ export class TenantService {
                 isActive: st.isActive,
                 joinedAt: st.joinedAt,
                 role: 'student',
-                config: tenant.config,
+                config: toSafeTenantConfig(tenant.config),
               });
             }
           }

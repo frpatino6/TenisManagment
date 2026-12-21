@@ -39,6 +39,20 @@ import {
 } from '../dtos/balance';
 import { BookingConflictError } from '../../domain/errors/BookingErrors';
 import { clubNow } from '../../domain/services/ClubTime';
+import { toSafeTenantConfig } from '../mappers/tenantResponse';
+import {
+  PaymentSettingsPutSchema,
+  TenantPaymentsInputSchema,
+  TenantPaymentSettingsInput,
+  toPaymentSettingsInput,
+  toPaymentSettingsInputFromPut,
+} from '../dtos/paymentSettings';
+import {
+  GetTenantPaymentStatus,
+  PaymentSettingsValidationError,
+  PaymentTenantNotFoundError,
+  UpdateTenantPaymentSettings,
+} from '../use-cases/paymentSettings';
 
 const logger = new Logger({ module: 'TenantAdminController' });
 
@@ -47,11 +61,21 @@ export class TenantAdminController {
   private balanceService = new BalanceService();
   private moneyReportService = new MoneyReportService(this.balanceService);
   private bookingService = new BookingService();
+  private readonly getPaymentStatusUseCase: GetTenantPaymentStatus;
+  private readonly updatePaymentSettingsUseCase: UpdateTenantPaymentSettings;
 
   constructor(
     private readonly tenantService: TenantService,
     private readonly cancelBookingUseCase: CancelBookingUseCase = createCancelBookingUseCase(),
-  ) { }
+    paymentSettings?: {
+      getStatus: GetTenantPaymentStatus;
+      update: UpdateTenantPaymentSettings;
+    },
+  ) {
+    this.getPaymentStatusUseCase = paymentSettings?.getStatus ?? new GetTenantPaymentStatus();
+    this.updatePaymentSettingsUseCase =
+      paymentSettings?.update ?? new UpdateTenantPaymentSettings();
+  }
 
   /**
    * GET /api/tenant/me
@@ -83,7 +107,7 @@ export class TenantAdminController {
         name: tenant.name,
         slug: tenant.slug,
         domain: tenant.domain,
-        config: tenant.config,
+        config: toSafeTenantConfig(tenant.config),
         isActive: tenant.isActive,
         listedInDirectory: tenant.listedInDirectory ?? true,
         createdAt: tenant.createdAt,
@@ -120,6 +144,21 @@ export class TenantAdminController {
 
       const { name, slug, domain } = req.body;
       let config = req.body.config;
+      let paymentsInput: TenantPaymentSettingsInput | undefined;
+
+      if (config && typeof config === 'object' && config.payments !== undefined) {
+        if (config.payments !== null) {
+          const parsedPayments = TenantPaymentsInputSchema.safeParse(config.payments);
+          if (!parsedPayments.success) {
+            sendValidationError(res, parsedPayments.error);
+            return;
+          }
+          paymentsInput = toPaymentSettingsInput(parsedPayments.data);
+        }
+        const restConfig = { ...config };
+        delete restConfig.payments;
+        config = restConfig;
+      }
 
       if (config?.cancellationPolicy !== undefined) {
         const policy = CancellationPolicySchema.safeParse(config.cancellationPolicy);
@@ -130,6 +169,17 @@ export class TenantAdminController {
         config = { ...config, cancellationPolicy: policy.data };
       }
 
+      const tenantId = tenantAdmin.tenantId.toString();
+      if (paymentsInput) {
+        await this.updatePaymentSettingsUseCase.execute(tenantId, userId, paymentsInput);
+      }
+
+      const hasTenantFields =
+        name !== undefined ||
+        slug !== undefined ||
+        domain !== undefined ||
+        (config !== undefined && Object.keys(config).length > 0);
+
       const input: UpdateTenantInput = {
         name,
         slug,
@@ -137,12 +187,9 @@ export class TenantAdminController {
         config,
       };
 
-      const tenant = await this.tenantService.updateTenant(
-        tenantAdmin.tenantId.toString(),
-        input,
-        userId,
-        'tenant_admin',
-      );
+      const tenant = hasTenantFields
+        ? await this.tenantService.updateTenant(tenantId, input, userId, 'tenant_admin')
+        : await this.tenantService.getTenantById(tenantId);
 
       if (!tenant) {
         res.status(404).json({ error: 'Tenant no encontrado' });
@@ -154,11 +201,19 @@ export class TenantAdminController {
         name: tenant.name,
         slug: tenant.slug,
         domain: tenant.domain,
-        config: tenant.config,
+        config: toSafeTenantConfig(tenant.config),
         updatedAt: tenant.updatedAt,
       });
     } catch (error) {
       logger.error('Error actualizando configuración del tenant', { error: (error as Error).message });
+      if (error instanceof PaymentSettingsValidationError) {
+        res.status(400).json({ success: false, message: error.message });
+        return;
+      }
+      if (error instanceof PaymentTenantNotFoundError) {
+        res.status(404).json({ error: error.message });
+        return;
+      }
       const message = (error as Error).message;
       if (message.includes('no encontrado')) {
         res.status(404).json({ error: message });
@@ -169,6 +224,76 @@ export class TenantAdminController {
       } else {
         res.status(500).json({ error: 'Error interno del servidor' });
       }
+    }
+  };
+
+  /**
+   * GET /api/tenant/payment-settings
+   */
+  getPaymentSettings = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const tenantId = req.tenantId;
+      if (!tenantId) {
+        res.status(400).json({ error: 'Tenant ID requerido' });
+        return;
+      }
+      const status = await this.getPaymentStatusUseCase.execute(tenantId);
+      res.json(status);
+    } catch (error) {
+      if (error instanceof PaymentTenantNotFoundError) {
+        res.status(404).json({ error: error.message });
+        return;
+      }
+      logger.error('Error obteniendo configuración de pagos', {
+        tenantId: req.tenantId,
+        error: (error as Error).message,
+      });
+      res.status(500).json({ error: 'Error interno del servidor' });
+    }
+  };
+
+  /**
+   * PUT /api/tenant/payment-settings
+   */
+  updatePaymentSettings = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.id;
+      const tenantId = req.tenantId;
+      if (!userId) {
+        res.status(401).json({ error: 'No autenticado' });
+        return;
+      }
+      if (!tenantId) {
+        res.status(400).json({ error: 'Tenant ID requerido' });
+        return;
+      }
+
+      const parsed = PaymentSettingsPutSchema.safeParse(req.body ?? {});
+      if (!parsed.success) {
+        sendValidationError(res, parsed.error);
+        return;
+      }
+
+      const status = await this.updatePaymentSettingsUseCase.execute(
+        tenantId,
+        userId,
+        toPaymentSettingsInputFromPut(parsed.data),
+      );
+      res.json(status);
+    } catch (error) {
+      if (error instanceof PaymentTenantNotFoundError) {
+        res.status(404).json({ error: error.message });
+        return;
+      }
+      if (error instanceof PaymentSettingsValidationError) {
+        res.status(400).json({ success: false, message: error.message });
+        return;
+      }
+      logger.error('Error actualizando configuración de pagos', {
+        tenantId: req.tenantId,
+        error: (error as Error).message,
+      });
+      res.status(500).json({ error: 'Error interno del servidor' });
     }
   };
 
@@ -641,7 +766,8 @@ export class TenantAdminController {
       };
 
       logger.info('Configuración a guardar', {
-        updatedConfig: JSON.stringify(updatedConfig),
+        tenantId: tenantAdmin.tenantId.toString(),
+        configKeys: Object.keys(updatedConfig),
         operatingHours: JSON.stringify(operatingHours)
       });
 
@@ -677,7 +803,7 @@ export class TenantAdminController {
         name: updatedTenant.name,
         slug: updatedTenant.slug,
         domain: updatedTenant.domain,
-        config: updatedTenant.config,
+        config: toSafeTenantConfig(updatedTenant.config),
         isActive: updatedTenant.isActive,
         createdAt: updatedTenant.createdAt,
         updatedAt: updatedTenant.updatedAt,

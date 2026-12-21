@@ -297,7 +297,13 @@ describe('CourtAdminController', () => {
     it('reserva del administrador omite el saldo exigido por pagos en línea; la del estudiante no', async () => {
       jest.spyOn(TenantService.prototype, 'getTenantById').mockResolvedValue({
         isActive: true,
-        config: { payments: { enableOnlinePayments: true, activeProvider: 'wompi', wompi: { pubKey: 'pk' } } },
+        config: {
+          payments: {
+            enableOnlinePayments: true,
+            activeProvider: 'wompi',
+            wompi: { pubKey: 'pk', integrityKey: 'ik', eventsKey: 'ek' },
+          },
+        },
       } as never);
       await expect(
         service.createBooking({ tenantId, studentId, courtId, startTime: at(14), endTime: at(15), serviceType: 'court_rental', price: 50 })

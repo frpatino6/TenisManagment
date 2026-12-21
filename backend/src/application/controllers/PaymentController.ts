@@ -15,6 +15,7 @@ import { BalanceService } from '../services/BalanceService';
 import { BookingInfoPriceService, BookingPriceInfo } from '../services/BookingInfoPriceService';
 import { StudentTenantModel } from '../../infrastructure/database/models/StudentTenantModel';
 import { Logger } from '../../infrastructure/services/Logger';
+import { isOnlinePaymentsActive } from '../services/onlinePayments';
 
 interface AuthenticatedRequest extends Request {
     user?: {
@@ -105,7 +106,7 @@ export class PaymentController {
             }
 
             // Verificar si los pagos online están habilitados para este tenant
-            if (!tenant.config?.payments?.enableOnlinePayments) {
+            if (!isOnlinePaymentsActive(tenant.config)) {
                 return res.status(403).json({
                     error: 'Los pagos online están deshabilitados para este centro.',
                     code: 'ONLINE_PAYMENTS_DISABLED'

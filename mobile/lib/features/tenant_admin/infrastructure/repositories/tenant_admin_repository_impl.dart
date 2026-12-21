@@ -16,6 +16,7 @@ import '../../domain/models/booking_stats_model.dart';
 import '../../domain/models/tenant_student_model.dart';
 import '../../domain/models/tenant_payment_model.dart';
 import '../../domain/models/tenant_debt_report_model.dart';
+import '../../domain/models/tenant_payment_settings_model.dart';
 
 /// Infrastructure implementation of [TenantAdminRepository]
 ///
@@ -1661,5 +1662,96 @@ class TenantAdminRepositoryImpl implements TenantAdminRepository {
         message: 'Error desconocido: ${e.toString()}',
       );
     }
+  }
+
+  @override
+  Future<TenantPaymentSettingsModel> getPaymentSettings() async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await _httpClient.get(
+        Uri.parse('$_baseUrl/tenant/payment-settings'),
+        headers: headers,
+        timeout: Timeouts.httpRequest,
+      );
+
+      if (response.statusCode == 200) {
+        return _parsePaymentSettings(response.body);
+      }
+      throw _paymentSettingsError(response.statusCode, response.body);
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      throw NetworkException.serverError(
+        statusCode: 0,
+        message: 'Error desconocido: ${e.toString()}',
+      );
+    }
+  }
+
+  @override
+  Future<TenantPaymentSettingsModel> updatePaymentSettings(
+    TenantPaymentSettingsUpdate update,
+  ) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await _httpClient.put(
+        Uri.parse('$_baseUrl/tenant/payment-settings'),
+        headers: headers,
+        body: json.encode(update.toJson()),
+        timeout: Timeouts.httpRequest,
+      );
+
+      if (response.statusCode == 200) {
+        return _parsePaymentSettings(response.body);
+      }
+      throw _paymentSettingsError(response.statusCode, response.body);
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      throw NetworkException.serverError(
+        statusCode: 0,
+        message: 'Error desconocido: ${e.toString()}',
+      );
+    }
+  }
+
+  TenantPaymentSettingsModel _parsePaymentSettings(String body) {
+    final decoded = json.decode(body) as Map<String, dynamic>;
+    final payload = decoded['data'] is Map<String, dynamic>
+        ? decoded['data'] as Map<String, dynamic>
+        : decoded;
+    return TenantPaymentSettingsModel.fromJson(payload);
+  }
+
+  AppException _paymentSettingsError(int statusCode, String body) {
+    if (statusCode == 401 || statusCode == 403) {
+      return AuthException.tokenExpired();
+    }
+    if (statusCode == 400) {
+      return ValidationException(
+        _extractErrorMessage(body) ??
+            'Revisa las llaves de Wompi: el formato no es válido',
+        code: 'INVALID_PAYMENT_SETTINGS',
+      );
+    }
+    if (statusCode == 404) {
+      return TenantException.notFound();
+    }
+    return NetworkException.serverError(
+      statusCode: statusCode,
+      message: 'Error al guardar la configuración de cobros',
+    );
+  }
+
+  String? _extractErrorMessage(String body) {
+    try {
+      final decoded = json.decode(body);
+      if (decoded is Map<String, dynamic>) {
+        return (decoded['message'] ?? decoded['error'])?.toString();
+      }
+    } catch (_) {
+      return null;
+    }
+    return null;
   }
 }

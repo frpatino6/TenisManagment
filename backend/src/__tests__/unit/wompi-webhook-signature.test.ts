@@ -7,8 +7,11 @@ import { WebhookSignatureError } from '../../domain/services/payment/PaymentGate
 import { TenantDocument, TenantModel } from '../../infrastructure/database/models/TenantModel';
 import { TransactionModel } from '../../infrastructure/database/models/TransactionModel';
 import { hideSecrets } from '../../presentation/jsonReplacer';
+import { SecretCipher } from '../../infrastructure/services/SecretCipher';
+import { toSafeTenantConfig } from '../../application/mappers/tenantResponse';
 
 const EVENTS_KEY = 'events_key';
+const cipher = new SecretCipher();
 
 const buildTenant = (eventsKey?: string) =>
   ({
@@ -40,6 +43,15 @@ describe('Wompi webhook signature', () => {
 
   it('accepts a valid signature', async () => {
     const result = await adapter.validateTransaction(event({ checksum }), buildTenant(EVENTS_KEY));
+
+    expect(result.status).toBe('APPROVED');
+    expect(result.amount).toBe(50000);
+  });
+
+  it('decrypts an encrypted eventsKey stored in the tenant', async () => {
+    const encryptedKey = cipher.encrypt(EVENTS_KEY);
+    const tenant = buildTenant(encryptedKey);
+    const result = await adapter.validateTransaction(event({ checksum }), tenant);
 
     expect(result.status).toBe('APPROVED');
     expect(result.amount).toBe(50000);
@@ -87,6 +99,7 @@ describe('club without eventsKey', () => {
     const payments = serialize(EVENTS_KEY);
 
     expect(payments.enableOnlinePayments).toBe(true);
+    expect(payments.onlinePaymentsStatus).toBe('ready');
     expect(payments.wompi).toEqual({ pubKey: 'pub' });
   });
 
@@ -94,5 +107,28 @@ describe('club without eventsKey', () => {
     await expect(
       new WompiAdapter().createPaymentIntent(100, 'COP', {} as never, buildTenant()),
     ).rejects.toThrow('pendiente de configurar');
+  });
+});
+
+describe('hideSecrets over sanitized tenant config', () => {
+  const serialize = (eventsKey?: string) => {
+    const safe = toSafeTenantConfig(buildTenant(eventsKey).config);
+    return JSON.parse(JSON.stringify({ config: safe }, hideSecrets)).config.payments;
+  };
+
+  it('keeps a ready club ready and configured', () => {
+    expect(serialize(EVENTS_KEY)).toMatchObject({
+      enableOnlinePayments: true,
+      onlinePaymentsStatus: 'ready',
+      wompi: { pubKey: 'pub', configured: true },
+    });
+  });
+
+  it('keeps a club without eventsKey pending configuration', () => {
+    expect(serialize()).toMatchObject({
+      enableOnlinePayments: false,
+      onlinePaymentsStatus: 'pending_configuration',
+      wompi: { pubKey: 'pub', configured: false },
+    });
   });
 });

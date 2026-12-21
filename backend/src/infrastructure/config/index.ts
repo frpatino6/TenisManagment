@@ -28,6 +28,7 @@ const EnvSchema = z.object({
   SMTP_FROM: z.string().optional().default('"Tennis Management" <noreply@tennismanagement.com>'),
   // Payments
   WOMPI_CHECKOUT_URL: z.string().url().default('https://checkout.wompi.co/p/'),
+  PAYMENT_SECRETS_KEY: z.string().optional(),
 });
 
 const parsed = EnvSchema.safeParse(process.env);
@@ -38,9 +39,23 @@ if (!parsed.success) {
 
 const env = parsed.data;
 
+const paymentSecretsKey = env.PAYMENT_SECRETS_KEY?.trim() || undefined;
+if (paymentSecretsKey && !isValidPaymentSecretsKey(paymentSecretsKey)) {
+  throw new Error(
+    'Invalid environment configuration: PAYMENT_SECRETS_KEY debe ser una clave de 32 bytes en hexadecimal o base64',
+  );
+}
+
 const firebaseEnabled = Boolean(
   env.FIREBASE_PROJECT_ID && env.FIREBASE_PRIVATE_KEY && env.FIREBASE_CLIENT_EMAIL,
 );
+
+function isValidPaymentSecretsKey(value: string): boolean {
+  if (/^[0-9a-fA-F]{64}$/.test(value)) return true;
+  if (Buffer.byteLength(value, 'utf8') === 32) return true;
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(value)) return false;
+  return Buffer.from(value, 'base64').length === 32;
+}
 
 export const config = {
   nodeEnv: env.NODE_ENV,
@@ -76,6 +91,7 @@ export const config = {
     from: env.SMTP_FROM,
   },
   payments: {
+    secretsKey: paymentSecretsKey,
     wompi: {
       checkoutUrl: env.WOMPI_CHECKOUT_URL,
     },

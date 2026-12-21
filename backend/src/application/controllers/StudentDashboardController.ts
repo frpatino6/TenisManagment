@@ -23,6 +23,7 @@ import { ScheduleValidationService } from '../services/ScheduleValidationService
 import { CancelBookingUseCase, CancellationRequest } from '../use-cases/CancelBookingUseCase';
 import { createCancelBookingUseCase } from '../../infrastructure/di/cancelBookingFactory';
 import { BookingIdParamsSchema } from '../dtos/cancellation';
+import { toSafeTenantConfig } from '../mappers/tenantResponse';
 import { sendCancellationError, sendValidationError } from './cancellationHttp';
 import { Logger } from '../../infrastructure/services/Logger';
 import { Types } from 'mongoose';
@@ -1382,7 +1383,7 @@ export class StudentDashboardController {
             name: tenant.name,
             slug: tenant.slug,
             logo: tenant.config?.logo || null,
-            config: tenant.config,
+            config: toSafeTenantConfig(tenant.config),
             isActive: st.isActive,
             joinedAt: st.joinedAt,
             balance: calculatedBalance, // Calculated from source of truth
@@ -1419,7 +1420,7 @@ export class StudentDashboardController {
         slug: tenant.slug,
         domain: tenant.domain || null,
         logo: tenant.config?.logo || null,
-        config: tenant.config,
+        config: toSafeTenantConfig(tenant.config),
         isActive: tenant.isActive,
       }));
 
@@ -2024,7 +2025,7 @@ export class StudentDashboardController {
         tenantName: firstFavorite.name,
         tenantSlug: firstFavorite.slug,
         logo: firstFavorite.config?.logo || null,
-        config: firstFavorite.config,
+        config: toSafeTenantConfig(firstFavorite.config),
         isActive: firstFavorite.isActive,
       });
     } catch (error) {

@@ -1,6 +1,6 @@
 # 008 Cobros online de autoservicio (Wompi)
 
-Status: Approved
+Status: Done
 Prioridad: Alta en el informe; el CEO recomienda POSPONER (el equipo configura Wompi a mano para el piloto). Esfuerzo M.
 
 ## Problema

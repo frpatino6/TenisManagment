@@ -1,8 +1,8 @@
 # 008 Tareas
 
-> Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/008-cobros-online-autoservicio` (o `fix/008-cobros-online-autoservicio`); nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
+> Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Done`. Rama propia desde `main` actualizado: `feature/008-cobros-online-autoservicio` (o `fix/008-cobros-online-autoservicio`); nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
 
-Status: Approved. Rama: `feature/008-cobros-online-autoservicio`. Dependencia 001 en Done.
+Status: Done. Rama: `feature/008-cobros-online-autoservicio`. Dependencia 001 en Done. Acción manual del dueño (tarea 6) pendiente de ejecutar tras el deploy.
 
 ## Modelos (OpenCode)
 

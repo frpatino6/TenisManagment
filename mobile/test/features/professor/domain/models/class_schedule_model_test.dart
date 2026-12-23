@@ -20,6 +20,28 @@ void main() {
       'tenantName': 'Centro Deportivo',
     };
 
+    test('formattedTime uses 24h without AM/PM', () {
+      final schedule = ClassScheduleModel.fromJson({
+        ...validJson,
+        'startTime': '2024-01-15T18:00:00.000Z',
+        'endTime': '2024-01-15T19:00:00.000Z',
+      });
+      expect(schedule.formattedTime, equals('18:00'));
+    });
+
+    test('typeLabel translates known service types', () {
+      final schedule = ClassScheduleModel.fromJson({
+        ...validJson,
+        'serviceType': 'individual_class',
+      });
+      expect(schedule.typeLabel, equals('Clase Individual'));
+    });
+
+    test('typeLabel keeps unknown service types', () {
+      final schedule = ClassScheduleModel.fromJson(validJson);
+      expect(schedule.typeLabel, equals('Clase individual'));
+    });
+
     test('should create ClassScheduleModel from valid JSON', () {
       final schedule = ClassScheduleModel.fromJson(validJson);
       expect(schedule.id, equals('schedule-123'));

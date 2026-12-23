@@ -147,4 +147,30 @@ void main() {
       expect(model.student.name, 'Estudiante no encontrado');
     });
   });
+
+  group('etiquetas en español', () {
+    test('statusLabel traduce los estados y conserva los desconocidos', () {
+      String label(String status) => TenantBookingModel.fromJson({
+        'id': 'b1',
+        'status': status,
+        'studentId': {'_id': 's1', 'name': 'Ana', 'email': 'ana@example.com'},
+      }).statusLabel;
+
+      expect(label('pending'), 'Pendiente');
+      expect(label('confirmed'), 'Confirmada');
+      expect(label('cancelled'), 'Cancelada');
+      expect(label('completed'), 'Completada');
+      expect(label('otro'), 'otro');
+    });
+
+    test('typeLabel de la cancha traduce el deporte', () {
+      String label(String type) =>
+          CourtInfo(id: 'c1', name: 'Cancha 1', type: type).typeLabel;
+
+      expect(label('tennis'), 'Tenis');
+      expect(label('padel'), 'Pádel');
+      expect(label('multi'), 'Multideporte');
+      expect(label('otro'), 'otro');
+    });
+  });
 }

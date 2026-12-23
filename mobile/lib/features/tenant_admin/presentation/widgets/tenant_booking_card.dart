@@ -58,7 +58,7 @@ class TenantBookingCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      booking.status.toUpperCase(),
+                      booking.statusLabel.toUpperCase(),
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: statusColor,
                         fontWeight: FontWeight.bold,
@@ -79,16 +79,18 @@ class TenantBookingCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const Gap(16),
-                  const Icon(Icons.person, size: 16, color: Colors.grey),
-                  const Gap(4),
-                  Expanded(
-                    child: Text(
-                      booking.professor?.name ?? 'Sin profesor',
-                      style: theme.textTheme.bodySmall,
-                      overflow: TextOverflow.ellipsis,
+                  if (!booking.isCourtRental || booking.professor != null) ...[
+                    const Gap(16),
+                    const Icon(Icons.person, size: 16, color: Colors.grey),
+                    const Gap(4),
+                    Expanded(
+                      child: Text(
+                        booking.professor?.name ?? 'Sin profesor',
+                        style: theme.textTheme.bodySmall,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
               const Gap(8),

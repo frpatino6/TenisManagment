@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import '../../../../core/validation/model_validator.dart';
+import '../../../booking/domain/models/service_type.dart';
 
 class ClassScheduleModel extends Equatable {
   final String id;
@@ -99,7 +100,14 @@ class ClassScheduleModel extends Equatable {
     // Example: User selected 10:00 AM -> stored as 10:00 UTC -> display as 10:00 AM
     final hour = startTime.hour.toString().padLeft(2, '0');
     final minute = startTime.minute.toString().padLeft(2, '0');
-    return '$hour:$minute ${startTime.hour < 12 ? 'AM' : 'PM'}';
+    return '$hour:$minute';
+  }
+
+  String get typeLabel {
+    for (final service in ServiceType.values) {
+      if (service.value == type) return service.displayName;
+    }
+    return type;
   }
 
   String get formattedDate {

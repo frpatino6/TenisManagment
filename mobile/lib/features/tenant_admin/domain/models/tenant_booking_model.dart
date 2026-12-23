@@ -106,6 +106,14 @@ class TenantBookingModel {
     };
   }
 
+  String get statusLabel => switch (status) {
+    'pending' => 'Pendiente',
+    'confirmed' => 'Confirmada',
+    'cancelled' => 'Cancelada',
+    'completed' => 'Completada',
+    _ => status,
+  };
+
   bool get isPending => status == 'pending';
   bool get isConfirmed => status == 'confirmed';
   bool get isCancelled => status == 'cancelled';
@@ -122,6 +130,13 @@ class CourtInfo {
   final String type;
 
   CourtInfo({required this.id, required this.name, required this.type});
+
+  String get typeLabel => switch (type) {
+    'tennis' => 'Tenis',
+    'padel' => 'Pádel',
+    'multi' => 'Multideporte',
+    _ => type,
+  };
 
   factory CourtInfo.fromJson(Map<String, dynamic> json) {
     return CourtInfo(

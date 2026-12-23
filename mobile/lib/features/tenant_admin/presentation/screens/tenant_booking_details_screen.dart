@@ -393,7 +393,7 @@ class _TenantBookingDetailsScreenState
       icon: Icons.sports_tennis,
       children: [
         _buildInfoRow('Nombre', court.name),
-        _buildInfoRow('Tipo', court.type),
+        _buildInfoRow('Tipo', court.typeLabel),
       ],
     );
   }

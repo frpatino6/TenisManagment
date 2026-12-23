@@ -119,3 +119,54 @@ Spec 011 (panel del dueño) construida de punta a punta. Rama `feature/011-panel
 Lee `AGENTS.md` y este archivo. Siguiente: confirmar el merge del PR #187, marcar la spec 011 `Done` y verificar `/health` en Render. No commitear ni desplegar sin pedirlo. Responder en español, corto y sencillo; agentes nuevos con brief corto.
 
 ---
+
+## Handoff: 2026-12-23 (videos de CourtHub y textos en español)
+
+### Current Task State
+Video demo terminado y aceptado: `brag-output/brag.mp4` (50 s, 1920x1080, modo noche, con música). Plan de videos en `brag-output/plan-videos.md`. Se entregó en el chat una propuesta de post de LinkedIn. Textos de la app corregidos, sin commit.
+
+### Key Decisions
+- El usuario pidió modo noche, escena del admin viendo la cancha y ritmo más lento. Aceptó 50 s.
+- Pantallas reales capturadas con tests de widgets y datos ficticios; el checkout de Wompi está recreado.
+- Torneos y ranking sí existen y se pueden mostrar; no decir que el ranking es "verificado" (el rival no confirma, spec 009 Draft).
+
+### Modified Files (rama `fix/panel-profesor-servicio-y-hora`, desde main, sin commit)
+- `mobile/lib/features/professor/domain/models/class_schedule_model.dart`: hora 24h sin AM/PM, `typeLabel`.
+- `mobile/lib/features/professor/presentation/widgets/schedule_widget.dart`: usa `typeLabel`.
+- `mobile/lib/features/tenant_admin/domain/models/tenant_booking_model.dart`: `statusLabel`, `CourtInfo.typeLabel`.
+- `mobile/lib/features/tenant_admin/presentation/widgets/tenant_booking_card.dart`: estado en español; oculta "Sin profesor" en alquileres.
+- `mobile/lib/features/tenant_admin/presentation/screens/tenant_booking_details_screen.dart`: tipo de cancha en español.
+- Tests de ambos modelos.
+
+### Blockers / Open Questions
+- Audio nunca escuchado por Claude (el visor de VS Code no reproduce AAC; usar QuickTime).
+- Se ofreció una versión vertical del video para LinkedIn/Instagram; sin respuesta.
+- `brag-output/` y `.claude/skills/brag/` sin trackear; no commitear sin pedirlo. `.gitignore` deja pasar `package.json` dentro de `brag-output/composition/`.
+- Visto y no corregido: "1 clases" en el panel del profesor; "Padel" sin tilde en `court_model.dart`.
+
+### Next Steps
+1. Si el usuario quiere: commit y PR de la rama fix.
+2. Versión vertical 1080x1920 y siguientes videos del plan.
+3. Pendientes del handoff anterior (verificar contra git: main ya tiene #190).
+
+### Critical Context
+- Recapturar pantallas: copiar `brag-output/capture/capture_test.dart` (y `capture_admin_test.dart`, que lo importa) a `mobile/test/_brag_capture/`, `flutter test <archivo> --update-goldens`, borrar la carpeta.
+- Re-renderizar: copiar PNG a `brag-output/composition/assets/`; en `composition/`: `npx hyperframes check` y `render --quality high --output ../brag.mp4` (sale de 34 s). Luego extraer `brag.jpg` en 24.5s, hornearlo como frame 0 guardando como `brag-34s.mp4`, y `python3 slow.py` (pausas y audio; genera `brag.mp4` de 50 s).
+- `brag-34s.mp4` es intermedio; `brag-claro.mp4` es la versión clara antigua. Publicar solo `brag.mp4`.
+- No usar en publicaciones las cifras de la landing ($1.800/mes, $99/mes).
+
+### Model Summary
+- Video final `brag-output/brag.mp4`, 50 s, modo noche, aceptado.
+- Flujo: reserva de cancha, Wompi, clase, profesor, admin, cierre courthub.co (responde 200).
+- Textos en español corregidos en rama fix, sin commit; tests de professor y tenant_admin pasan.
+- Plan de 10 videos en `brag-output/plan-videos.md`.
+- Último tema: publicar en LinkedIn (texto y horario entregados en chat).
+- Ofrecido: versión vertical.
+
+### Handoff Context (paste into next session)
+Lee `AGENTS.md` y este archivo. Rama `fix/panel-profesor-servicio-y-hora` con cambios sin commit; no commitear ni hacer push sin que el usuario lo pida.
+Video final en `brag-output/brag.mp4`; plan en `brag-output/plan-videos.md`.
+Los archivos de producción del video se borraron a pedido del usuario: en `brag-output/` solo quedan `brag.mp4` y `plan-videos.md`. Los pasos para regenerarlo en "Critical Context" ya no aplican.
+Responder en español, corto y sencillo.
+
+---

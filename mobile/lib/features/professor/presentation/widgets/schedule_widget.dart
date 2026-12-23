@@ -482,7 +482,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
-                      '${classData.type} • ${classData.formattedDuration}',
+                      '${classData.typeLabel} • ${classData.formattedDuration}',
                       style: GoogleFonts.inter(
                         fontSize: 12,
                         color: colorScheme.onSurfaceVariant,
@@ -572,7 +572,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                 if (classData.type != null) ...[
                   const Gap(4),
                   Text(
-                    'Servicio: ${classData.type}',
+                    'Servicio: ${classData.typeLabel}',
                     style: GoogleFonts.inter(
                       fontSize: 14,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,

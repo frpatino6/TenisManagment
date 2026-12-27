@@ -1348,7 +1348,7 @@ describe('TenantAdminController', () => {
         expect.objectContaining({
           summary: expect.objectContaining({
             debtorCount: 2,
-            totalDebt: 50,
+            totalDebt: 30050,
           }),
           debtors: expect.arrayContaining([
             expect.objectContaining({ name: 'Deudor 1', balance: -50 }),

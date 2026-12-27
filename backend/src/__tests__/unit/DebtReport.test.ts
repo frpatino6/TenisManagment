@@ -111,11 +111,47 @@ describe('Debt and Payment Reports', () => {
             expect(mockResponse.json).toHaveBeenCalled();
             const report = mockResponse.json.mock.calls[0][0];
 
-            expect(report.summary.totalDebt).toBe(50000); // Solo balance negativo, no incluye pending payments
+            expect(report.summary.totalDebt).toBe(80000);
             expect(report.summary.debtByBalance).toBe(50000);
             expect(report.summary.debtByPendingPayments).toBe(30000);
             expect(report.summary.debtorCount).toBe(2);
             expect(report.debtors).toHaveLength(2);
+        });
+    });
+
+    describe('TenantAdminController.getDebtReport total', () => {
+        it('should count a pending payment once when the same booking is owed in the balance', async () => {
+            await StudentTenantModel.create({
+                studentId: new Types.ObjectId(studentId),
+                tenantId: new Types.ObjectId(tenantId),
+                balance: -38000,
+                isActive: true,
+            });
+            const { BookingModel } = require('../../infrastructure/database/models/BookingModel');
+            await BookingModel.deleteMany({});
+            const booking = await BookingModel.create({
+                studentId: new Types.ObjectId(studentId),
+                tenantId: new Types.ObjectId(tenantId),
+                price: 38000,
+                status: 'confirmed',
+                serviceType: 'court_rental',
+                bookingDate: new Date(),
+            });
+            await PaymentModel.create({
+                studentId: new Types.ObjectId(studentId),
+                tenantId: new Types.ObjectId(tenantId),
+                bookingId: booking._id,
+                amount: 38000,
+                status: 'pending',
+                method: 'transfer',
+                date: new Date(),
+            });
+
+            await adminController.getDebtReport({ tenantId, query: {} } as any, mockResponse as Response);
+
+            const report = mockResponse.json.mock.calls[0][0];
+            expect(report.summary.totalDebt).toBe(38000);
+            expect(report.debtors[0].totalDebt).toBe(38000);
         });
     });
 

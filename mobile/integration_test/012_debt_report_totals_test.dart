@@ -40,8 +40,9 @@ void main() {
         'READ $step $scope: total=$total porBalance=$balance '
         'porPendientes=$pending deudores=${after(texts, 'Deudores')}',
       );
-      if (total != balance + pending) {
-        mismatches.add('$step $scope: $total != $balance + $pending');
+      final expected = balance > 0 ? balance : pending;
+      if (total != expected) {
+        mismatches.add('$step $scope: $total != $expected');
       }
     }
 
@@ -68,8 +69,9 @@ void main() {
         'READ $step tarjeta: total=$total balance=$balance pendientes=$pending',
       );
       final owed = balance < 0 ? -balance : 0;
-      if (total != owed + pending) {
-        mismatches.add('$step tarjeta: $total != $owed + $pending');
+      final expected = owed > 0 ? owed : pending;
+      if (total != expected) {
+        mismatches.add('$step tarjeta: $total != $expected');
       }
     }
     await shot(tester, 'deudas-$step-alumno');
@@ -111,7 +113,7 @@ void main() {
     await waitFor(tester, find.text('Accesos Rápidos'));
   }
 
-  testWidgets('reporte de deudas: total = balance + pendientes', (tester) async {
+  testWidgets('reporte de deudas: total sin contar dos veces', (tester) async {
     final errors = captureAppErrors();
     await startApp(tester);
     final fixture = await E2eFixture.create();

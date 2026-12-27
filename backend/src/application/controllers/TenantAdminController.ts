@@ -2871,10 +2871,11 @@ export class TenantAdminController {
 
       const totalBalanceDebt = Math.abs(reportItems.reduce((sum, d) => sum + (d.balance < 0 ? d.balance : 0), 0));
       const totalPendingAmount = pendingPayments.reduce((sum, p) => sum + p.amount, 0);
+      const totalDebt = reportItems.reduce((sum, d) => sum + d.totalDebt, 0);
 
       res.json({
         summary: {
-          totalDebt: totalBalanceDebt,
+          totalDebt,
           debtByBalance: totalBalanceDebt,
           debtByPendingPayments: totalPendingAmount,
           debtorCount: debtMap.size,

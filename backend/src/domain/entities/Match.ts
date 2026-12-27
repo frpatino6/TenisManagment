@@ -1,3 +1,5 @@
+export type MatchStatus = 'pending' | 'confirmed' | 'rejected';
+
 export interface Match {
     id?: string;
     tenantId: string;
@@ -9,4 +11,7 @@ export interface Match {
     isOffPeak: boolean;
     isMatchmakingChallenge?: boolean;
     metadata?: Record<string, any>;
+    status?: MatchStatus;
+    reportedBy?: string;
+    expiresAt?: Date;
 }

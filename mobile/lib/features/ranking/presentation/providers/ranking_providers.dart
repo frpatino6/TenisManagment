@@ -2,7 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../domain/models/user_ranking.dart';
 import '../../domain/repositories/ranking_repository.dart';
 import '../../infrastructure/repositories/http_ranking_repository.dart';
-import '../../../auth/presentation/providers/auth_provider.dart';
+import 'ranking_user_provider.dart';
 import '../../../../core/services/http_client.dart';
 import '../../application/use_cases/get_rankings_use_case.dart';
 
@@ -12,7 +12,7 @@ part 'ranking_providers.g.dart';
 @riverpod
 RankingRepository rankingRepository(Ref ref) {
   final httpClient = ref.watch(appHttpClientProvider);
-  final currentUser = ref.watch(currentUserProvider);
+  final currentUser = ref.watch(rankingUserProvider);
   return HttpRankingRepository(httpClient, currentUser);
 }
 

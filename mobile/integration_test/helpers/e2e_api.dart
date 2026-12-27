@@ -37,6 +37,8 @@ class ApiSession {
     return ApiSession._(auth, tenantId);
   }
 
+  Future<String?> idToken() => _auth.currentUser!.getIdToken();
+
   Future<({int status, dynamic body})> send(
     String method,
     String path, [

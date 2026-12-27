@@ -3,8 +3,14 @@ import '../../domain/models/user_ranking.dart';
 
 class RankingPodium extends StatelessWidget {
   final List<UserRanking> topPlayers;
+  final ValueChanged<UserRanking>? onPlayerTap;
 
-  const RankingPodium({super.key, required this.topPlayers});
+  const RankingPodium({super.key, required this.topPlayers, this.onPlayerTap});
+
+  VoidCallback? _tapOf(UserRanking player) =>
+      player.isCurrentUser || onPlayerTap == null
+      ? null
+      : () => onPlayerTap!(player);
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +40,7 @@ class RankingPodium extends StatelessWidget {
           if (topPlayers.length > 1)
             _PodiumItem(
               player: second,
+              onTap: _tapOf(second),
               avatarSize: 70,
               medalColor: const Color(0xFFC0C0C0), // Plata
               position: 2,
@@ -42,6 +49,7 @@ class RankingPodium extends StatelessWidget {
           // Primer Lugar (Más grande y al centro)
           _PodiumItem(
             player: first,
+            onTap: _tapOf(first),
             avatarSize: 90,
             medalColor: const Color(0xFFFFD700), // Oro
             position: 1,
@@ -52,6 +60,7 @@ class RankingPodium extends StatelessWidget {
           if (topPlayers.length > 2)
             _PodiumItem(
               player: third,
+              onTap: _tapOf(third),
               avatarSize: 60,
               medalColor: const Color(0xFFCD7F32), // Bronce
               position: 3,
@@ -68,6 +77,7 @@ class _PodiumItem extends StatelessWidget {
   final Color medalColor;
   final int position;
   final bool isFirst;
+  final VoidCallback? onTap;
 
   const _PodiumItem({
     required this.player,
@@ -75,6 +85,7 @@ class _PodiumItem extends StatelessWidget {
     required this.medalColor,
     required this.position,
     this.isFirst = false,
+    this.onTap,
   });
 
   @override
@@ -82,6 +93,14 @@ class _PodiumItem extends StatelessWidget {
     // Usar solo el primer nombre en el podio por espacio
     final firstName = player.name.split(' ')[0];
 
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: _buildContent(firstName),
+    );
+  }
+
+  Widget _buildContent(String firstName) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [

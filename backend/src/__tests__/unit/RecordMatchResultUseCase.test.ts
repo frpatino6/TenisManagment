@@ -1,64 +1,68 @@
 import { describe, it, beforeEach, expect, jest } from '@jest/globals';
 import { RecordMatchResultUseCase, RecordMatchInput } from '../../application/use-cases/RecordMatchResultUseCase';
 import { IMatchRepository } from '../../domain/repositories/IMatchRepository';
+import { IClubPlayerRepository } from '../../domain/repositories/IClubPlayerRepository';
 import { RankingService } from '../../application/services/RankingService';
-import { Match } from '../../domain/entities/Match';
 
 describe('RecordMatchResultUseCase', () => {
     let useCase: RecordMatchResultUseCase;
-    let mockMatchRepo: jest.Mocked<IMatchRepository>;
-    let mockRankingService: jest.Mocked<RankingService>;
+    let matches: jest.Mocked<IMatchRepository>;
+    let ranking: jest.Mocked<RankingService>;
 
-    const tenantId = 'tenant-1';
-    const winnerId = 'w-1';
-    const loserId = 'l-1';
+    const input: RecordMatchInput = {
+        tenantId: 't1',
+        reporterId: 'a',
+        reporterRole: 'student',
+        winnerId: 'a',
+        loserId: 'b',
+        score: '6-0',
+        isTournament: true,
+        isOffPeak: true
+    };
 
     beforeEach(() => {
-        mockMatchRepo = {
-            save: jest.fn(),
-            findById: jest.fn(),
-            findByTenant: jest.fn(),
-            findByUser: jest.fn(),
+        matches = {
+            save: jest.fn(async (match: any) => ({ ...match, id: 'm1' })),
+            hasOpenBetween: jest.fn(async () => false)
         } as any;
-
-        mockRankingService = {
-            processMatchResult: jest.fn(),
-        } as any;
-
-        useCase = new RecordMatchResultUseCase(mockMatchRepo, mockRankingService);
+        ranking = { processMatchResult: jest.fn(async () => ({})) } as any;
+        const players: IClubPlayerRepository = {
+            findActivePlayers: async () => [{ userId: 'a', name: 'A' }, { userId: 'b', name: 'B' }]
+        };
+        useCase = new RecordMatchResultUseCase(matches, ranking, players);
     });
 
-    it('should save match and call ranking service', async () => {
-        const input: RecordMatchInput = {
-            tenantId,
-            winnerId,
-            loserId,
-            score: '6-0, 6-0',
-            isTournament: false,
-            isOffPeak: false
-        };
-
-        const expectedMatch: Match = { ...input, id: 'm-1', date: new Date() };
-        const expectedRankingResponse = {
-            winner: { elo: { prev: 1200, new: 1216, gain: 16 }, race: { prev: 0, new: 10, gain: 10, details: '' } },
-            loser: { elo: { prev: 1200, new: 1184, gain: -16 }, race: { prev: 0, new: 5, gain: 5, details: '' } },
-        };
-
-        mockMatchRepo.save.mockResolvedValue(expectedMatch);
-        mockRankingService.processMatchResult.mockResolvedValue(expectedRankingResponse);
-
+    it('leaves a student report pending, without bonuses or ranking changes', async () => {
         const result = await useCase.execute(input);
 
-        expect(mockMatchRepo.save).toHaveBeenCalled();
-        expect(mockRankingService.processMatchResult).toHaveBeenCalledWith({
-            tenantId,
-            winnerId,
-            loserId,
-            isTournament: false,
-            isOffPeak: false,
-            isMatchmakingChallenge: undefined
+        expect(result.match).toMatchObject({ status: 'pending', isTournament: false, isOffPeak: false, reportedBy: 'a' });
+        expect(result.match.expiresAt!.getTime() - result.match.date.getTime()).toBe(7 * 24 * 60 * 60 * 1000);
+        expect(result.rankingChanges).toBeNull();
+        expect(ranking.processMatchResult).not.toHaveBeenCalled();
+    });
+
+    it.each(['professor', 'tenant_admin'])('applies a %s record at once with its bonuses', async role => {
+        const result = await useCase.execute({ ...input, reporterId: 'staff', reporterRole: role });
+
+        expect(result.match.status).toBe('confirmed');
+        expect(ranking.processMatchResult).toHaveBeenCalledWith({
+            tenantId: 't1', winnerId: 'a', loserId: 'b', isTournament: true, isOffPeak: true
         });
-        expect(result.match).toEqual(expectedMatch);
-        expect(result.rankingChanges).toEqual(expectedRankingResponse);
+    });
+
+    it.each([
+        [{ loserId: 'a' }, 400],
+        [{ reporterId: 'c' }, 403],
+        [{ loserId: 'outsider' }, 400]
+    ])('rejects %j', async (change, status) => {
+        await expect(useCase.execute({ ...input, ...change })).rejects.toMatchObject({ status });
+        expect(matches.save).not.toHaveBeenCalled();
+    });
+
+    it('rejects a second pending report between the same players', async () => {
+        matches.hasOpenBetween.mockResolvedValue(true);
+
+        await expect(useCase.execute(input)).rejects.toMatchObject({ status: 409 });
+        expect(matches.save).not.toHaveBeenCalled();
     });
 });

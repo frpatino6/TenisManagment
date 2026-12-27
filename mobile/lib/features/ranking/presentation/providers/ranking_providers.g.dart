@@ -54,7 +54,7 @@ final class RankingRepositoryProvider
   }
 }
 
-String _$rankingRepositoryHash() => r'a426b3bb74ce8447c2e03ceb16713a881c352b55';
+String _$rankingRepositoryHash() => r'da0044fc7b6c840131d7aad376266f5041ed24fe';
 
 @ProviderFor(getRankingsUseCase)
 const getRankingsUseCaseProvider = GetRankingsUseCaseProvider._();

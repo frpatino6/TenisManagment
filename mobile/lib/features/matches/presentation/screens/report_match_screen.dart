@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../ranking/domain/models/user_ranking.dart';
+import '../../domain/models/club_player.dart';
 import '../providers/match_providers.dart';
 
 class ReportMatchScreen extends ConsumerStatefulWidget {
-  final UserRanking opponent;
+  /// Rival del alumno, o primer jugador cuando registra el club.
+  final ClubPlayer? opponent;
+  final bool isStaff;
 
-  const ReportMatchScreen({super.key, required this.opponent});
+  const ReportMatchScreen({super.key, this.opponent, this.isStaff = false});
 
   @override
   ConsumerState<ReportMatchScreen> createState() => _ReportMatchScreenState();
@@ -14,6 +16,8 @@ class ReportMatchScreen extends ConsumerStatefulWidget {
 
 class _ReportMatchScreenState extends ConsumerState<ReportMatchScreen> {
   bool _iWon = true;
+  late String? _firstId = widget.opponent?.userId;
+  String? _secondId;
   bool _isTournament = false;
   bool _isOffPeak = false;
 
@@ -25,19 +29,26 @@ class _ReportMatchScreenState extends ConsumerState<ReportMatchScreen> {
     super.dispose();
   }
 
+  void _showMessage(String message) => ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(message)));
+
   Future<void> _submit() async {
+    if (widget.isStaff &&
+        (_firstId == null || _secondId == null || _firstId == _secondId)) {
+      _showMessage('Elige dos jugadores distintos');
+      return;
+    }
     final score = _scoreController.text.trim();
     if (score.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Por favor ingresa el marcador (ej: 6-2, 6-4)'),
-        ),
-      );
+      _showMessage('Por favor ingresa el marcador (ej: 6-2, 6-4)');
       return;
     }
 
-    final winnerId = _iWon ? 'CURRENT_USER' : widget.opponent.userId;
-    final loserId = _iWon ? widget.opponent.userId : 'CURRENT_USER';
+    final first = widget.isStaff ? _firstId! : 'CURRENT_USER';
+    final second = widget.isStaff ? _secondId! : widget.opponent!.userId;
+    final winnerId = _iWon ? first : second;
+    final loserId = _iWon ? second : first;
 
     await ref
         .read(recordMatchActionProvider.notifier)
@@ -53,12 +64,12 @@ class _ReportMatchScreenState extends ConsumerState<ReportMatchScreen> {
     if (!mounted) return;
 
     if (state.hasError) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Error: ${state.error}')));
+      _showMessage('Error: ${state.error}');
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Resultado registrado exitosamente')),
+      _showMessage(
+        widget.isStaff
+            ? 'Resultado registrado exitosamente'
+            : 'Resultado enviado. Tu rival debe confirmarlo',
       );
       Navigator.of(context).pop();
     }
@@ -80,46 +91,15 @@ class _ReportMatchScreenState extends ConsumerState<ReportMatchScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1E1E1E),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 24,
-                    backgroundImage: widget.opponent.avatarUrl != null
-                        ? NetworkImage(widget.opponent.avatarUrl!)
-                        : null,
-                    child: widget.opponent.avatarUrl == null
-                        ? Text(widget.opponent.name[0])
-                        : null,
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Oponente',
-                          style: TextStyle(color: Colors.grey, fontSize: 12),
-                        ),
-                        Text(
-                          widget.opponent.name,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            if (widget.isStaff)
+              _PlayerSelectors(
+                firstId: _firstId,
+                secondId: _secondId,
+                onFirst: (id) => setState(() => _firstId = id),
+                onSecond: (id) => setState(() => _secondId = id),
+              )
+            else
+              _OpponentCard(opponent: widget.opponent!),
             const SizedBox(height: 24),
             const Text(
               '¿Quién ganó?',
@@ -130,7 +110,7 @@ class _ReportMatchScreenState extends ConsumerState<ReportMatchScreen> {
               children: [
                 Expanded(
                   child: _ChoiceCard(
-                    label: 'Yo gané',
+                    label: widget.isStaff ? 'Jugador 1' : 'Yo gané',
                     selected: _iWon,
                     onTap: () => setState(() => _iWon = true),
                   ),
@@ -138,7 +118,7 @@ class _ReportMatchScreenState extends ConsumerState<ReportMatchScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: _ChoiceCard(
-                    label: 'Perdí',
+                    label: widget.isStaff ? 'Jugador 2' : 'Perdí',
                     selected: !_iWon,
                     onTap: () => setState(() => _iWon = false),
                   ),
@@ -166,35 +146,37 @@ class _ReportMatchScreenState extends ConsumerState<ReportMatchScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 24),
-            SwitchListTile(
-              title: const Text(
-                '¿Fue en horario valle?',
-                style: TextStyle(color: Colors.white),
+            if (widget.isStaff) ...[
+              const SizedBox(height: 24),
+              SwitchListTile(
+                title: const Text(
+                  '¿Fue en horario valle?',
+                  style: TextStyle(color: Colors.white),
+                ),
+                subtitle: const Text(
+                  'Otorga puntos extra en La Raza',
+                  style: TextStyle(color: Colors.white54, fontSize: 12),
+                ),
+                value: _isOffPeak,
+                activeTrackColor: const Color(0xFFCCFF00),
+                activeThumbColor: Colors.black, // thumb color
+                onChanged: (val) => setState(() => _isOffPeak = val),
               ),
-              subtitle: const Text(
-                'Otorga puntos extra en La Raza',
-                style: TextStyle(color: Colors.white54, fontSize: 12),
+              SwitchListTile(
+                title: const Text(
+                  '¿Es de Torneo?',
+                  style: TextStyle(color: Colors.white),
+                ),
+                subtitle: const Text(
+                  'Multiplica x2.5 los puntos',
+                  style: TextStyle(color: Colors.white54, fontSize: 12),
+                ),
+                value: _isTournament,
+                activeTrackColor: const Color(0xFFCCFF00),
+                activeThumbColor: Colors.black, // thumb color
+                onChanged: (val) => setState(() => _isTournament = val),
               ),
-              value: _isOffPeak,
-              activeTrackColor: const Color(0xFFCCFF00),
-              activeThumbColor: Colors.black, // thumb color
-              onChanged: (val) => setState(() => _isOffPeak = val),
-            ),
-            SwitchListTile(
-              title: const Text(
-                '¿Es de Torneo?',
-                style: TextStyle(color: Colors.white),
-              ),
-              subtitle: const Text(
-                'Multiplica x2.5 los puntos',
-                style: TextStyle(color: Colors.white54, fontSize: 12),
-              ),
-              value: _isTournament,
-              activeTrackColor: const Color(0xFFCCFF00),
-              activeThumbColor: Colors.black, // thumb color
-              onChanged: (val) => setState(() => _isTournament = val),
-            ),
+            ],
             const SizedBox(height: 40),
             ElevatedButton(
               onPressed: recordingState.isLoading ? null : _submit,
@@ -219,6 +201,111 @@ class _ReportMatchScreenState extends ConsumerState<ReportMatchScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _OpponentCard extends StatelessWidget {
+  final ClubPlayer opponent;
+
+  const _OpponentCard({required this.opponent});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E1E1E),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(radius: 24, child: Text(opponent.name[0])),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Oponente',
+                  style: TextStyle(color: Colors.grey, fontSize: 12),
+                ),
+                Text(
+                  opponent.name,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlayerSelectors extends ConsumerWidget {
+  final String? firstId;
+  final String? secondId;
+  final ValueChanged<String?> onFirst;
+  final ValueChanged<String?> onSecond;
+
+  const _PlayerSelectors({
+    required this.firstId,
+    required this.secondId,
+    required this.onFirst,
+    required this.onSecond,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ref
+        .watch(opponentsProvider)
+        .when(
+          data: (players) => Column(
+            children: [
+              _selector(players, 'Jugador 1', firstId, onFirst),
+              const SizedBox(height: 12),
+              _selector(players, 'Jugador 2', secondId, onSecond),
+            ],
+          ),
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, _) => Text(
+            'No se pudieron cargar los jugadores',
+            style: const TextStyle(color: Colors.red),
+          ),
+        );
+  }
+
+  Widget _selector(
+    List<ClubPlayer> players,
+    String label,
+    String? value,
+    ValueChanged<String?> onChanged,
+  ) {
+    return DropdownButtonFormField<String>(
+      initialValue: players.any((p) => p.userId == value) ? value : null,
+      isExpanded: true,
+      dropdownColor: const Color(0xFF1E1E1E),
+      style: const TextStyle(color: Colors.white, fontSize: 16),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: const TextStyle(color: Colors.white70),
+        filled: true,
+        fillColor: const Color(0xFF1E1E1E),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
+      ),
+      items: [
+        for (final player in players)
+          DropdownMenuItem(value: player.userId, child: Text(player.name)),
+      ],
+      onChanged: onChanged,
     );
   }
 }

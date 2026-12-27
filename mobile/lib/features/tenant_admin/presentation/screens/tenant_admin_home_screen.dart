@@ -283,50 +283,54 @@ class TenantAdminHomeScreen extends ConsumerWidget {
               ),
             ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, color: color, size: 28),
-              const Gap(12),
-              Text(
-                value,
-                style: GoogleFonts.inter(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: colorScheme.onSurface,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, color: color, size: 28),
+                const Gap(12),
+                Text(
+                  value,
+                  style: GoogleFonts.inter(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.onSurface,
+                  ),
                 ),
-              ),
-              const Gap(4),
-              Text(
-                title,
-                style: GoogleFonts.inter(
-                  fontSize: 14,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-              if (hint != null) ...[
                 const Gap(4),
-                Row(
-                  children: [
-                    Text(
-                      hint,
-                      style: GoogleFonts.inter(
-                        fontSize: 12,
-                        color: colorScheme.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const Gap(2),
-                    Icon(
-                      Icons.chevron_right,
-                      size: 14,
-                      color: colorScheme.primary,
-                    ),
-                  ],
+                Text(
+                  title,
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                 ),
+                if (hint != null) ...[
+                  const Gap(4),
+                  Row(
+                    children: [
+                      Text(
+                        hint,
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          color: colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const Gap(2),
+                      Icon(
+                        Icons.chevron_right,
+                        size: 14,
+                        color: colorScheme.primary,
+                      ),
+                    ],
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -488,6 +492,14 @@ class TenantAdminHomeScreen extends ConsumerWidget {
               icon: Icons.emoji_events,
               color: const Color(0xFFFFD700),
               onTap: () => context.push('/tournaments'),
+            ),
+            _buildQuickActionCard(
+              context,
+              title: 'Ranking',
+              subtitle: 'Posiciones y partidos',
+              icon: Icons.leaderboard,
+              color: Colors.amber,
+              onTap: () => context.push('/ranking'),
             ),
             _buildQuickActionCard(
               context,

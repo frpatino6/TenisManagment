@@ -102,7 +102,7 @@ List<String> captureAppErrors() {
     }
     final message = details.exceptionAsString();
     errors.add(message);
-    debugPrint('APPERROR: $message');
+    debugPrint('APPERROR: $details', wrapWidth: 100000);
   };
   addTearDown(() => FlutterError.onError = originalOnError);
   return errors;

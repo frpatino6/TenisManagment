@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tennis_management/core/providers/tenant_provider.dart';
 import 'package:tennis_management/core/router/app_router.dart';
 import 'package:tennis_management/features/auth/domain/models/user_model.dart';
 import 'package:tennis_management/features/auth/presentation/providers/auth_provider.dart';
+import 'package:tennis_management/features/matches/domain/repositories/match_repository.dart';
+import 'package:tennis_management/features/matches/presentation/providers/match_providers.dart';
+import 'package:tennis_management/features/ranking/infrastructure/repositories/mock_ranking_repository.dart';
+import 'package:tennis_management/features/ranking/presentation/providers/ranking_providers.dart';
 
 class FakeAuthNotifier extends AuthNotifier {
   final UserModel? user;
@@ -22,6 +27,14 @@ class FakeAuthNotifier extends AuthNotifier {
 class FakeTenantNotifier extends TenantNotifier {
   @override
   AsyncValue<String?> build() => const AsyncValue.data('tenant-1');
+}
+
+class MockMatchRepository extends Mock implements MatchRepository {}
+
+MockMatchRepository emptyMatches() {
+  final matches = MockMatchRepository();
+  when(() => matches.getPendingMatches()).thenAnswer((_) async => []);
+  return matches;
 }
 
 void main() {
@@ -44,6 +57,9 @@ void main() {
           authNotifierProvider.overrideWith(() => FakeAuthNotifier(user)),
           authStateProvider.overrideWith((ref) => Stream.value(user)),
           tenantNotifierProvider.overrideWith(() => FakeTenantNotifier()),
+          hasTenantProvider.overrideWithValue(true),
+          rankingRepositoryProvider.overrideWithValue(MockRankingRepository()),
+          matchRepositoryProvider.overrideWithValue(emptyMatches()),
         ],
       );
       addTearDown(container.dispose);
@@ -95,6 +111,21 @@ void main() {
         expect(location(router), equals('/login'));
       },
     );
+
+    for (final role in ['student', 'tenant_admin']) {
+      testWidgets('should let $role open the ranking', (tester) async {
+        final router = await pumpRouter(
+          tester,
+          user: UserModel(id: '2', email: 'u@b.com', name: 'U', role: role),
+        );
+
+        router.go('/ranking');
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(location(router), equals('/ranking'));
+      });
+    }
 
     testWidgets('should redirect to choose role when role is required', (
       tester,

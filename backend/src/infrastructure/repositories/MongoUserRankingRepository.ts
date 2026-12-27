@@ -2,8 +2,12 @@ import { Types } from 'mongoose';
 import { IUserRankingRepository } from '../../domain/repositories/IUserRankingRepository';
 import { UserRanking, UserRankingWithDetails } from '../../domain/entities/UserRanking';
 import { UserRankingModel } from '../database/models/UserRankingModel';
+import { IClubPlayerRepository } from '../../domain/repositories/IClubPlayerRepository';
+import { MongoClubPlayerRepository } from './MongoClubPlayerRepository';
 
 export class MongoUserRankingRepository implements IUserRankingRepository {
+    constructor(private readonly players: IClubPlayerRepository = new MongoClubPlayerRepository()) { }
+
     async findByUserAndTenant(tenantId: string, userId: string): Promise<UserRanking | null> {
         const doc = await UserRankingModel.findOne({
             tenantId: new Types.ObjectId(tenantId),
@@ -48,22 +52,28 @@ export class MongoUserRankingRepository implements IUserRankingRepository {
 
     async getRankingsWithUsers(tenantId: string, type: 'elo' | 'race', limit: number): Promise<UserRankingWithDetails[]> {
         const sortField = type === 'elo' ? 'eloScore' : 'monthlyRacePoints';
-        const docs = await UserRankingModel.find({ tenantId: new Types.ObjectId(tenantId) })
+        const players = await this.players.findActivePlayers(tenantId);
+        const names = new Map(players.map(player => [player.userId, player.name]));
+        const docs = await UserRankingModel.find({
+            tenantId: new Types.ObjectId(tenantId),
+            userId: { $in: players.map(player => new Types.ObjectId(player.userId)) }
+        })
             .sort({ [sortField]: -1 })
             .limit(limit)
-            .populate('userId', 'name profilePicture')
             .lean();
 
         return docs.map((doc: any, index: number) => ({
             ...this.mapToEntity(doc),
-            userName: doc.userId?.name || 'Usuario desconocido',
-            userAvatar: doc.userId?.profilePicture,
+            userName: names.get(doc.userId.toString()) as string,
             position: index + 1
         }));
     }
 
-    async resetMonthlyRace(tenantId?: string): Promise<void> {
-        const query = tenantId ? { tenantId: new Types.ObjectId(tenantId) } : {};
+    async resetMonthlyRace(before: Date, tenantId?: string): Promise<void> {
+        const query = {
+            lastResetDate: { $lt: before },
+            ...(tenantId ? { tenantId: new Types.ObjectId(tenantId) } : {})
+        };
         await UserRankingModel.updateMany(query, {
             $set: { monthlyRacePoints: 0, lastResetDate: new Date() }
         });

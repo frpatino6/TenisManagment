@@ -31,6 +31,7 @@ describe('RankingService', () => {
             const result = await rankingService.getRankings(tenantId, 'elo');
 
             expect(result).toEqual(expected);
+            expect(mockRepo.resetMonthlyRace).toHaveBeenCalledWith(expect.any(Date), tenantId);
             expect(mockRepo.getRankingsWithUsers).toHaveBeenCalledWith(tenantId, 'elo', 50);
         });
     });
@@ -129,7 +130,7 @@ describe('RankingService', () => {
     describe('resetMonthlyRace', () => {
         it('should call repository reset', async () => {
             await rankingService.resetMonthlyRace(tenantId);
-            expect(mockRepo.resetMonthlyRace).toHaveBeenCalledWith(tenantId);
+            expect(mockRepo.resetMonthlyRace).toHaveBeenCalledWith(expect.any(Date), tenantId);
         });
     });
 });

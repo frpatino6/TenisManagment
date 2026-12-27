@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tennis_management/features/ranking/presentation/providers/ranking_user_provider.dart';
 import 'package:tennis_management/features/ranking/presentation/screens/ranking_screen.dart';
 import 'package:tennis_management/features/ranking/presentation/widgets/ranking_podium.dart';
 
@@ -21,6 +22,7 @@ void main() {
       ProviderScope(
         overrides: [
           rankingRepositoryProvider.overrideWithValue(MockRankingRepository()),
+          rankingUserProvider.overrideWithValue(null),
         ],
         child: const MaterialApp(home: RankingScreen()),
       ),

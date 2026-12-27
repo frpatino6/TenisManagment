@@ -1,18 +1,29 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../../core/services/http_client.dart';
+import '../../domain/models/club_player.dart';
+import '../../domain/models/pending_match.dart';
 import '../../domain/repositories/match_repository.dart';
 import '../../infrastructure/repositories/http_match_repository.dart';
 
-import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../ranking/presentation/providers/ranking_user_provider.dart';
+import '../../../ranking/presentation/providers/ranking_providers.dart';
 
 part 'match_providers.g.dart';
 
 @riverpod
 MatchRepository matchRepository(Ref ref) {
   final httpClient = ref.watch(appHttpClientProvider);
-  final currentUser = ref.watch(currentUserProvider);
+  final currentUser = ref.watch(rankingUserProvider);
   return HttpMatchRepository(httpClient, currentUser);
 }
+
+@riverpod
+Future<List<ClubPlayer>> opponents(Ref ref) =>
+    ref.watch(matchRepositoryProvider).getOpponents();
+
+@riverpod
+Future<List<PendingMatch>> pendingMatches(Ref ref) =>
+    ref.watch(matchRepositoryProvider).getPendingMatches();
 
 @riverpod
 class RecordMatchAction extends _$RecordMatchAction {
@@ -40,5 +51,22 @@ class RecordMatchAction extends _$RecordMatchAction {
             isMatchmakingChallenge: isMatchmakingChallenge,
           );
     });
+    if (!state.hasError) {
+      ref.invalidate(eloRankingProvider);
+      ref.invalidate(raceRankingProvider);
+      ref.invalidate(pendingMatchesProvider);
+    }
+  }
+
+  Future<void> resolve(String matchId, {required bool confirm}) async {
+    state = const AsyncValue.loading();
+    state = await AsyncValue.guard(
+      () => ref
+          .read(matchRepositoryProvider)
+          .resolveMatch(matchId, confirm: confirm),
+    );
+    ref.invalidate(eloRankingProvider);
+    ref.invalidate(raceRankingProvider);
+    ref.invalidate(pendingMatchesProvider);
   }
 }

@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 import '../../domain/models/user_ranking.dart';
 import '../utils/ranking_ui_strategies.dart';
-import '../../../matches/presentation/screens/report_match_screen.dart';
 
 class RankingTile extends StatelessWidget {
   final UserRanking player;
   final RankingPositionStrategy positionStrategy;
   final RankingTrendStrategy trendStrategy;
+  final VoidCallback? onTap;
 
   const RankingTile({
     super.key,
     required this.player,
     this.positionStrategy = const StandardRankingPositionStrategy(),
     this.trendStrategy = const StandardRankingTrendStrategy(),
+    this.onTap,
   });
 
   @override
@@ -30,13 +31,7 @@ class RankingTile extends StatelessWidget {
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: player.isCurrentUser
-            ? null
-            : () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (context) => ReportMatchScreen(opponent: player),
-                ),
-              ),
+        onTap: player.isCurrentUser ? null : onTap,
         child: ListTile(
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 12,

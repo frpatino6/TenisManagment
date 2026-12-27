@@ -2,6 +2,7 @@ import { IUserRankingRepository } from '../../domain/repositories/IUserRankingRe
 import { ProcessMatchResultUseCase, MatchResultData, MatchProcessResponse } from '../use-cases/ProcessMatchResultUseCase';
 import { UserRanking, UserRankingWithDetails } from '../../domain/entities/UserRanking';
 import { GetRankingsUseCase } from '../use-cases/GetRankingsUseCase';
+import { clubMonthStart } from '../utils/clubMonth';
 import { Logger } from '../../infrastructure/services/Logger';
 
 /**
@@ -25,6 +26,7 @@ export class RankingService {
      * @param type Tipo de ranking ('elo' | 'race').
      */
     public async getRankings(tenantId: string, type: 'elo' | 'race'): Promise<UserRankingWithDetails[]> {
+        await this.rankingRepository.resetMonthlyRace(clubMonthStart(), tenantId);
         return this.getRankingsUseCase.execute(tenantId, type);
     }
 
@@ -34,6 +36,7 @@ export class RankingService {
      * @returns Respuesta con los cambios en el ranking.
      */
     public async processMatchResult(matchData: MatchResultData): Promise<MatchProcessResponse> {
+        await this.rankingRepository.resetMonthlyRace(clubMonthStart(), matchData.tenantId);
         return this.processMatchUseCase.execute(matchData);
     }
 
@@ -57,7 +60,7 @@ export class RankingService {
     public async resetMonthlyRace(tenantId?: string): Promise<void> {
         this.logger.info('Iniciando reseteo mensual de La Raza', { tenantId });
         try {
-            await this.rankingRepository.resetMonthlyRace(tenantId);
+            await this.rankingRepository.resetMonthlyRace(clubMonthStart(), tenantId);
             this.logger.info('Reseteo de La Raza completado exitosamente');
         } catch (error) {
             this.logger.error('Error al resetear La Raza mensual', { error, tenantId });

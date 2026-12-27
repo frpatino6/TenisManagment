@@ -49,7 +49,87 @@ final class MatchRepositoryProvider
   }
 }
 
-String _$matchRepositoryHash() => r'e8b580796f7ec55c81fb10774030a50c88cb62c5';
+String _$matchRepositoryHash() => r'51ce914b34de3958fded9c480ab1d0a30bcbcce0';
+
+@ProviderFor(opponents)
+const opponentsProvider = OpponentsProvider._();
+
+final class OpponentsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<ClubPlayer>>,
+          List<ClubPlayer>,
+          FutureOr<List<ClubPlayer>>
+        >
+    with $FutureModifier<List<ClubPlayer>>, $FutureProvider<List<ClubPlayer>> {
+  const OpponentsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'opponentsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$opponentsHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<ClubPlayer>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<ClubPlayer>> create(Ref ref) {
+    return opponents(ref);
+  }
+}
+
+String _$opponentsHash() => r'78d43baecc14a39984be92bae4da99c3f6cdb1d9';
+
+@ProviderFor(pendingMatches)
+const pendingMatchesProvider = PendingMatchesProvider._();
+
+final class PendingMatchesProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<PendingMatch>>,
+          List<PendingMatch>,
+          FutureOr<List<PendingMatch>>
+        >
+    with
+        $FutureModifier<List<PendingMatch>>,
+        $FutureProvider<List<PendingMatch>> {
+  const PendingMatchesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'pendingMatchesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$pendingMatchesHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<PendingMatch>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<PendingMatch>> create(Ref ref) {
+    return pendingMatches(ref);
+  }
+}
+
+String _$pendingMatchesHash() => r'7af0a0c54090be13b795678a73dd8155bcdd00e8';
 
 @ProviderFor(RecordMatchAction)
 const recordMatchActionProvider = RecordMatchActionProvider._();
@@ -83,7 +163,7 @@ final class RecordMatchActionProvider
   }
 }
 
-String _$recordMatchActionHash() => r'aa17751a13f248b0c2969f0cfdca1a21c7e3708e';
+String _$recordMatchActionHash() => r'c16109a80f3f8e974b0fd4f53317d760b82e4606';
 
 abstract class _$RecordMatchAction extends $Notifier<AsyncValue<void>> {
   AsyncValue<void> build();

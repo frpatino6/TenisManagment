@@ -10,6 +10,9 @@ export interface MatchDocument extends Document {
     isOffPeak: boolean;
     isMatchmakingChallenge: boolean;
     metadata?: Record<string, any>;
+    status: 'pending' | 'confirmed' | 'rejected';
+    reportedBy?: Types.ObjectId;
+    expiresAt?: Date;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -25,6 +28,9 @@ const MatchSchema = new Schema<MatchDocument>(
         isOffPeak: { type: Boolean, default: false },
         isMatchmakingChallenge: { type: Boolean, default: false },
         metadata: { type: Schema.Types.Mixed },
+        status: { type: String, enum: ['pending', 'confirmed', 'rejected'], default: 'confirmed' },
+        reportedBy: { type: Schema.Types.ObjectId, ref: 'AuthUser' },
+        expiresAt: { type: Date },
     },
     {
         timestamps: true,
@@ -34,5 +40,6 @@ const MatchSchema = new Schema<MatchDocument>(
 // Índice compuesto para búsquedas de historial de enfrentamientos
 MatchSchema.index({ tenantId: 1, date: -1 });
 MatchSchema.index({ winnerId: 1, loserId: 1 });
+MatchSchema.index({ tenantId: 1, status: 1, expiresAt: 1 });
 
 export const MatchModel = model<MatchDocument>('Match', MatchSchema);

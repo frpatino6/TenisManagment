@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shimmer/shimmer.dart';
 import '../providers/ranking_providers.dart';
+import '../widgets/pending_matches_panel.dart';
+import '../widgets/report_match_launcher.dart';
+import '../providers/ranking_user_provider.dart';
 import '../widgets/ranking_podium.dart';
 import '../widgets/ranking_tile.dart';
 import '../widgets/my_position_bar.dart';
 import '../../domain/models/user_ranking.dart';
 import '../../../../core/widgets/empty_state_widget.dart';
+import '../../../matches/domain/models/club_player.dart';
 
 class RankingScreen extends ConsumerStatefulWidget {
   const RankingScreen({super.key});
@@ -33,6 +37,10 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
 
   @override
   Widget build(BuildContext context) {
+    final user = ref.watch(rankingUserProvider);
+    final isStudent = user?.isStudent ?? false;
+    final isStaff = user != null && !user.isStudent;
+
     return Scaffold(
       backgroundColor: const Color(0xFF121212),
       appBar: AppBar(
@@ -48,13 +56,29 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
+      body: Column(
         children: [
-          _RankingList(type: RankingType.elo),
-          _RankingList(type: RankingType.race),
+          if (isStudent) const PendingMatchesPanel(),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                _RankingList(type: RankingType.elo, isStaff: isStaff),
+                _RankingList(type: RankingType.race, isStaff: isStaff),
+              ],
+            ),
+          ),
         ],
       ),
+      floatingActionButton: user == null
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => startMatchReport(context, isStaff: isStaff),
+              backgroundColor: const Color(0xFFCCFF00),
+              foregroundColor: Colors.black,
+              icon: const Icon(Icons.add),
+              label: const Text('Registrar partido'),
+            ),
       bottomNavigationBar: ListenableBuilder(
         listenable: _tabController,
         builder: (context, child) {
@@ -71,8 +95,9 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
 
 class _RankingList extends ConsumerWidget {
   final RankingType type;
+  final bool isStaff;
 
-  const _RankingList({required this.type});
+  const _RankingList({required this.type, required this.isStaff});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -92,13 +117,21 @@ class _RankingList extends ConsumerWidget {
         final top3 = players.where((p) => p.position <= 3).toList();
         final others = players.where((p) => p.position > 3).toList();
 
+        void report(UserRanking player) => openMatchReport(
+          context,
+          opponent: ClubPlayer(userId: player.userId, name: player.name),
+          isStaff: isStaff,
+        );
+
         return ListView.builder(
+          padding: const EdgeInsets.only(bottom: 88),
           itemCount: others.length + 1, // +1 para el podio
           itemBuilder: (context, index) {
             if (index == 0) {
-              return RankingPodium(topPlayers: top3);
+              return RankingPodium(topPlayers: top3, onPlayerTap: report);
             }
-            return RankingTile(player: others[index - 1]);
+            final player = others[index - 1];
+            return RankingTile(player: player, onTap: () => report(player));
           },
         );
       },

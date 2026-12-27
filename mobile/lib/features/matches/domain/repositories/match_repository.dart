@@ -1,4 +1,6 @@
+import '../models/club_player.dart';
 import '../models/match_model.dart';
+import '../models/pending_match.dart';
 
 /// Repositorio para la gestión de partidos.
 abstract class MatchRepository {
@@ -11,6 +13,12 @@ abstract class MatchRepository {
     bool isOffPeak = false,
     bool isMatchmakingChallenge = false,
   });
+
+  Future<List<ClubPlayer>> getOpponents();
+
+  Future<List<PendingMatch>> getPendingMatches();
+
+  Future<void> resolveMatch(String matchId, {required bool confirm});
 
   /// Obtiene la lista de partidos recientes.
   Future<List<MatchModel>> getRecentMatches();

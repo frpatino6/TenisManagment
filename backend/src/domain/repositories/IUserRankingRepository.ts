@@ -6,5 +6,5 @@ export interface IUserRankingRepository {
     update(id: string, ranking: Partial<UserRanking>): Promise<UserRanking | null>;
     getTopByElo(tenantId: string, limit: number): Promise<UserRanking[]>;
     getRankingsWithUsers(tenantId: string, type: 'elo' | 'race', limit: number): Promise<UserRankingWithDetails[]>;
-    resetMonthlyRace(tenantId?: string): Promise<void>;
+    resetMonthlyRace(before: Date, tenantId?: string): Promise<void>;
 }

@@ -65,4 +65,10 @@ void main() {
       }
     });
   });
+
+  test('should allow every club role to open the ranking', () {
+    for (final role in ['student', 'professor', 'tenant_admin']) {
+      expect(RoleRoutePolicy.redirectFor(role, '/ranking'), isNull);
+    }
+  });
 }

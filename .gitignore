@@ -36,3 +36,6 @@ mobile/.env
 
 # CodeGraph index (generated locally with `codegraph init`)
 .codegraph/
+
+# Videos generados (solo locales)
+brag-output/

@@ -170,3 +170,100 @@ Los archivos de producción del video se borraron a pedido del usuario: en `brag
 Responder en español, corto y sencillo.
 
 ---
+---
+
+## Handoff: 2026-12-27T19:41:51Z (auto-saved before compaction)
+
+### Compaction Metadata
+- Trigger: auto
+- Custom instructions: (none)
+- Transcript: /Users/fernando/.claude/projects/-Users-fernando-Developer-Apps-TenisManagment/ae5d2a29-1c47-4496-9a51-d0ea4bde0ebd.jsonl
+- CWD: /Users/fernando/Developer/Apps/TenisManagment
+
+### Last User Message (transcript tail)
+(unavailable)
+
+### Last Assistant Message (transcript tail)
+En el club de prueba Biosalud quedaron varios partidos y puntos de `est1` y `est2`.
+
+### Git Snapshot
+- Branch: feature/ranking-visible
+- Status:
+ M backend/src/__tests__/unit/RankingService.test.ts
+ M backend/src/__tests__/unit/RecordMatchResultUseCase.test.ts
+ M backend/src/application/controllers/MatchController.ts
+ M backend/src/application/services/RankingService.ts
+ M backend/src/application/use-cases/RecordMatchResultUseCase.ts
+ M backend/src/domain/entities/Match.ts
+ M backend/src/domain/repositories/IMatchRepository.ts
+ M backend/src/domain/repositories/IUserRankingRepository.ts
+ M backend/src/infrastructure/database/models/MatchModel.ts
+ M backend/src/infrastructure/repositories/MongoMatchRepository.ts
+ M backend/src/infrastructure/repositories/MongoUserRankingRepository.ts
+ M backend/src/presentation/routes/match.ts
+ M docs/handoff/HANDOFF.md
+ M mobile/integration_test/helpers/e2e_api.dart
+ M mobile/integration_test/helpers/e2e_ui.dart
+ M mobile/lib/core/router/app_router.dart
+D  mobile/lib/docs/handoff/HANDOFF.md
+ M mobile/lib/features/home/presentation/widgets/quick_actions_grid.dart
+ M mobile/lib/features/matches/domain/repositories/match_repository.dart
+ M mobile/lib/features/matches/infrastructure/repositories/http_match_repository.dart
+ M mobile/lib/features/matches/presentation/providers/match_providers.dart
+ M mobile/lib/features/matches/presentation/providers/match_providers.g.dart
+ M mobile/lib/features/matches/presentation/screens/report_match_screen.dart
+ M mobile/lib/features/professor/presentation/screens/professor_home_screen.dart
+ M mobile/lib/features/ranking/infrastructure/repositories/http_ranking_repository.dart
+ M mobile/lib/features/ranking/presentation/providers/ranking_providers.dart
+ M mobile/lib/features/ranking/presentation/providers/ranking_providers.g.dart
+ M mobile/lib/features/ranking/presentation/screens/ranking_screen.dart
+ M mobile/lib/features/ranking/presentation/widgets/ranking_podium.dart
+ M mobile/lib/features/ranking/presentation/widgets/ranking_tile.dart
+ M mobile/lib/features/tenant_admin/presentation/screens/tenant_admin_home_screen.dart
+ M mobile/test/core/router/app_router_invitation_test.dart
+ M mobile/test/core/router/role_route_policy_test.dart
+ M mobile/test/features/home/presentation/widgets/quick_actions_grid_test.dart
+ M mobile/test/features/ranking/presentation/screens/ranking_screen_test.dart
+?? backend/src/__tests__/unit/RankingRepositories.test.ts
+?? backend/src/__tests__/unit/ResolveMatchUseCase.test.ts
+?? backend/src/application/use-cases/GetPendingMatchesUseCase.ts
+?? backend/src/application/use-cases/MatchError.ts
+?? backend/src/application/use-cases/ResolveMatchUseCase.ts
+?? backend/src/application/utils/
+?? backend/src/domain/repositories/IClubPlayerRepository.ts
+?? backend/src/infrastructure/repositories/MongoClubPlayerRepository.ts
+?? mobile/integration_test/ranking_flow_test.dart
+?? mobile/lib/features/matches/domain/models/club_player.dart
+?? mobile/lib/features/matches/domain/models/pending_match.dart
+?? mobile/lib/features/ranking/presentation/providers/ranking_user_provider.dart
+?? mobile/lib/features/ranking/presentation/widgets/pending_matches_panel.dart
+?? mobile/lib/features/ranking/presentation/widgets/report_match_launcher.dart
+?? mobile/test/features/matches/
+?? mobile/test/features/ranking/infrastructure/
+- Recent commits:
+89d994d0 Merge pull request #192 from frpatino6/fix/total-reporte-deudas
+271eecdf chore: bump backend version to 3.7.1
+0b98196d fix: include pending payments in the debt report total
+365f010a test: add debt report integration test for the club admin
+1265cdfb Merge pull request #191 from frpatino6/fix/panel-profesor-servicio-y-hora
+
+### Model Summary
+- Tarea terminada: los 5 puntos del ranking ELO en `feature/ranking-visible` (desde main), publicado el 2026-12-27 (PR #193): backend 3.8.0 en Render y web 3.2.0 en Firebase.
+- Resultado reportado por alumno queda pendiente hasta que el rival confirme o rechace (vence a 7 días); profesor y admin registran directo.
+- Podio tocable y botón "Registrar partido" con todos los alumnos activos del club; solo alumnos compiten en la tabla.
+- La Raza se reinicia cada mes (hora de Bogotá), de forma perezosa al consultar o registrar.
+- Profesor y admin tienen tarjeta "Ranking"; corregidos los avisos de overflow en sus inicios.
+- Pruebas: integración `ranking_flow_test.dart` pasa en emulator-5554; `flutter test` 639/639; backend 1074/1076 (2 de carga con `socket hang up`).
+- No verificado: vencimiento a 7 días y reinicio mensual en dispositivo; app contra el backend de Render.
+- El rival no recibe aviso: ve el pendiente solo al abrir Ranking.
+- El usuario preguntó si ya terminó; se le confirmó que sí y que falta publicar solo si lo pide.
+
+### Handoff Context (paste into next session)
+Ranking ya publicado; nada pendiente de él. Sin publicar: APK/AAB de Android (no pedido). Siguiente propuesto: volver a la landing (informe de problemas).
+Repetir prueba: `cd backend && RATE_LIMIT_MAX=100000 RATE_LIMIT_AUTH_MAX=100000 npm run dev`, luego
+`cd mobile && flutter test integration_test/ranking_flow_test.dart --flavor prod -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:3000/api --dart-define=TEST_USER_PASSWORD=<la de los usuarios de prueba>`.
+Datos de prueba: solo base `tennis_mgmt`, club biosalud; quedaron partidos y puntos entre usuarios @tennis.test.
+Tras desplegar, La Raza de meses anteriores queda en cero; los puntos de partidos antiguos sin control se conservan.
+Responder en español, breve y sencillo.
+
+---

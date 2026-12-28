@@ -294,4 +294,178 @@ export class EmailService {
             return false;
         }
     }
+
+    /**
+     * Envía al estudiante el aviso de cancelación de su reserva, con la
+     * devolución cuando aplica.
+     */
+    async sendBookingCancelledEmail(data: {
+        to: string;
+        bookingId?: string;
+        studentName: string;
+        courtName: string;
+        startsAt?: Date;
+        refundedAmount: number;
+        cancellationReason?: string;
+    }): Promise<boolean> {
+        try {
+            const subject = 'Tu reserva fue cancelada - CourtHub';
+            const when = formatClubDateTime(data.startsAt);
+            const reasonLine = data.cancellationReason
+                ? `<p style="margin:0 0 4px;"><strong>Motivo:</strong> ${escapeHtml(data.cancellationReason)}</p>`
+                : '';
+            const refundLine = data.refundedAmount > 0
+                ? `<p style="margin:0 0 4px;"><strong>Monto devuelto:</strong> $${data.refundedAmount.toLocaleString('es-CO')}</p>`
+                : '';
+            const html = `
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
+                    <h2 style="color: #2D3748;">Hola ${escapeHtml(data.studentName)}, tu reserva fue cancelada</h2>
+                    <p>Tu reserva en <strong>CourtHub</strong> ha sido cancelada. Estos son los detalles:</p>
+                    <div style="background-color: #F7FAFC; padding: 20px; border-radius: 8px; border: 1px solid #E2E8F0;">
+                        <p style="margin:0 0 4px;"><strong>Fecha y hora:</strong> ${when}</p>
+                        <p style="margin:0 0 4px;"><strong>Cancha:</strong> ${escapeHtml(data.courtName)}</p>
+                        ${reasonLine}
+                        ${refundLine}
+                    </div>
+                    <p>Si tienes alguna duda, ponte en contacto con tu club.</p>
+                    <br>
+                    <hr style="border: 0; border-top: 1px solid #EEE;">
+                    <p style="font-size: 12px; color: #777; text-align: center;">&copy; ${new Date().getFullYear()} CourtHub - Gestión Inteligente de Tenis y Pádel</p>
+                </div>
+            `;
+
+            await this.transporter.sendMail({
+                from: config.email.from,
+                to: data.to,
+                subject,
+                html,
+            });
+
+            this.logger.info('Aviso de cancelación enviado al estudiante', { bookingId: data.bookingId });
+            return true;
+        } catch (error) {
+            this.logger.error('Error enviando aviso de cancelación al estudiante', {
+                bookingId: data.bookingId,
+                errorName: (error as Error).name,
+            });
+            return false;
+        }
+    }
+
+    /**
+     * Envía al profesor el aviso de cancelación cuando el estudiante es quien
+     * cancela la clase.
+     */
+    async sendBookingCancelledProfessorEmail(data: {
+        to: string;
+        bookingId?: string;
+        professorName: string;
+        studentName: string;
+        courtName: string;
+        startsAt?: Date;
+    }): Promise<boolean> {
+        try {
+            const subject = 'Un estudiante canceló su clase - CourtHub';
+            const when = formatClubDateTime(data.startsAt);
+            const html = `
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
+                    <h2 style="color: #2D3748;">Hola ${escapeHtml(data.professorName)}</h2>
+                    <p>El estudiante <strong>${escapeHtml(data.studentName)}</strong> canceló una clase contigo en <strong>CourtHub</strong>:</p>
+                    <div style="background-color: #F7FAFC; padding: 20px; border-radius: 8px; border: 1px solid #E2E8F0;">
+                        <p style="margin:0 0 4px;"><strong>Fecha y hora:</strong> ${when}</p>
+                        <p style="margin:0 0 4px;"><strong>Cancha:</strong> ${escapeHtml(data.courtName)}</p>
+                    </div>
+                    <p>El horario quedó disponible para que lo uses con otro estudiante.</p>
+                    <br>
+                    <hr style="border: 0; border-top: 1px solid #EEE;">
+                    <p style="font-size: 12px; color: #777; text-align: center;">&copy; ${new Date().getFullYear()} CourtHub - Gestión Inteligente de Tenis y Pádel</p>
+                </div>
+            `;
+
+            await this.transporter.sendMail({
+                from: config.email.from,
+                to: data.to,
+                subject,
+                html,
+            });
+
+            this.logger.info('Aviso de cancelación enviado al profesor', { bookingId: data.bookingId });
+            return true;
+        } catch (error) {
+            this.logger.error('Error enviando aviso de cancelación al profesor', {
+                bookingId: data.bookingId,
+                errorName: (error as Error).name,
+            });
+            return false;
+        }
+    }
+
+    /**
+     * Envía al estudiante el recordatorio de su reserva (~24 h antes).
+     */
+    async sendBookingReminderEmail(data: {
+        to: string;
+        bookingId?: string;
+        studentName: string;
+        courtName: string;
+        startsAt: Date;
+        price: number;
+    }): Promise<boolean> {
+        try {
+            const subject = 'Recordatorio: tu clase se acerca - CourtHub';
+            const when = formatClubDateTime(data.startsAt);
+            const html = `
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
+                    <h2 style="color: #2FB344;">Hola ${escapeHtml(data.studentName)}, ¡tu clase se acerca!</h2>
+                    <p>Te recordamos tu reserva en <strong>CourtHub</strong>:</p>
+                    <div style="background-color: #F7FAFC; padding: 20px; border-radius: 8px; border: 1px solid #E2E8F0;">
+                        <p style="margin:0 0 4px;"><strong>Fecha y hora:</strong> ${when}</p>
+                        <p style="margin:0 0 4px;"><strong>Cancha:</strong> ${escapeHtml(data.courtName)}</p>
+                        <p style="margin:0 0 4px;"><strong>Valor:</strong> $${data.price.toLocaleString('es-CO')}</p>
+                    </div>
+                    <p>Si no puedes asistir, cancela con anticipación desde la app.</p>
+                    <br>
+                    <hr style="border: 0; border-top: 1px solid #EEE;">
+                    <p style="font-size: 12px; color: #777; text-align: center;">&copy; ${new Date().getFullYear()} CourtHub - Gestión Inteligente de Tenis y Pádel</p>
+                </div>
+            `;
+
+            await this.transporter.sendMail({
+                from: config.email.from,
+                to: data.to,
+                subject,
+                html,
+            });
+
+            this.logger.info('Recordatorio de reserva enviado al estudiante', { bookingId: data.bookingId });
+            return true;
+        } catch (error) {
+            this.logger.error('Error enviando recordatorio de reserva', {
+                bookingId: data.bookingId,
+                errorName: (error as Error).name,
+            });
+            return false;
+        }
+    }
+}
+
+function escapeHtml(value: string): string {
+    return value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+/**
+ * Formatea fechas guardadas como hora de pared del club (etiquetadas como UTC).
+ */
+function formatClubDateTime(date?: Date): string {
+    if (!date) return 'por confirmar';
+    return new Intl.DateTimeFormat('es-CO', {
+        timeZone: 'UTC',
+        dateStyle: 'long',
+        timeStyle: 'short',
+    }).format(date);
 }

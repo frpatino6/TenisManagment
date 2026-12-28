@@ -6,6 +6,7 @@ export interface CancellableBooking {
   studentId: string;
   professorId?: string;
   scheduleId?: string;
+  courtId?: string;
   serviceType: BookingType;
   status: BookingStatus;
   price: number;

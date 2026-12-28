@@ -18,6 +18,7 @@ export interface BookingDocument {
   cancellationReason?: string;
   refundedAmount?: number;
   refundStatus?: 'none' | 'pending' | 'done';
+  reminderSentAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -67,6 +68,7 @@ const BookingSchema = new Schema<BookingDocument>({
   cancellationReason: { type: String },
   refundedAmount: { type: Number, min: 0 },
   refundStatus: { type: String, enum: ['none', 'pending', 'done'] },
+  reminderSentAt: { type: Date },
 }, { timestamps: true });
 
 // Pre-save validation hook to ensure required fields for non-court_rental bookings
@@ -96,5 +98,7 @@ BookingSchema.index({ tenantId: 1, serviceType: 1, bookingDate: 1, status: 1 });
 // Index for checking court availability (all bookings for a specific court and time)
 BookingSchema.index({ courtId: 1, bookingDate: 1, endTime: 1, status: 1 }, { sparse: true });
 BookingSchema.index({ tenantId: 1, courtId: 1, bookingDate: 1, endTime: 1, status: 1 }, { sparse: true });
+// Index for the 24h reminder window query
+BookingSchema.index({ status: 1, bookingDate: 1, reminderSentAt: 1 });
 
 export const BookingModel = model<BookingDocument>('Booking', BookingSchema);

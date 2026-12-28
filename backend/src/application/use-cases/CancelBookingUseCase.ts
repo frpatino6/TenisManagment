@@ -13,6 +13,7 @@ import {
   CancellationScheduleRepository,
 } from '../../domain/repositories/CancellationRepositories';
 import { CancellationEvaluation, evaluateCancellation } from '../../domain/services/CancellationPolicy';
+import { NotificationPort } from '../../domain/services/NotificationPort';
 import { Logger } from '../../infrastructure/services/Logger';
 import { clubNow } from '../../domain/services/ClubTime';
 
@@ -54,6 +55,7 @@ export interface CancelBookingDependencies {
   schedules: CancellationScheduleRepository;
   policies: CancellationPolicyRepository;
   balance: BalanceSynchronizer;
+  notifications?: NotificationPort;
 }
 
 interface CancellationAssessment {
@@ -61,6 +63,7 @@ interface CancellationAssessment {
   evaluation: CancellationEvaluation;
   windowHours: number;
   paidAmount: number;
+  startsAt?: Date;
 }
 
 /**
@@ -87,7 +90,7 @@ export class CancelBookingUseCase {
   }
 
   async execute(input: CancelBookingInput): Promise<CancelBookingResult> {
-    const { booking, evaluation, paidAmount } = await this.assess(input);
+    const { booking, evaluation, paidAmount, startsAt } = await this.assess(input);
 
     if (!evaluation.allowed) {
       if (this.hasPendingRefund(booking)) {
@@ -118,8 +121,17 @@ export class CancelBookingUseCase {
       );
     }
 
+    this.notifyCancellation(booking, input, evaluation.refundAmount, startsAt);
+
     const releasedCharge = paidAmount === 0 ? booking.price : 0;
-    return this.settleMoney(booking, input, evaluation.refundAmount, evaluation.withinWindow, releasedCharge);
+    const result = await this.settleMoney(
+      booking,
+      input,
+      evaluation.refundAmount,
+      evaluation.withinWindow,
+      releasedCharge,
+    );
+    return result;
   }
 
   private async assess(request: CancellationRequest): Promise<CancellationAssessment> {
@@ -143,7 +155,7 @@ export class CancelBookingUseCase {
       actor: request.actor.type,
       paidAmount,
     });
-    return { booking, evaluation, windowHours, paidAmount };
+    return { booking, evaluation, windowHours, paidAmount, startsAt };
   }
 
   private assertOwnership(booking: CancellableBooking, actor: CancellationActorContext): void {
@@ -211,5 +223,41 @@ export class CancelBookingUseCase {
     });
 
     return { bookingId: booking.id, status: 'cancelled', refundedAmount, withinWindow };
+  }
+
+  /**
+   * Aviso desacoplado: no espera el envío y registra el fallo sin afectar la
+   * cancelación. Se dispara antes de `settleMoney` para que un fallo o
+   * reintento de la liquidación no pierda el aviso; el monto devuelto ya es
+   * conocido (`evaluation.refundAmount`) y no depende de `settleMoney`.
+   */
+  private notifyCancellation(
+    booking: CancellableBooking,
+    input: CancelBookingInput,
+    refundedAmount: number,
+    startsAt?: Date,
+  ): void {
+    const notifications = this.deps.notifications;
+    if (!notifications) return;
+    void notifications
+      .sendBookingCancelled({
+        bookingId: booking.id,
+        tenantId: input.tenantId,
+        studentId: booking.studentId,
+        professorId: booking.professorId,
+        courtId: booking.courtId,
+        serviceType: booking.serviceType,
+        startsAt,
+        price: booking.price,
+        refundedAmount,
+        cancelledBy: input.actor.type,
+        cancellationReason: input.reason,
+      })
+      .catch((error: unknown) => {
+        this.logger.warn('No se pudo enviar el aviso de cancelación', {
+          bookingId: booking.id,
+          errorName: error instanceof Error ? error.name : String(error),
+        });
+      });
   }
 }

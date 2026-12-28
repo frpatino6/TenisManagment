@@ -12,10 +12,10 @@
 
             <!-- Desktop Navigation -->
             <nav class="hidden md:flex items-center gap-3 lg:gap-5 flex-1 min-w-0 justify-center">
-                <a href="#white-label" class="text-gray-600 hover:text-tenis-green transition-colors font-medium whitespace-nowrap">White Label</a>
                 <a href="#features" class="text-gray-600 hover:text-tenis-green transition-colors font-medium whitespace-nowrap">Dashboard</a>
-                <a href="#elo-competitividad" class="text-gray-600 hover:text-tenis-green transition-colors font-medium whitespace-nowrap">Fidelización</a>
                 <a href="#pricing" class="text-gray-600 hover:text-tenis-green transition-colors font-medium whitespace-nowrap">Precios</a>
+                <a href="#white-label" class="text-gray-600 hover:text-tenis-green transition-colors font-medium whitespace-nowrap">White Label</a>
+                <a href="#elo-competitividad" class="text-gray-600 hover:text-tenis-green transition-colors font-medium whitespace-nowrap">Fidelización</a>
                 <a href="#calculadora-salud-financiera" class="text-gray-600 hover:text-tenis-green transition-colors font-medium whitespace-nowrap">Calculadora</a>
                 <a href="#blog" class="text-gray-600 hover:text-tenis-green transition-colors font-medium whitespace-nowrap">Blog</a>
             </nav>
@@ -47,15 +47,15 @@
     <!-- Mobile Menu -->
     <div *ngIf="isMenuOpen" class="md:hidden bg-white border-t border-gray-100 absolute w-full shadow-lg">
         <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3 flex flex-col">
+            <a href="#features" (click)="isMenuOpen = false"
+                class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-tenis-green hover:bg-gray-50">Dashboard</a>
+            <a href="#pricing" (click)="isMenuOpen = false"
+                class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-tenis-green hover:bg-gray-50">Precios</a>
             <a href="#white-label" (click)="isMenuOpen = false"
                 class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-tenis-green hover:bg-gray-50">White
                 Label</a>
-            <a href="#features" (click)="isMenuOpen = false"
-                class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-tenis-green hover:bg-gray-50">Dashboard</a>
             <a href="#elo-competitividad" (click)="isMenuOpen = false"
                 class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-tenis-green hover:bg-gray-50">Fidelización</a>
-            <a href="#pricing" (click)="isMenuOpen = false"
-                class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-tenis-green hover:bg-gray-50">Precios</a>
             <a href="#calculadora-salud-financiera" (click)="isMenuOpen = false"
                 class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-tenis-green hover:bg-gray-50">Calculadora</a>
             <a href="#blog" (click)="isMenuOpen = false"

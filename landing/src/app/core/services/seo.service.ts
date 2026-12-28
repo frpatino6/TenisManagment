@@ -77,6 +77,14 @@ export class SeoService {
         });
     }
 
+    setLegalSeo(path: 'privacidad' | 'terminos', name: string) {
+        this.updateMetaTags({
+            title: `${name} | CourtHub`,
+            description: `${name} de CourtHub.`,
+            url: `${SITE_URL}/${path}`
+        });
+    }
+
     setBlogListSeo() {
         const url = `${SITE_URL}/blog`;
         this.updateMetaTags({

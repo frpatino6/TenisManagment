@@ -14,7 +14,6 @@ export interface CalculatorLeadData {
     clubName: string;
     email: string;
     monthlyLoss: number;
-    canchas: number;
     tarifa: number;
     cancelacionesSemanales: number;
     horasGestionManual: number;

@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HeaderComponent } from '../../../core/layout/header/header';
 import { FooterComponent } from '../../../core/layout/footer/footer';
+import { SeoService } from '../../../core/services/seo.service';
 
 @Component({
     selector: 'app-terms',
@@ -44,4 +45,8 @@ import { FooterComponent } from '../../../core/layout/footer/footer';
     :host { display: block; }
   `]
 })
-export class TermsComponent { }
+export class TermsComponent {
+    constructor(seo: SeoService) {
+        seo.setLegalSeo('terminos', 'Términos y Condiciones');
+    }
+}

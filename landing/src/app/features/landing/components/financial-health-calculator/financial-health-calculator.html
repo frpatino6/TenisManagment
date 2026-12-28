@@ -33,7 +33,7 @@
             <div class="bg-white rounded-2xl shadow-2xl overflow-hidden">
                 <div class="p-8 sm:p-10">
                     <div class="flex justify-between mb-8">
-                        @for (s of [0,1,2,3,4]; track s) {
+                        @for (s of [0,1,2,3]; track s) {
                             <div class="flex flex-col items-center flex-1">
                                 <div
                                     class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold transition-colors"
@@ -45,7 +45,7 @@
                                 </div>
                                 <span class="text-xs mt-2 text-gray-500 hidden sm:block">{{ getStepLabel(s) }}</span>
                             </div>
-                            @if (s < 4) {
+                            @if (s < 3) {
                                 <div class="flex-1 flex items-center px-1">
                                     <div class="w-full h-0.5 rounded"
                                         [class.bg-tenis-green]="s < currentStep"
@@ -58,20 +58,13 @@
                     @switch (currentStep) {
                         @case (0) {
                             <div>
-                                <label for="roi-canchas" class="block text-sm font-semibold text-gray-700">¿Cuántas canchas tiene tu club?</label>
-                                <input id="roi-canchas" type="number" [(ngModel)]="canchas" min="1" max="50"
-                                    class="mt-3 w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-tenis-green focus:border-tenis-green">
-                            </div>
-                        }
-                        @case (1) {
-                            <div>
                                 <label for="roi-tarifa" class="block text-sm font-semibold text-gray-700">Tarifa promedio por hora (COP)</label>
                                 <input id="roi-tarifa" type="number" [(ngModel)]="tarifa" min="1000" step="1000"
                                     class="mt-3 w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-tenis-green focus:border-tenis-green"
                                     placeholder="Ej: 35000">
                             </div>
                         }
-                        @case (2) {
+                        @case (1) {
                             <div>
                                 <label for="roi-cancelaciones" class="block text-sm font-semibold text-gray-700">Cancelaciones o no-show por semana</label>
                                 <input id="roi-cancelaciones" type="number" [(ngModel)]="cancelacionesSemanales" min="0" max="100"
@@ -79,7 +72,7 @@
                                     placeholder="Ej: 5">
                             </div>
                         }
-                        @case (3) {
+                        @case (2) {
                             <div>
                                 <label for="roi-horas-gestion" class="block text-sm font-semibold text-gray-700">Horas semanales en gestión manual (cobros, recordatorios, Excel)</label>
                                 <input id="roi-horas-gestion" type="number" [(ngModel)]="horasGestionManual" min="0" max="168" step="0.5"
@@ -87,11 +80,12 @@
                                     placeholder="Ej: 8">
                             </div>
                         }
-                        @case (4) {
+                        @case (3) {
                             <div class="space-y-6">
                                 <div class="p-6 bg-red-50 rounded-xl border border-red-100">
                                     <p class="text-sm font-medium text-red-800">Estás dejando de percibir</p>
                                     <p class="text-3xl font-bold text-red-600 mt-1">$ {{ formatCurrency(monthlyLoss) }} al mes</p>
+                                    <p class="text-xs text-red-800 mt-2">Supone 4 semanas al mes, que cada cancelación es una hora perdida y que una hora de gestión vale $ {{ formatCurrency(costeHoraGestion) }}.</p>
                                 </div>
                                 <p class="text-gray-600">
                                     Para ver el desglose completo y cómo recuperarlo, ingresa tu correo y nombre del club.

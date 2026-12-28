@@ -109,7 +109,7 @@ export class EmailService {
         clubName: string;
         email: string;
         monthlyLoss: number;
-        canchas: number;
+        canchas?: number;
         tarifa: number;
         cancelacionesSemanales: number;
         horasGestionManual: number;
@@ -124,7 +124,7 @@ export class EmailService {
                         <p><strong>Club:</strong> ${data.clubName}</p>
                         <p><strong>Email:</strong> ${data.email}</p>
                         <p><strong>Pérdida mensual estimada:</strong> $${data.monthlyLoss.toLocaleString('es-CO')}</p>
-                        <p><strong>Canchas:</strong> ${data.canchas}</p>
+                        ${data.canchas ? `<p><strong>Canchas:</strong> ${data.canchas}</p>` : ''}
                         <p><strong>Tarifa/hora:</strong> $${data.tarifa.toLocaleString('es-CO')}</p>
                         <p><strong>Cancelaciones/semana:</strong> ${data.cancelacionesSemanales}</p>
                         <p><strong>Horas gestión manual/semana:</strong> ${data.horasGestionManual}</p>

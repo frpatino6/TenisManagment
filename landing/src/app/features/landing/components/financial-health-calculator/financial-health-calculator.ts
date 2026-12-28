@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { LeadService } from '../../../../core/services/lead.service';
 
-const STEPS = 5;
+const STEPS = 4;
 const COSTE_HORA_GESTION_COP = 25000;
 
 @Component({
@@ -15,7 +15,6 @@ const COSTE_HORA_GESTION_COP = 25000;
 })
 export class FinancialHealthCalculatorComponent {
     currentStep = 0;
-    canchas = 4;
     tarifa = 35000;
     cancelacionesSemanales = 5;
     horasGestionManual = 8;
@@ -24,6 +23,8 @@ export class FinancialHealthCalculatorComponent {
     isSubmitting = false;
     success = false;
     errorMessage: string | null = null;
+
+    readonly costeHoraGestion = COSTE_HORA_GESTION_COP;
 
     constructor(private leadService: LeadService) { }
 
@@ -75,7 +76,6 @@ export class FinancialHealthCalculatorComponent {
                 clubName: this.clubName.trim(),
                 email: this.email.trim(),
                 monthlyLoss: this.monthlyLoss,
-                canchas: this.canchas,
                 tarifa: this.tarifa,
                 cancelacionesSemanales: this.cancelacionesSemanales,
                 horasGestionManual: this.horasGestionManual
@@ -101,7 +101,7 @@ export class FinancialHealthCalculatorComponent {
     }
 
     getStepLabel(step: number): string {
-        const labels = ['Canchas', 'Tarifa', 'Cancelaciones', 'Horas gestión', 'Tus datos'];
+        const labels = ['Tarifa', 'Cancelaciones', 'Horas gestión', 'Tus datos'];
         return labels[step] ?? '';
     }
 }

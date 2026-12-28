@@ -14,6 +14,7 @@ import { Logger } from '../infrastructure/services/Logger';
 import { requestIdMiddleware } from '../application/middleware/requestId';
 import { requestLoggerMiddleware } from '../application/middleware/requestLogger';
 import { hideSecrets } from './jsonReplacer';
+import { isLandingFormRequest } from './landingCors';
 
 const app: Application = express();
 const logger = new Logger({ service: 'backend', env: config.nodeEnv });
@@ -73,9 +74,13 @@ const corsOptions: cors.CorsOptions = {
   },
   credentials: true,
 };
-app.use(cors(corsOptions));
+const corsDelegate: cors.CorsOptionsDelegate<Request> = (req, callback) => {
+  const isLandingForm = isLandingFormRequest(req.path, req.header('origin'));
+  callback(null, isLandingForm ? { origin: true, credentials: true } : corsOptions);
+};
+app.use(cors(corsDelegate));
 // Handle preflight
-app.options('*', cors(corsOptions));
+app.options('*', cors(corsDelegate));
 
 // JSON body limit
 app.use(express.json({ limit: config.http.jsonLimit }));

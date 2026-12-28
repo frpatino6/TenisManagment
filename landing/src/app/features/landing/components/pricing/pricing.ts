@@ -16,7 +16,7 @@ export class PricingComponent {
       description: 'Ideal para centros que inician su transformación digital.',
       price: '49',
       features: [
-        'Hasta 4 pistas',
+        'Hasta 4 canchas',
         'Pagos online',
         'App para alumnos',
         'Reservas ilimitadas',
@@ -31,7 +31,7 @@ export class PricingComponent {
       description: 'Nuestra solución completa para maximizar la rentabilidad.',
       price: '99',
       features: [
-        'Pistas ilimitadas',
+        'Canchas ilimitadas',
         'Sistema de Monedero (Ahorro en comisiones)',
         'Dashboard de Facturación Avanzado',
         'Segmentación de socios por consumo',

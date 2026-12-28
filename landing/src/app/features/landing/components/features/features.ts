@@ -27,7 +27,7 @@ export class FeaturesComponent {
     },
     {
       title: 'Desglose Ejecutivo',
-      description: 'Rentabilidad por tipo de servicio: clases vs. alquiler de pistas.',
+      description: 'Rentabilidad por tipo de servicio: clases vs. alquiler de canchas.',
       icon: 'database'
     },
     {

@@ -93,7 +93,7 @@ export const BLOG_POSTS: BlogPost[] = [
             </p>
 
             <p class="mb-6 text-gray-600 leading-relaxed p-6 bg-gray-50 rounded-xl border-l-4 border-tenis-green">
-                <strong>Caso de uso CourtHub:</strong> Un club con 8 canchas de padel detectó, gracias al dashboard de facturación, que el 28% de las reservas de fin de semana no tenían cobro asociado. Implementaron el monedero digital con Wompi y en 6 semanas redujeron esa fuga a menos del 2%. El reporte de rentabilidad por servicio les mostró exactamente qué horarios recuperaron ingresos.
+                <strong>Ejemplo ilustrativo (no es un cliente real):</strong> Un club con 8 canchas de padel detectó, gracias al dashboard de facturación, que el 28% de las reservas de fin de semana no tenían cobro asociado. Implementaron el monedero digital con Wompi y en 6 semanas redujeron esa fuga a menos del 2%. El reporte de rentabilidad por servicio les mostró exactamente qué horarios recuperaron ingresos.
             </p>
 
             <p class="mb-6 text-gray-600 leading-relaxed">
@@ -122,7 +122,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
             <h2 class="text-2xl font-bold text-tenis-dark mt-10 mb-4">Qué dicen los reportes de CourtHub</h2>
             <p class="mb-6 text-gray-600 leading-relaxed">
-                CourtHub segmenta la rentabilidad por servicio: alquiler de pistas, clases, torneos, consumos. Así ves si las canchas de padel generan más por hora que las de tenis, o si las clases de tenis compensan una menor rotación. El dashboard de ingresos te muestra tendencias en 7, 30 y 90 días para planificar inversiones.
+                CourtHub segmenta la rentabilidad por servicio: alquiler de canchas, clases, torneos, consumos. Así ves si las canchas de padel generan más por hora que las de tenis, o si las clases de tenis compensan una menor rotación. El dashboard de ingresos te muestra tendencias en 7, 30 y 90 días para planificar inversiones.
             </p>
 
             <h2 class="text-2xl font-bold text-tenis-dark mt-10 mb-4">Datos que atraen a inversionistas</h2>
@@ -131,7 +131,7 @@ export const BLOG_POSTS: BlogPost[] = [
             </p>
 
             <p class="mb-6 text-gray-600 leading-relaxed p-6 bg-gray-50 rounded-xl border-l-4 border-tenis-green">
-                <strong>Caso de uso CourtHub:</strong> Un complejo con 4 pistas de tenis y 6 de padel usó el desglose ejecutivo para descubrir que, aunque el padel tenía mayor ocupación, las clases de tenis generaban un ticket promedio 40% superior. Ajustaron su oferta y aumentaron los ingresos netos en 22% en un trimestre. Los reportes de BI Financiero fueron clave para la decisión.
+                <strong>Ejemplo ilustrativo (no es un cliente real):</strong> Un complejo con 4 canchas de tenis y 6 de padel usó el desglose ejecutivo para descubrir que, aunque el padel tenía mayor ocupación, las clases de tenis generaban un ticket promedio 40% superior. Ajustaron su oferta y aumentaron los ingresos netos en 22% en un trimestre. Los reportes de BI Financiero fueron clave para la decisión.
             </p>
 
             <p class="mb-6 text-gray-600 leading-relaxed">
@@ -169,7 +169,7 @@ export const BLOG_POSTS: BlogPost[] = [
             </p>
 
             <p class="mb-6 text-gray-600 leading-relaxed p-6 bg-gray-50 rounded-xl border-l-4 border-tenis-green">
-                <strong>Caso de uso CourtHub:</strong> Un club con 6 canchas de padel migró de cobro manual a pagos automáticos con Wompi en 3 semanas. El monedero digital pasó a ser obligatorio para reservar. El resultado: reducción del 95% en cobros pendientes, ahorro de 15 horas semanales en administración, y un reporte de BI Financiero que mostraba un ahorro del 3% en comisiones frente al cobro con POS tradicional.
+                <strong>Ejemplo ilustrativo (no es un cliente real):</strong> Un club con 6 canchas de padel migró de cobro manual a pagos automáticos con Wompi en 3 semanas. El monedero digital pasó a ser obligatorio para reservar. El resultado: reducción del 95% en cobros pendientes, ahorro de 15 horas semanales en administración, y un reporte de BI Financiero que mostraba un ahorro del 3% en comisiones frente al cobro con POS tradicional.
             </p>
 
             <p class="mb-6 text-gray-600 leading-relaxed">
@@ -207,7 +207,7 @@ export const BLOG_POSTS: BlogPost[] = [
             </p>
 
             <p class="mb-6 text-gray-600 leading-relaxed p-6 bg-gray-50 rounded-xl border-l-4 border-tenis-green">
-                <strong>Caso de uso CourtHub:</strong> Una academia de tenis con 120 alumnos activó el ranking ELO integrado con reservas y monedero digital. En 3 meses, la retención mensual pasó del 72% al 89%. El reporte de rentabilidad por servicio mostró un aumento del 34% en reservas de canchas entre alumnos que competían en el ranking. El dashboard de penetración de monedero reflejó que el 85% de los jugadores activos en ELO ya pagaban con saldo digital.
+                <strong>Ejemplo ilustrativo (no es un cliente real):</strong> Una academia de tenis con 120 alumnos activó el ranking ELO integrado con reservas y monedero digital. En 3 meses, la retención mensual pasó del 72% al 89%. El reporte de rentabilidad por servicio mostró un aumento del 34% en reservas de canchas entre alumnos que competían en el ranking. El dashboard de penetración de monedero reflejó que el 85% de los jugadores activos en ELO ya pagaban con saldo digital.
             </p>
 
             <p class="mb-6 text-gray-600 leading-relaxed">
@@ -245,7 +245,7 @@ export const BLOG_POSTS: BlogPost[] = [
             </p>
 
             <p class="mb-6 text-gray-600 leading-relaxed p-6 bg-gray-50 rounded-xl border-l-4 border-tenis-green">
-                <strong>Caso de uso CourtHub:</strong> Un club con 200 socios tenía un 18% de cartera vencida y dedicaba 20 horas al mes a cobranza. Tras implementar el monedero digital con Wompi y hacerlo obligatorio para reservas y clases, la cartera vencida bajó al 2% en 8 semanas. El reporte de BI Financiero mostró un ahorro de $1.800/mes en comisiones bancarias y 15 horas mensuales recuperadas en administración.
+                <strong>Ejemplo ilustrativo (no es un cliente real):</strong> Un club con 200 socios tenía un 18% de cartera vencida y dedicaba 20 horas al mes a cobranza. Tras implementar el monedero digital con Wompi y hacerlo obligatorio para reservas y clases, la cartera vencida bajó al 2% en 8 semanas. El reporte de BI Financiero mostró un ahorro de $1.800/mes en comisiones bancarias y 15 horas mensuales recuperadas en administración.
             </p>
 
             <p class="mb-6 text-gray-600 leading-relaxed">

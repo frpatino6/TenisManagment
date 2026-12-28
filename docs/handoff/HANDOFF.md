@@ -267,3 +267,59 @@ Tras desplegar, La Raza de meses anteriores queda en cero; los puntos de partido
 Responder en español, breve y sencillo.
 
 ---
+---
+
+## Handoff: 2026-12-28T15:37:03Z (auto-saved before compaction)
+
+### Compaction Metadata
+- Trigger: auto
+- Custom instructions: (none)
+- Transcript: /Users/fernando/.claude/projects/-Users-fernando-Developer-Apps-TenisManagment/ae5d2a29-1c47-4496-9a51-d0ea4bde0ebd.jsonl
+- CWD: /Users/fernando/Developer/Apps/TenisManagment
+
+### Last User Message (transcript tail)
+(unavailable)
+
+### Last Assistant Message (transcript tail)
+(unavailable)
+
+### Git Snapshot
+- Branch: feature/006-avisos-y-recordatorios
+- Status:
+ M backend/src/application/use-cases/CancelBookingUseCase.ts
+ M backend/src/domain/repositories/CancellationRepositories.ts
+ M backend/src/infrastructure/config/index.ts
+ M backend/src/infrastructure/database/models/BookingModel.ts
+ M backend/src/infrastructure/repositories/MongoCancellationRepositories.ts
+ M backend/src/infrastructure/services/EmailService.ts
+ M docs/handoff/HANDOFF.md
+?? backend/src/application/use-cases/SendRemindersUseCase.ts
+?? backend/src/domain/repositories/ReminderBookingRepository.ts
+?? backend/src/domain/services/NotificationPort.ts
+?? backend/src/infrastructure/repositories/MongoReminderBookingRepository.ts
+?? backend/src/infrastructure/services/EmailNotificationAdapter.ts
+- Recent commits:
+5e60cd0e Merge pull request #206 from frpatino6/chore/cache-hosting-tuteo
+901fff03 chore: hosting cache after publishing the landing
+91a3be16 Merge pull request #205 from frpatino6/fix/landing-tuteo
+7763adb5 fix: address the reader as tú across the landing
+ac00b708 Merge pull request #204 from frpatino6/chore/cache-hosting-corta
+
+### Model Summary
+- Ranking ELO publicado (PR #193): resultados de alumnos confirmados por el rival; web 3.2.1.
+- Landing revisada y publicada en courthub.co (PR #197–#208): formulario de demo apunta a la API de producción y acepta teléfono con espacios; el usuario confirmó que el interesado de prueba llegó (lo borra él).
+- Accesibilidad, página más corta, tuteo, sin códigos de Google de relleno, y seis hallazgos de la última revisión corregidos.
+- Backend en producción: 3.8.4 (`canchas` opcional en calculator-leads).
+- El usuario pidió no quitar funciones anunciadas: las specs se hacen aparte.
+- Otro agente trabaja la spec 006 en la carpeta principal (rama `feature/006-avisos-y-recordatorios`, cambios sin commit): no tocar esa rama; usar worktree temporal.
+- Pendiente: IDs reales de Google Ads/Analytics, prueba con lector de pantalla real, APK de Android sin publicar en tienda.
+
+### Handoff Context (paste into next session)
+Trabajo de ranking y landing terminado y publicado; nada en curso de esta sesión.
+La spec 006 la lleva otro agente: `origin/main` avanzó (PR #207/#208), debe actualizar su rama antes del PR; se tocó una línea de `EmailService.ts` y el backend va en 3.8.4.
+Para cambios nuevos: `git worktree add` temporal desde `origin/main`; desplegar backend (merge a main, Render) antes que la landing.
+Landing: `cd landing && npm run build && firebase deploy --only hosting:courthub-landing`; luego commitear y mergear `landing/.firebase`.
+Si el usuario pasa IDs de Google, añadir el script gtag en `landing/src/index.html` y el evento de conversión en la calculadora.
+Responder en español, corto y sencillo; no commitear ni desplegar sin pedirlo.
+
+---

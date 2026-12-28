@@ -20,6 +20,7 @@ process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test-jwt-secret-key-for-testing-only';
 process.env.MONGO_URI = 'mongodb://localhost:27017/tennis-management-test';
 process.env.PAYMENT_SECRETS_KEY = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+process.env.JOBS_SECRET = 'test-jobs-secret-0123456789abcdef0123456789abcdef';
 
 // Global test utilities
 global.testUtils = {

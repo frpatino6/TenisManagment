@@ -9,6 +9,7 @@ import apiRouter from './routes/index';
 import firebaseAuthRoutes from './routes/firebaseAuth';
 import professorDashboardRoutes from './routes/professorDashboard';
 import studentDashboardRoutes from './routes/studentDashboard';
+import internalRoutes from './routes/internal';
 import { config } from '../infrastructure/config';
 import { Logger } from '../infrastructure/services/Logger';
 import { requestIdMiddleware } from '../application/middleware/requestId';
@@ -101,6 +102,7 @@ if (config.firebase.enabled) {
 }
 app.use('/api/professor-dashboard', professorDashboardRoutes);
 app.use('/api/student-dashboard', studentDashboardRoutes);
+app.use('/internal', internalRoutes);
 
 // Health check
 app.get('/health', (req: Request, res: Response) => {

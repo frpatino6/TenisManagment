@@ -13,6 +13,7 @@ import {
   BookingNotFoundError,
 } from '../../domain/errors/CancellationErrors';
 import { CancellableBooking } from '../../domain/repositories/CancellationRepositories';
+import { NotificationPort } from '../../domain/services/NotificationPort';
 import { clubNow } from '../../domain/services/ClubTime';
 
 const NOW = new Date('2026-12-15T10:00:00.000Z');
@@ -54,6 +55,9 @@ const buildDeps = () => {
       syncBalance: jest.fn<CancelBookingDependencies['balance']['syncBalance']>(),
       recordRefund: jest.fn<CancelBookingDependencies['balance']['recordRefund']>(),
     },
+    notifications: {
+      sendBookingCancelled: jest.fn<NotificationPort['sendBookingCancelled']>(),
+    },
   };
   deps.bookings.findByIdAndTenant.mockResolvedValue(buildBooking());
   deps.bookings.markCancelled.mockResolvedValue(true);
@@ -66,6 +70,7 @@ const buildDeps = () => {
   deps.schedules.releaseIfBookedBy.mockResolvedValue(true);
   deps.policies.getWindowHours.mockResolvedValue(24);
   deps.balance.syncBalance.mockResolvedValue(0);
+  deps.notifications.sendBookingCancelled.mockResolvedValue(undefined);
   return deps;
 };
 
@@ -325,6 +330,75 @@ describe('CancelBookingUseCase', () => {
       await useCase.execute(studentRequest);
 
       expect(deps.balance.recordRefund).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('avisos de cancelación (spec 006)', () => {
+    it('envía el aviso con el inicio de la clase, la cancha y la devolución', async () => {
+      await useCase.execute(studentRequest);
+
+      expect(deps.notifications.sendBookingCancelled).toHaveBeenCalledTimes(1);
+      expect(deps.notifications.sendBookingCancelled).toHaveBeenCalledWith(
+        expect.objectContaining({
+          bookingId: 'booking-1',
+          tenantId: TENANT_ID,
+          studentId: STUDENT_ID,
+          professorId: 'professor-1',
+          cancelledBy: 'student',
+          refundedAmount: 50000,
+          startsAt: hoursFromNow(48),
+        }),
+      );
+    });
+
+    it('no duplica el aviso al completar el reembolso de una cancelación anterior', async () => {
+      deps.bookings.findByIdAndTenant.mockResolvedValue(
+        buildBooking({ status: 'cancelled', refundStatus: 'pending', refundedAmount: 50000 }),
+      );
+
+      await useCase.execute(studentRequest);
+
+      expect(deps.notifications.sendBookingCancelled).not.toHaveBeenCalled();
+    });
+
+    it('no duplica el aviso cuando otra cancelación ganó la transición', async () => {
+      deps.bookings.markCancelled.mockResolvedValue(false);
+      deps.bookings.findByIdAndTenant
+        .mockResolvedValueOnce(buildBooking())
+        .mockResolvedValueOnce(buildBooking({ status: 'cancelled', refundStatus: 'done' }));
+
+      await expect(useCase.execute(studentRequest)).rejects.toBeInstanceOf(
+        BookingNotCancellableError,
+      );
+      expect(deps.notifications.sendBookingCancelled).not.toHaveBeenCalled();
+    });
+
+    it('no interrumpe la cancelación si el envío del aviso falla', async () => {
+      deps.notifications.sendBookingCancelled.mockRejectedValue(new Error('SMTP caído'));
+
+      const result = await useCase.execute(studentRequest);
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(result.status).toBe('cancelled');
+      expect(deps.bookings.markCancelled).toHaveBeenCalledTimes(1);
+      expect(deps.balance.syncBalance).toHaveBeenCalledWith(STUDENT_ID, TENANT_ID);
+    });
+
+    it('envía el aviso aunque la liquidación del dinero falle', async () => {
+      deps.balance.syncBalance.mockRejectedValue(new Error('sync caída'));
+
+      await expect(useCase.execute(studentRequest)).rejects.toThrow('sync caída');
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(deps.notifications.sendBookingCancelled).toHaveBeenCalledTimes(1);
+    });
+
+    it('opera sin puerto de notificaciones configurado', async () => {
+      useCase = new CancelBookingUseCase({ ...deps, notifications: undefined });
+
+      const result = await useCase.execute(studentRequest);
+
+      expect(result.status).toBe('cancelled');
     });
   });
 

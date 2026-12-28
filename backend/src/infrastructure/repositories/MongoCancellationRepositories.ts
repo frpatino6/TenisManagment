@@ -26,6 +26,7 @@ function toCancellableBooking(doc: BookingDocument): CancellableBooking {
     studentId: doc.studentId.toString(),
     professorId: doc.professorId?.toString(),
     scheduleId: doc.scheduleId?.toString(),
+    courtId: doc.courtId?.toString(),
     serviceType: doc.serviceType,
     status: doc.status,
     price: doc.price,

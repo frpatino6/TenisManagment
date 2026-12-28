@@ -6,6 +6,7 @@ import {
   MongoCancellationPolicyRepository,
   MongoCancellationScheduleRepository,
 } from '../repositories/MongoCancellationRepositories';
+import { createNotificationPort } from './notificationsFactory';
 
 export function createCancelBookingUseCase(): CancelBookingUseCase {
   return new CancelBookingUseCase({
@@ -14,5 +15,6 @@ export function createCancelBookingUseCase(): CancelBookingUseCase {
     schedules: new MongoCancellationScheduleRepository(),
     policies: new MongoCancellationPolicyRepository(),
     balance: new BalanceServiceSynchronizer(),
+    notifications: createNotificationPort(),
   });
 }

@@ -29,6 +29,8 @@ const EnvSchema = z.object({
   // Payments
   WOMPI_CHECKOUT_URL: z.string().url().default('https://checkout.wompi.co/p/'),
   PAYMENT_SECRETS_KEY: z.string().optional(),
+  // Internal jobs
+  JOBS_SECRET: z.string().min(32, 'JOBS_SECRET must be at least 32 characters').optional(),
 });
 
 const parsed = EnvSchema.safeParse(process.env);
@@ -95,6 +97,9 @@ export const config = {
     wompi: {
       checkoutUrl: env.WOMPI_CHECKOUT_URL,
     },
+  },
+  jobs: {
+    secret: env.JOBS_SECRET,
   },
 } as const;
 

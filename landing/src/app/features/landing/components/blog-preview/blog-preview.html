@@ -1,6 +1,6 @@
-<section id="blog" class="py-24 bg-white">
+<section id="blog" class="py-12 md:py-24 bg-white">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-16">
+        <div class="text-center mb-8 md:mb-16">
             <h2 class="text-3xl lg:text-4xl font-bold text-tenis-dark">
                 Blog CourtHub
             </h2>
@@ -13,6 +13,7 @@
             <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
                 @for (post of posts; track post.slug) {
                     <article
+                        [class.max-md:hidden]="!$first"
                         class="group bg-gray-50 rounded-2xl p-8 border border-gray-100 hover:shadow-lg hover:border-tenis-green/30 transition-all duration-300">
                         <time [attr.datetime]="post.publishedAt"
                             class="text-sm font-medium text-tenis-green uppercase tracking-wider">

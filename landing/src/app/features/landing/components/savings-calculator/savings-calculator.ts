@@ -30,7 +30,7 @@ export class SavingsCalculatorComponent {
       maximumFractionDigits: 0
     }).format(value);
 
-    return `$ ${formatted}`;
+    return `US$ ${formatted}`;
   }
 
   private triggerAnimation(): void {

@@ -33,7 +33,8 @@
 
             <!-- Mobile Menu Button -->
             <div class="md:hidden flex items-center">
-                <button (click)="toggleMenu()" class="text-gray-600 hover:text-tenis-dark focus:outline-none">
+                <button type="button" (click)="toggleMenu()" aria-label="Abrir menú" [attr.aria-expanded]="isMenuOpen"
+                    class="inline-flex items-center justify-center h-11 w-11 text-gray-600 hover:text-tenis-dark focus:outline-none">
                     <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path *ngIf="!isMenuOpen" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M4 6h16M4 12h16M4 18h16" />

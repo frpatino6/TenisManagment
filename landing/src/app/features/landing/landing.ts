@@ -14,7 +14,6 @@ import { WhiteLabelComponent } from './components/white-label/white-label';
 import { LoyaltyComponent } from './components/loyalty/loyalty';
 import { ProofComponent } from './components/proof/proof';
 import { BenefitsComponent } from './components/benefits/benefits';
-import { InfrastructureComponent } from './components/infrastructure/infrastructure';
 import { PaymentSecurityComponent } from './components/payment-security/payment-security';
 import { EloCompetitivenessComponent } from './components/elo-competitiveness/elo-competitiveness';
 import { SeoService } from '../../core/services/seo.service';
@@ -27,7 +26,6 @@ import { SeoService } from '../../core/services/seo.service';
         FooterComponent,
         HeroComponent,
         ProofComponent,
-        InfrastructureComponent,
         WhiteLabelComponent,
         FeaturesComponent,
         PaymentSecurityComponent,

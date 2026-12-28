@@ -41,7 +41,7 @@ $accent-badge-bg: #ccfbf1;
   transform: translateX(-50%);
   z-index: 20;
   padding: 6px 14px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
   color: #0f766e;
@@ -95,7 +95,7 @@ $accent-badge-bg: #ccfbf1;
 }
 
 .dashboard-preview__badge {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   padding: 2px 8px;
   background: rgba(255, 255, 255, 0.25);
@@ -238,7 +238,7 @@ $accent-badge-bg: #ccfbf1;
 }
 
 .dashboard-preview__info-text {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--dash-text-muted);
   margin: 0;
@@ -344,7 +344,7 @@ $accent-badge-bg: #ccfbf1;
 }
 
 .dashboard-preview__quick-subtitle {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--dash-text-muted);
 }
 
@@ -381,7 +381,7 @@ $accent-badge-bg: #ccfbf1;
 }
 
 .dashboard-preview__list-meta {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--dash-text-muted);
   margin: 0 0 12px;
 }
@@ -410,7 +410,7 @@ $accent-badge-bg: #ccfbf1;
 
 .dashboard-preview__tx-badge {
   display: inline-block;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 6px;
@@ -446,7 +446,7 @@ $accent-badge-bg: #ccfbf1;
   position: absolute;
   top: 14px;
   right: 16px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: white;
   background: #1b5e20;
@@ -536,7 +536,7 @@ $accent-badge-bg: #ccfbf1;
 .dashboard-preview__chart-labels {
   display: flex;
   justify-content: space-between;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--dash-text-muted);
 }
 
@@ -618,7 +618,7 @@ $accent-badge-bg: #ccfbf1;
 }
 
 .dashboard-preview__metric-label {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--dash-text-muted);
   margin: 0 0 2px;
 }
@@ -631,7 +631,7 @@ $accent-badge-bg: #ccfbf1;
 }
 
 .dashboard-preview__metric-sublabel {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--dash-text-muted);
   margin: 2px 0 0;
 }
@@ -713,7 +713,7 @@ $accent-badge-bg: #ccfbf1;
   position: absolute;
   top: 14px;
   right: 16px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 6px;
@@ -834,7 +834,7 @@ $accent-badge-bg: #ccfbf1;
 
 .dashboard-preview__fact-trend {
   display: inline-block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 6px;
@@ -881,7 +881,7 @@ $accent-badge-bg: #ccfbf1;
 }
 
 .dashboard-preview__fact-kpi-label {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--dash-text-muted);
   margin: 0 0 2px;
 }
@@ -936,7 +936,7 @@ $accent-badge-bg: #ccfbf1;
 }
 
 .dashboard-preview__fact-legend-item {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--dash-text-muted);
   display: flex;
   align-items: center;
@@ -1029,7 +1029,7 @@ $accent-badge-bg: #ccfbf1;
 }
 
 .dashboard-preview__debt-summary-label {
-  font-size: 11px;
+  font-size: 12px;
   color: white;
   margin: 0;
 }
@@ -1049,7 +1049,7 @@ $accent-badge-bg: #ccfbf1;
 }
 
 .dashboard-preview__debt-summary-sublabel {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--dash-text-muted);
   margin: 2px 0 0;
 }
@@ -1097,7 +1097,7 @@ $accent-badge-bg: #ccfbf1;
 }
 
 .dashboard-preview__debtor-email {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--dash-text-muted);
   margin: 0 0 6px;
 }
@@ -1125,13 +1125,13 @@ $accent-badge-bg: #ccfbf1;
 }
 
 .dashboard-preview__debtor-total-label {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--dash-text-muted);
   margin: 0 0 4px;
 }
 
 .dashboard-preview__debtor-pending {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--dash-text-muted);
   margin: 0;
 }
@@ -1210,7 +1210,7 @@ $accent-badge-bg: #ccfbf1;
 }
 
 .dashboard-preview__tournament-elo {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--dash-primary);
   background: rgba($primary, 0.1);
@@ -1225,7 +1225,7 @@ $accent-badge-bg: #ccfbf1;
 }
 
 .dashboard-preview__tournament-meta {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--dash-text-muted);
   margin: 0;
 }

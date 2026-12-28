@@ -6,7 +6,7 @@
                 Planes flexibles para cada etapa
             </p>
             <p class="mt-4 text-xl text-gray-500">
-                Sin costes ocultos. Cancela cuando quieras.
+                Sin costos ocultos. Cancela cuando quieras.
             </p>
         </div>
 
@@ -28,7 +28,7 @@
                     <h3 class="text-xl font-semibold text-gray-900">{{ plan.name }}</h3>
                     <p class="mt-2 text-sm text-gray-500">{{ plan.description }}</p>
                     <div class="mt-4 flex items-baseline text-gray-900">
-                        <span class="text-4xl font-extrabold tracking-tight">{{ plan.price.startsWith('C') ? '' : '$'
+                        <span class="text-4xl font-extrabold tracking-tight">{{ plan.price.startsWith('C') ? '' : 'US$ '
                             }}{{ plan.price }}</span>
                         <span *ngIf="!plan.price.startsWith('C')"
                             class="ml-1 text-xl font-semibold text-gray-500">/mes</span>

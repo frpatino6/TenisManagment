@@ -1,0 +1,8 @@
+{
+  "hosting": {
+    "site": "courthub-landing",
+    "public": "dist/tenis-management-landing/browser",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [{ "source": "**", "destination": "/index.html" }]
+  }
+}

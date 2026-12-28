@@ -25,7 +25,7 @@ export class LeadGenComponent {
       clubName: ['', [Validators.required, Validators.minLength(3)]],
       contactName: ['', [Validators.required, Validators.minLength(3)]],
       email: ['', [Validators.required, Validators.email]],
-      phone: ['', [Validators.required, Validators.pattern(/^[0-9+ ]{9,15}$/)]]
+      phone: ['', [Validators.required, Validators.pattern(/^[0-9+ ]{9,20}$/)]]
     });
   }
 

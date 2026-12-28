@@ -27,7 +27,7 @@
                 <div class="space-y-4">
                     <div class="flex items-start">
                         <div class="flex-shrink-0 mt-1">
-                            <svg class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <svg aria-hidden="true" class="h-5 w-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M6 18L18 6M6 6l12 12" />
                             </svg>
@@ -40,12 +40,12 @@
 
                     <div class="flex items-start">
                         <div class="flex-shrink-0 mt-1">
-                            <svg *ngIf="row.excel.type === 'bad'" class="h-5 w-5 text-gray-400" fill="none"
+                            <svg aria-hidden="true" *ngIf="row.excel.type === 'bad'" class="h-5 w-5 text-gray-500" fill="none"
                                 viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M6 18L18 6M6 6l12 12" />
                             </svg>
-                            <svg *ngIf="row.excel.type === 'neutral'" class="h-5 w-5 text-yellow-500" fill="none"
+                            <svg aria-hidden="true" *ngIf="row.excel.type === 'neutral'" class="h-5 w-5 text-yellow-500" fill="none"
                                 viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
@@ -59,7 +59,7 @@
 
                     <div class="flex items-start bg-tenis-green/5 p-3 rounded-lg border border-tenis-green/20">
                         <div class="flex-shrink-0 mt-1">
-                            <svg class="h-5 w-5 text-tenis-green" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <svg aria-hidden="true" class="h-5 w-5 text-tenis-green" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M5 13l4 4L19 7" />
                             </svg>
@@ -83,7 +83,7 @@
                             Criterio
                         </th>
                         <th
-                            class="p-6 bg-gray-50 text-xs font-semibold tracking-wider text-gray-400 uppercase border-b border-gray-200 w-1/4 text-center">
+                            class="p-6 bg-gray-50 text-xs font-semibold tracking-wider text-gray-500 uppercase border-b border-gray-200 w-1/4 text-center">
                             Papel / WhatsApp
                         </th>
                         <th
@@ -111,7 +111,7 @@
                         <!-- Papel -->
                         <td class="p-6 text-center">
                             <div class="flex flex-col items-center justify-center opacity-50">
-                                <svg class="h-8 w-8 text-gray-300 mb-2" fill="none" viewBox="0 0 24 24"
+                                <svg aria-hidden="true" class="h-8 w-8 text-gray-300 mb-2" fill="none" viewBox="0 0 24 24"
                                     stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M6 18L18 6M6 6l12 12" />
@@ -124,12 +124,12 @@
                         <td class="p-6 text-center">
                             <div class="flex flex-col items-center justify-center">
                                 <ng-container [ngSwitch]="row.excel.type">
-                                    <svg *ngSwitchCase="'bad'" class="h-8 w-8 text-gray-300 mb-2 opacity-50" fill="none"
+                                    <svg aria-hidden="true" *ngSwitchCase="'bad'" class="h-8 w-8 text-gray-300 mb-2 opacity-50" fill="none"
                                         viewBox="0 0 24 24" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M6 18L18 6M6 6l12 12" />
                                     </svg>
-                                    <svg *ngSwitchCase="'neutral'" class="h-8 w-8 text-yellow-500 mb-2" fill="none"
+                                    <svg aria-hidden="true" *ngSwitchCase="'neutral'" class="h-8 w-8 text-yellow-500 mb-2" fill="none"
                                         viewBox="0 0 24 24" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
@@ -153,7 +153,7 @@
                             <div class="flex flex-col items-center justify-center transform scale-105">
                                 <div
                                     class="h-10 w-10 bg-tenis-green rounded-full flex items-center justify-center mb-2 shadow-md">
-                                    <svg class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24"
+                                    <svg aria-hidden="true" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24"
                                         stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
                                             d="M5 13l4 4L19 7" />

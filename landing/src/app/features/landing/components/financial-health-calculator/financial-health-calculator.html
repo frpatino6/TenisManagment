@@ -17,7 +17,7 @@
         @if (success) {
             <div class="bg-white rounded-2xl p-10 text-center animate-fade-in-up">
                 <div class="w-16 h-16 mx-auto rounded-full bg-tenis-green/20 flex items-center justify-center mb-6">
-                    <svg class="w-8 h-8 text-tenis-green" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg aria-hidden="true" class="w-8 h-8 text-tenis-green" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                     </svg>
                 </div>
@@ -40,7 +40,7 @@
                                     [class.bg-tenis-green]="s <= currentStep"
                                     [class.text-white]="s <= currentStep"
                                     [class.bg-gray-200]="s > currentStep"
-                                    [class.text-gray-500]="s > currentStep">
+                                    [class.text-gray-600]="s > currentStep">
                                     {{ s + 1 }}
                                 </div>
                                 <span class="text-xs mt-2 text-gray-500 hidden sm:block">{{ getStepLabel(s) }}</span>
@@ -98,13 +98,13 @@
                                 </p>
                                 <div>
                                     <label for="roi-club-name" class="block text-sm font-semibold text-gray-700 mb-2">Nombre del club</label>
-                                    <input id="roi-club-name" type="text" [(ngModel)]="clubName" minlength="3"
+                                    <input id="roi-club-name" autocomplete="organization" type="text" [(ngModel)]="clubName" minlength="3"
                                         class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-tenis-green focus:border-tenis-green"
                                         placeholder="Ej: Club Arena Norte">
                                 </div>
                                 <div>
                                     <label for="roi-club-email" class="block text-sm font-semibold text-gray-700 mb-2">Email corporativo</label>
-                                    <input id="roi-club-email" type="email" [(ngModel)]="email"
+                                    <input id="roi-club-email" autocomplete="email" type="email" [(ngModel)]="email"
                                         class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-tenis-green focus:border-tenis-green"
                                         placeholder="admin@tuclub.com">
                                 </div>
@@ -113,7 +113,7 @@
                     }
 
                     @if (errorMessage) {
-                        <div class="mt-4 p-4 bg-red-50 rounded-lg text-red-700 text-sm">
+                        <div role="alert" class="mt-4 p-4 bg-red-50 rounded-lg text-red-700 text-sm">
                             {{ errorMessage }}
                         </div>
                     }
@@ -126,7 +126,7 @@
                         <div class="flex-1"></div>
                         @if (isEmailStep) {
                             <button (click)="onSubmit()" [disabled]="!canProceed() || isSubmitting"
-                                class="px-6 py-2.5 rounded-lg font-semibold bg-tenis-green text-white hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                                class="px-6 py-2.5 rounded-lg font-semibold bg-tenis-green text-white hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
                                 @if (isSubmitting) {
                                     <span class="animate-spin inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full mr-2 align-middle"></span>
                                 }
@@ -134,7 +134,7 @@
                             </button>
                         } @else {
                             <button (click)="nextStep()"
-                                class="px-6 py-2.5 rounded-lg font-semibold bg-tenis-green text-white hover:bg-green-600 transition-colors">
+                                class="px-6 py-2.5 rounded-lg font-semibold bg-tenis-green text-white hover:bg-green-800 transition-colors">
                                 Siguiente
                             </button>
                         }

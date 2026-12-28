@@ -19,7 +19,7 @@
                 <div *ngIf="plan.recommended"
                     class="absolute top-0 right-0 -mr-1 -mt-1 w-32 h-32 overflow-hidden rounded-tr-2xl">
                     <div
-                        class="absolute top-0 right-0 bg-tenis-green text-white text-xs font-bold px-3 py-1 transform rotate-45 translate-x-8 translate-y-4 shadow-sm">
+                        class="absolute top-0 right-0 bg-tenis-green text-white text-xs font-bold w-40 py-1 text-center transform rotate-45 translate-x-11 translate-y-6 shadow-sm">
                         POPULAR
                     </div>
                 </div>
@@ -37,7 +37,7 @@
                     <ul role="list" class="mt-8 space-y-4">
                         <li *ngFor="let feature of plan.features" class="flex items-start">
                             <div class="flex-shrink-0">
-                                <svg class="flex-shrink-0 h-6 w-6 text-tenis-green" fill="none" viewBox="0 0 24 24"
+                                <svg aria-hidden="true" class="flex-shrink-0 h-6 w-6 text-tenis-green" fill="none" viewBox="0 0 24 24"
                                     stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M5 13l4 4L19 7" />

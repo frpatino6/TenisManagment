@@ -21,7 +21,7 @@
                         <span>{{ formatCurrency(maxBilling) }}</span>
                     </div>
                     <div class="mt-6 text-center">
-                        <p class="text-sm uppercase text-gray-400">Facturación seleccionada</p>
+                        <p class="text-sm uppercase text-gray-500">Facturación seleccionada</p>
                         <p class="mt-2 text-2xl font-semibold text-gray-900">
                             {{ formatCurrency(monthlyBilling) }}
                         </p>
@@ -29,15 +29,15 @@
                 </div>
 
                 <div class="text-center lg:text-left">
-                    <p class="text-sm uppercase text-gray-400">Ahorro mensual estimado</p>
-                    <p class="mt-3 text-4xl sm:text-5xl font-extrabold text-[#2ECC71]"
+                    <p class="text-sm uppercase text-gray-500">Ahorro mensual estimado</p>
+                    <p class="mt-3 text-4xl sm:text-5xl font-extrabold text-tenis-green"
                         [class.animate-pulse]="isAnimating">
                         {{ formatCurrency(monthlySavings) }}
                     </p>
                     <p class="mt-4 text-base text-gray-600">
                         Con este ahorro, tu suscripción de US$ 99/mes en CourtHub te sale prácticamente gratis.
                     </p>
-                    <p class="mt-2 text-xs text-gray-400">
+                    <p class="mt-2 text-xs text-gray-500">
                         Cálculo basado en un ahorro promedio del 3% en comisiones externas.
                     </p>
                 </div>

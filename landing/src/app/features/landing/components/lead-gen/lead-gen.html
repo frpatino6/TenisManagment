@@ -18,19 +18,19 @@
                         </p>
                         <div class="mt-6 flex flex-wrap justify-center gap-2">
                             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 text-xs font-medium">
-                                <svg class="w-3 h-3 text-tenis-green" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <svg aria-hidden="true" class="w-3 h-3 text-tenis-green" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                                 </svg>
                                 Seguro
                             </span>
                             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 text-xs font-medium">
-                                <svg class="w-3 h-3 text-tenis-green" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <svg aria-hidden="true" class="w-3 h-3 text-tenis-green" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
                                 </svg>
                                 Soporte 24/7
                             </span>
                             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 text-xs font-medium">
-                                <svg class="w-3 h-3 text-tenis-green" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <svg aria-hidden="true" class="w-3 h-3 text-tenis-green" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
                                 99.9% Uptime
@@ -46,13 +46,15 @@
                                 <label for="clubName" class="block text-sm font-medium text-gray-700">Nombre del
                                     Club</label>
                                 <div class="mt-1">
-                                    <input type="text" id="clubName" formControlName="clubName"
+                                    <input type="text" id="clubName" formControlName="clubName" autocomplete="organization"
+                                        [attr.aria-invalid]="f['clubName'].invalid && f['clubName'].touched"
+                                        [attr.aria-describedby]="f['clubName'].invalid && f['clubName'].touched ? 'clubName-error' : null"
                                         class="appearance-none block w-full px-3 py-3 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-tenis-green focus:border-tenis-green sm:text-sm transition-colors"
                                         [class.border-red-500]="f['clubName'].invalid && f['clubName'].touched"
                                         placeholder="Ej. Club de Tenis Las Palmas">
-                                    <p *ngIf="f['clubName'].invalid && f['clubName'].touched"
+                                    <p *ngIf="f['clubName'].invalid && f['clubName'].touched" id="clubName-error" role="alert"
                                         class="mt-1 text-sm text-red-600">
-                                        El nombre del club es requerido.
+                                        Escribe el nombre del club (mínimo 3 letras).
                                     </p>
                                 </div>
                             </div>
@@ -62,13 +64,15 @@
                                 <label for="contactName" class="block text-sm font-medium text-gray-700">Nombre del
                                     Contacto</label>
                                 <div class="mt-1">
-                                    <input type="text" id="contactName" formControlName="contactName"
+                                    <input type="text" id="contactName" formControlName="contactName" autocomplete="name"
+                                        [attr.aria-invalid]="f['contactName'].invalid && f['contactName'].touched"
+                                        [attr.aria-describedby]="f['contactName'].invalid && f['contactName'].touched ? 'contactName-error' : null"
                                         class="appearance-none block w-full px-3 py-3 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-tenis-green focus:border-tenis-green sm:text-sm"
                                         [class.border-red-500]="f['contactName'].invalid && f['contactName'].touched"
                                         placeholder="Tu nombre completo">
-                                    <p *ngIf="f['contactName'].invalid && f['contactName'].touched"
+                                    <p *ngIf="f['contactName'].invalid && f['contactName'].touched" id="contactName-error" role="alert"
                                         class="mt-1 text-sm text-red-600">
-                                        Requerido.
+                                        Escribe tu nombre (mínimo 3 letras).
                                     </p>
                                 </div>
                             </div>
@@ -78,13 +82,15 @@
                                 <label for="email" class="block text-sm font-medium text-gray-700">Email
                                     Corporativo</label>
                                 <div class="mt-1">
-                                    <input type="email" id="email" formControlName="email"
+                                    <input type="email" id="email" formControlName="email" autocomplete="email"
+                                        [attr.aria-invalid]="f['email'].invalid && f['email'].touched"
+                                        [attr.aria-describedby]="f['email'].invalid && f['email'].touched ? 'email-error' : null"
                                         class="appearance-none block w-full px-3 py-3 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-tenis-green focus:border-tenis-green sm:text-sm"
                                         [class.border-red-500]="f['email'].invalid && f['email'].touched"
                                         placeholder="admin@tuclub.com">
-                                    <p *ngIf="f['email'].invalid && f['email'].touched"
+                                    <p *ngIf="f['email'].invalid && f['email'].touched" id="email-error" role="alert"
                                         class="mt-1 text-sm text-red-600">
-                                        Email inválido.
+                                        Escribe un correo como nombre@tuclub.com.
                                     </p>
                                 </div>
                             </div>
@@ -93,13 +99,15 @@
                             <div>
                                 <label for="phone" class="block text-sm font-medium text-gray-700">Teléfono</label>
                                 <div class="mt-1">
-                                    <input type="tel" id="phone" formControlName="phone"
+                                    <input type="tel" id="phone" formControlName="phone" autocomplete="tel"
+                                        [attr.aria-invalid]="f['phone'].invalid && f['phone'].touched"
+                                        [attr.aria-describedby]="f['phone'].invalid && f['phone'].touched ? 'phone-error' : null"
                                         class="appearance-none block w-full px-3 py-3 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-tenis-green focus:border-tenis-green sm:text-sm"
                                         [class.border-red-500]="f['phone'].invalid && f['phone'].touched"
                                         placeholder="+57 300 000 0000">
-                                    <p *ngIf="f['phone'].invalid && f['phone'].touched"
+                                    <p *ngIf="f['phone'].invalid && f['phone'].touched" id="phone-error" role="alert"
                                         class="mt-1 text-sm text-red-600">
-                                        Teléfono inválido.
+                                        Usa de 9 a 20 caracteres: solo números, espacios y +.
                                     </p>
                                 </div>
                             </div>
@@ -114,10 +122,10 @@
                         </div>
 
                         <!-- Success Message -->
-                        <div *ngIf="successMessage" class="rounded-md bg-green-50 p-4 animate-fade-in-up">
+                        <div *ngIf="successMessage" role="status" class="rounded-md bg-green-50 p-4 animate-fade-in-up">
                             <div class="flex">
                                 <div class="flex-shrink-0">
-                                    <svg class="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
+                                    <svg aria-hidden="true" class="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
                                         <path fill-rule="evenodd"
                                             d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
                                             clip-rule="evenodd" />
@@ -132,10 +140,10 @@
                         </div>
 
                         <!-- Error Message -->
-                        <div *ngIf="errorMessage" class="rounded-md bg-red-50 p-4 animate-fade-in-up">
+                        <div *ngIf="errorMessage" role="alert" class="rounded-md bg-red-50 p-4 animate-fade-in-up">
                             <div class="flex">
                                 <div class="flex-shrink-0">
-                                    <svg class="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                                    <svg aria-hidden="true" class="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
                                         <path fill-rule="evenodd"
                                             d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
                                             clip-rule="evenodd" />

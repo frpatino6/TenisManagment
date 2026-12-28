@@ -18,7 +18,7 @@ import { FooterComponent } from '../../../core/layout/footer/footer';
           
           <section>
             <h2 class="text-xl font-semibold text-gray-900 mb-3">1. Aceptación de los términos</h2>
-            <p>Al acceder y utilizar este sitio web, usted acepta estar sujeto a estos términos y condiciones y a todas las leyes y regulaciones aplicables.</p>
+            <p>Al acceder y utilizar este sitio web, aceptas estar sujeto a estos términos y condiciones y a todas las leyes y regulaciones aplicables.</p>
           </section>
 
           <section>

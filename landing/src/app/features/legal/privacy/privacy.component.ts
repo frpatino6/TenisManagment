@@ -18,22 +18,22 @@ import { FooterComponent } from '../../../core/layout/footer/footer';
           
           <section>
             <h2 class="text-xl font-semibold text-gray-900 mb-3">1. Información que recopilamos</h2>
-            <p>Recopilamos información que usted nos proporciona directamente a través de nuestro formulario de contacto, incluyendo su nombre, nombre del club, correo electrónico y número de teléfono.</p>
+            <p>Recopilamos información que nos proporcionas directamente a través de nuestro formulario de contacto, incluyendo tu nombre, nombre del club, correo electrónico y número de teléfono.</p>
           </section>
 
           <section>
             <h2 class="text-xl font-semibold text-gray-900 mb-3">2. Uso de la información</h2>
-            <p>Utilizamos la información recopilada para ponernos en contacto con usted en relación con su solicitud de demostración, mejorar nuestros servicios y enviarle actualizaciones relevantes sobre CourtHub.</p>
+            <p>Utilizamos la información recopilada para ponernos en contacto contigo en relación con tu solicitud de demostración, mejorar nuestros servicios y enviarte actualizaciones relevantes sobre CourtHub.</p>
           </section>
 
           <section>
             <h2 class="text-xl font-semibold text-gray-900 mb-3">3. Protección de datos</h2>
-            <p>Implementamos medidas de seguridad técnicas y organizativas para proteger sus datos personales contra el acceso no autorizado, la pérdida o la alteración.</p>
+            <p>Implementamos medidas de seguridad técnicas y organizativas para proteger tus datos personales contra el acceso no autorizado, la pérdida o la alteración.</p>
           </section>
 
           <section>
             <h2 class="text-xl font-semibold text-gray-900 mb-3">4. Derechos del usuario</h2>
-            <p>Usted tiene derecho a acceder, rectificar o eliminar sus datos personales en cualquier momento. Para ejercer estos derechos, puede ponerse en contacto con nosotros.</p>
+            <p>Tienes derecho a acceder, rectificar o eliminar tus datos personales en cualquier momento. Para ejercer estos derechos, puedes ponerte en contacto con nosotros.</p>
           </section>
         </div>
       </div>

@@ -27,7 +27,7 @@ export class FeaturesComponent {
     },
     {
       title: 'Penetración de Monedero',
-      description: 'Controle la adopción del monedero por parte de socios y su impacto en la recurrencia.',
+      description: 'Controla la adopción del monedero por parte de socios y su impacto en la recurrencia.',
       icon: 'users'
     },
     {
@@ -42,7 +42,7 @@ export class FeaturesComponent {
     },
     {
       title: 'Proyecciones y alertas',
-      description: 'Anticipe desviaciones y tome decisiones con señales tempranas del negocio.',
+      description: 'Anticipa desviaciones y toma decisiones con señales tempranas del negocio.',
       icon: 'chart-bar'
     }
   ];

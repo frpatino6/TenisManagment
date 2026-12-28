@@ -11,9 +11,7 @@ import { SavingsCalculatorComponent } from './components/savings-calculator/savi
 import { FinancialHealthCalculatorComponent } from './components/financial-health-calculator/financial-health-calculator';
 import { BlogPreviewComponent } from './components/blog-preview/blog-preview';
 import { WhiteLabelComponent } from './components/white-label/white-label';
-import { LoyaltyComponent } from './components/loyalty/loyalty';
 import { ProofComponent } from './components/proof/proof';
-import { BenefitsComponent } from './components/benefits/benefits';
 import { PaymentSecurityComponent } from './components/payment-security/payment-security';
 import { EloCompetitivenessComponent } from './components/elo-competitiveness/elo-competitiveness';
 import { SeoService } from '../../core/services/seo.service';
@@ -29,7 +27,6 @@ import { SeoService } from '../../core/services/seo.service';
         WhiteLabelComponent,
         FeaturesComponent,
         PaymentSecurityComponent,
-        LoyaltyComponent,
         EloCompetitivenessComponent,
         PricingComponent,
         SavingsCalculatorComponent,
@@ -37,7 +34,6 @@ import { SeoService } from '../../core/services/seo.service';
         BlogPreviewComponent,
         FaqComponent,
         LeadGenComponent,
-        BenefitsComponent,
         ComparisonTableComponent
     ],
     templateUrl: './landing.html',

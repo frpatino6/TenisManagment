@@ -11,6 +11,11 @@ import { CommonModule } from '@angular/common';
 export class FeaturesComponent {
   features = [
     {
+      title: 'Gestión de Academias',
+      description: 'Control de inscripciones, asistencias y evaluaciones de tus escuelas deportivas.',
+      icon: 'users'
+    },
+    {
       title: 'Dashboard Financiero',
       description: 'Reportes de ingresos (Facturación) con ahorro real del club y ticket promedio por servicio.',
       icon: 'chart-bar'

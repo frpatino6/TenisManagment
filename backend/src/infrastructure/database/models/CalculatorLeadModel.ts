@@ -5,7 +5,7 @@ export interface CalculatorLeadDocument extends Document {
     clubName: string;
     email: string;
     monthlyLoss: number;
-    canchas: number;
+    canchas?: number;
     tarifa: number;
     cancelacionesSemanales: number;
     horasGestionManual: number;
@@ -17,7 +17,7 @@ const CalculatorLeadSchema = new Schema<CalculatorLeadDocument>(
         clubName: { type: String, required: true },
         email: { type: String, required: true, index: true },
         monthlyLoss: { type: Number, required: true },
-        canchas: { type: Number, required: true },
+        canchas: { type: Number },
         tarifa: { type: Number, required: true },
         cancelacionesSemanales: { type: Number, required: true },
         horasGestionManual: { type: Number, required: true },

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { UiButtonComponent } from '../../../../shared/components/ui-button/ui-button';
@@ -19,7 +19,8 @@ export class LeadGenComponent {
 
   constructor(
     private fb: FormBuilder,
-    private leadService: LeadService
+    private leadService: LeadService,
+    private host: ElementRef<HTMLElement>
   ) {
     this.leadForm = this.fb.group({
       clubName: ['', [Validators.required, Validators.minLength(3)]],
@@ -30,6 +31,8 @@ export class LeadGenComponent {
   }
 
   onSubmit() {
+    if (this.isSubmitting) return;
+
     if (this.leadForm.valid) {
       this.isSubmitting = true;
       this.errorMessage = null;
@@ -53,6 +56,7 @@ export class LeadGenComponent {
       });
     } else {
       this.leadForm.markAllAsTouched();
+      this.host.nativeElement.querySelector<HTMLInputElement>('input.ng-invalid')?.focus();
     }
   }
 

@@ -26,14 +26,12 @@
                     class="inline-flex items-center justify-center min-h-[48px] px-5 rounded-lg bg-tenis-green text-white text-sm font-semibold hover:bg-tenis-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-tenis-green focus-visible:ring-offset-2 transition-colors">
                     Ingresar
                 </a>
-                <a href="#contact">
-                    <app-ui-button variant="primary" label="Solicitar Demo"></app-ui-button>
-                </a>
+                <app-ui-button href="#contact" variant="primary" label="Solicitar Demo"></app-ui-button>
             </div>
 
             <!-- Mobile Menu Button -->
             <div class="md:hidden flex items-center">
-                <button type="button" (click)="toggleMenu()" aria-label="Abrir menú" [attr.aria-expanded]="isMenuOpen"
+                <button #menuButton type="button" (click)="toggleMenu()" [attr.aria-label]="isMenuOpen ? 'Cerrar menú' : 'Abrir menú'" [attr.aria-expanded]="isMenuOpen"
                     class="inline-flex items-center justify-center h-11 w-11 text-gray-600 hover:text-tenis-dark focus:outline-none">
                     <svg aria-hidden="true" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path *ngIf="!isMenuOpen" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -67,9 +65,8 @@
                     class="inline-flex items-center justify-center min-h-[48px] px-5 rounded-lg bg-tenis-green text-white text-base font-semibold hover:bg-tenis-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-tenis-green focus-visible:ring-offset-2 transition-colors">
                     Ingresar
                 </a>
-                <a href="#contact">
-                    <app-ui-button variant="primary" label="Solicitar Demo" [fullWidth]="true"></app-ui-button>
-                </a>
+                <app-ui-button href="#contact" (click)="isMenuOpen = false" variant="primary" label="Solicitar Demo"
+                    [fullWidth]="true"></app-ui-button>
             </div>
         </div>
     </div>

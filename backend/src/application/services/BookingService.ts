@@ -15,6 +15,7 @@ import { isOnlinePaymentsActive } from './onlinePayments';
 import { CourtLockService } from './CourtLockService';
 import { BookingConflictError } from '../../domain/errors/BookingErrors';
 import { TenantSuspendedError } from '../dtos/tenantSuspension';
+import { GetOnboardingStatusUseCase } from '../use-cases/GetOnboardingStatusUseCase';
 
 const logger = new Logger({ module: 'BookingService' });
 
@@ -34,6 +35,7 @@ export interface CreateBookingData {
     paymentAlreadyProcessed?: boolean;
     allowSuspendedTenant?: boolean;
     bookedByAdmin?: boolean;
+    allowIncompleteOnboarding?: boolean;
 }
 
 export class BookingService {
@@ -326,6 +328,23 @@ export class BookingService {
         if (tenant && !tenant.isActive && !allowSuspendedTenant) {
             throw new TenantSuspendedError();
         }
+
+        // Validar que el onboarding del club esté completo (excepto si es admin o si se permite explícitamente)
+        if (!data.bookedByAdmin && !data.allowIncompleteOnboarding) {
+            const onboardingUseCase = new GetOnboardingStatusUseCase();
+            const onboardingStatus = await onboardingUseCase.execute(tenantId.toString());
+            
+            if (!onboardingStatus.isComplete) {
+                const missingSteps: string[] = [];
+                if (!onboardingStatus.steps.courts) missingSteps.push('canchas');
+                if (!onboardingStatus.steps.hours) missingSteps.push('horarios');
+                
+                if (missingSteps.length > 0) {
+                    throw new Error(`El club no está configurado completamente. Faltan: ${missingSteps.join(', ')}`);
+                }
+            }
+        }
+
         let courtLock: { courtId: Types.ObjectId; owner: string } | undefined;
         let claimedSchedule: { id: Types.ObjectId; previousStatus: string } | undefined;
 

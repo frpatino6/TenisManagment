@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/exceptions/exceptions.dart';
 import '../providers/tenant_admin_provider.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 
 class TenantInviteProfessorScreen extends ConsumerStatefulWidget {
   const TenantInviteProfessorScreen({super.key});
@@ -109,167 +110,148 @@ class _TenantInviteProfessorScreenState
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Scaffold(
-      backgroundColor: colorScheme.surface,
-      appBar: AppBar(
-        title: Text(
+    return FrostedScaffold(
+      title: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
           'Invitar Profesor',
-          style: GoogleFonts.inter(
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-            color: colorScheme.onSurface,
-          ),
+          style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w600),
         ),
-        backgroundColor: colorScheme.surface,
-        elevation: 0,
-        leading: IconButton(
-          onPressed: () => context.pop(),
-          icon: Icon(Icons.arrow_back, color: colorScheme.onSurface),
-        ),
-        actions: [
-          TextButton(
-            onPressed: _isLoading ? null : _inviteProfessor,
-            child: Text(
-              'Invitar',
-              style: GoogleFonts.inter(
-                color: _isLoading
-                    ? colorScheme.onSurfaceVariant
-                    : colorScheme.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
       ),
-      body: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Card(
-                color: colorScheme.primaryContainer.withValues(alpha: 0.3),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      Icon(Icons.info_outline, color: colorScheme.primary),
-                      const Gap(12),
-                      Expanded(
-                        child: Text(
-                          'Si el profesor no está registrado, se creará automáticamente y deberá completar su registro para acceder al centro.',
-                          style: GoogleFonts.inter(
-                            fontSize: 14,
-                            color: colorScheme.onSurface,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const Gap(24),
-              _buildTextField(
-                controller: _emailController,
-                label: 'Email del Profesor',
-                icon: Icons.email,
-                keyboardType: TextInputType.emailAddress,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'El email es requerido';
-                  }
-                  if (!value.contains('@')) {
-                    return 'Email inválido';
-                  }
-                  return null;
-                },
-              ),
-              const Gap(24),
-              Card(
-                child: ExpansionTile(
-                  title: Text(
-                    'Precios Personalizados (Opcional)',
-                    style: GoogleFonts.inter(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  subtitle: Text(
-                    _showPricing
-                        ? 'Los precios personalizados se aplicarán solo a este profesor'
-                        : 'Si no se especifican, se usarán los precios base del centro',
-                    style: GoogleFonts.inter(fontSize: 12),
-                  ),
-                  leading: Icon(Icons.attach_money, color: colorScheme.primary),
-                  onExpansionChanged: (expanded) {
-                    setState(() {
-                      _showPricing = expanded;
-                    });
-                  },
+      leading: IconButton(
+        onPressed: () => context.pop(),
+        icon: const Icon(Icons.arrow_back),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isLoading ? null : _inviteProfessor,
+          child: Text(
+            'Invitar',
+            style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+      body: Builder(builder: _buildBody),
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Form(
+      key: _formKey,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        children: [
-                          _buildPriceField(
-                            controller: _individualPriceController,
-                            label: 'Clase Individual',
-                            icon: Icons.person,
-                          ),
-                          const Gap(16),
-                          _buildPriceField(
-                            controller: _groupPriceController,
-                            label: 'Clase Grupal',
-                            icon: Icons.people,
-                          ),
-                          const Gap(16),
-                          _buildPriceField(
-                            controller: _courtRentalController,
-                            label: 'Alquiler de Cancha',
-                            icon: Icons.sports_tennis,
-                          ),
-                        ],
+                    Icon(Icons.info_outline, color: colorScheme.primary),
+                    const Gap(12),
+                    Expanded(
+                      child: Text(
+                        'Si el profesor no está registrado, se creará automáticamente y deberá completar su registro para acceder al centro.',
+                        style: GoogleFonts.inter(fontSize: 14),
                       ),
                     ),
                   ],
                 ),
               ),
-              const Gap(32),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _isLoading ? null : _inviteProfessor,
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    backgroundColor: colorScheme.primary,
-                    foregroundColor: colorScheme.onPrimary,
+            ),
+            const Gap(24),
+            _buildTextField(
+              controller: _emailController,
+              label: 'Email del Profesor',
+              icon: Icons.email,
+              keyboardType: TextInputType.emailAddress,
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'El email es requerido';
+                }
+                if (!value.contains('@')) {
+                  return 'Email inválido';
+                }
+                return null;
+              },
+            ),
+            const Gap(24),
+            Card(
+              child: ExpansionTile(
+                title: Text(
+                  'Precios Personalizados (Opcional)',
+                  style: GoogleFonts.inter(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
                   ),
-                  child: _isLoading
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.white,
-                            ),
-                          ),
-                        )
-                      : Text(
-                          'Enviar Invitación',
-                          style: GoogleFonts.inter(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
                 ),
+                subtitle: Text(
+                  _showPricing
+                      ? 'Los precios personalizados se aplicarán solo a este profesor'
+                      : 'Si no se especifican, se usarán los precios base del centro',
+                  style: GoogleFonts.inter(fontSize: 12),
+                ),
+                leading: Icon(Icons.attach_money, color: colorScheme.primary),
+                onExpansionChanged: (expanded) {
+                  setState(() {
+                    _showPricing = expanded;
+                  });
+                },
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        _buildPriceField(
+                          controller: _individualPriceController,
+                          label: 'Clase Individual',
+                          icon: Icons.person,
+                        ),
+                        const Gap(16),
+                        _buildPriceField(
+                          controller: _groupPriceController,
+                          label: 'Clase Grupal',
+                          icon: Icons.people,
+                        ),
+                        const Gap(16),
+                        _buildPriceField(
+                          controller: _courtRentalController,
+                          label: 'Alquiler de Cancha',
+                          icon: Icons.sports_tennis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+            const Gap(32),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _isLoading ? null : _inviteProfessor,
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                ),
+                child: _isLoading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(
+                        'Enviar Invitación',
+                        style: GoogleFonts.inter(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -282,38 +264,12 @@ class _TenantInviteProfessorScreenState
     String? Function(String?)? validator,
     TextInputType? keyboardType,
   }) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     return TextFormField(
       controller: controller,
       validator: validator,
       keyboardType: keyboardType,
-      style: GoogleFonts.inter(fontSize: 16, color: colorScheme.onSurface),
-      decoration: InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon, color: colorScheme.primary),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.outline),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: colorScheme.outline.withValues(alpha: 0.5),
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.primary, width: 2),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.error),
-        ),
-        filled: true,
-        fillColor: colorScheme.surfaceContainerHighest,
-      ),
+      style: GoogleFonts.inter(fontSize: 16),
+      decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon)),
     );
   }
 
@@ -322,39 +278,16 @@ class _TenantInviteProfessorScreenState
     required String label,
     required IconData icon,
   }) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     return TextFormField(
       controller: controller,
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      style: GoogleFonts.inter(fontSize: 16, color: colorScheme.onSurface),
+      style: GoogleFonts.inter(fontSize: 16),
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: Icon(icon, color: colorScheme.primary),
+        prefixIcon: Icon(icon),
         prefixText: '\$ ',
         suffixText: 'COP',
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.outline),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: colorScheme.outline.withValues(alpha: 0.5),
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.primary, width: 2),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.error),
-        ),
-        filled: true,
-        fillColor: colorScheme.surfaceContainerHighest,
       ),
       validator: (value) {
         if (value != null && value.isNotEmpty) {

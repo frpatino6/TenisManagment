@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import 'frosted_palette.dart';
+import 'frosted_surface.dart';
 
 export 'frosted_palette.dart';
 
@@ -109,59 +110,11 @@ class FrostedPanel extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final palette = FrostedPalette.of(context);
     final theme = _inkTheme(Theme.of(context), palette, isDark);
-    final fill = isDark ? palette.darkGlass : Colors.white;
-    final topAlpha = isDark ? darkTopFillAlpha : maxFillAlpha;
-    final bottomAlpha = isDark ? darkBottomFillAlpha : minFillAlpha;
-    final highlightAlpha = isDark ? 0.35 : 1.0;
-    final surface = DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: borderRadius,
-        border: Border.all(
-          color: Colors.white.withValues(alpha: isDark ? 0.18 : 0.8),
-        ),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            fill.withValues(alpha: topAlpha),
-            fill.withValues(alpha: bottomAlpha),
-          ],
-        ),
-      ),
-      child: Stack(
-        fit: StackFit.passthrough,
-        children: [
-          Material(
-            type: MaterialType.transparency,
-            child: Theme(
-              data: theme,
-              child: IconTheme(
-                data: theme.iconTheme,
-                child: Padding(padding: padding, child: child),
-              ),
-            ),
-          ),
-          Positioned(
-            top: 1,
-            left: 20,
-            right: 20,
-            height: 1,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Colors.white.withValues(alpha: 0),
-                      Colors.white.withValues(alpha: highlightAlpha),
-                      Colors.white.withValues(alpha: 0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+    final surface = FrostedSurface(
+      borderRadius: borderRadius,
+      padding: padding,
+      theme: theme,
+      child: child,
     );
 
     return Padding(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/widgets/frosted_surface.dart';
 import '../../../matches/domain/models/pending_match.dart';
 import '../../../matches/presentation/providers/match_providers.dart';
 
@@ -63,20 +64,17 @@ class _PendingMatchCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final result = match.iWon ? 'Ganaste' : 'Perdiste';
 
-    return Card(
-      color: const Color(0xFF1E1E1E),
+    return FrostedSurface(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(12),
+      child: SizedBox(
+        width: double.infinity,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               '$result contra ${match.opponentName} (${match.score})',
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 4),
             if (match.canConfirm)
@@ -101,7 +99,7 @@ class _PendingMatchCard extends StatelessWidget {
             else
               Text(
                 'Esperando confirmación de ${match.opponentName}',
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
+                style: const TextStyle(fontSize: 12),
               ),
           ],
         ),

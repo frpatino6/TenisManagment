@@ -7,6 +7,8 @@ import '../providers/tenant_admin_provider.dart';
 import '../widgets/professor_profile_tab.dart';
 import '../widgets/professor_schedule_tab.dart';
 import '../widgets/professor_stats_tab.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
+import '../widgets/tenant_frosted.dart';
 
 class TenantProfessorDetailsScreen extends ConsumerStatefulWidget {
   final String professorId;
@@ -37,26 +39,25 @@ class _TenantProfessorDetailsScreenState
 
   @override
   Widget build(BuildContext context) {
-    // final theme = Theme.of(context);
-    // final colorScheme = theme.colorScheme;
     final professorsAsync = ref.watch(tenantProfessorsProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
+    return FrostedScaffold(
+      title: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
           'Detalle del Profesor',
           style: GoogleFonts.inter(fontWeight: FontWeight.w600),
         ),
-        bottom: TabBar(
-          controller: _tabController,
-          labelStyle: GoogleFonts.inter(fontWeight: FontWeight.w600),
-          unselectedLabelStyle: GoogleFonts.inter(),
-          tabs: const [
-            Tab(text: 'Perfil'),
-            Tab(text: 'Agenda'),
-            Tab(text: 'Estadísticas'),
-          ],
-        ),
+      ),
+      bottom: TabBar(
+        controller: _tabController,
+        labelStyle: GoogleFonts.inter(fontWeight: FontWeight.w600),
+        unselectedLabelStyle: GoogleFonts.inter(),
+        tabs: const [
+          Tab(text: 'Perfil'),
+          Tab(text: 'Agenda'),
+          Tab(text: 'Estadísticas'),
+        ],
       ),
       body: professorsAsync.when(
         data: (professors) {
@@ -74,7 +75,7 @@ class _TenantProfessorDetailsScreenState
               ],
             );
           } catch (e) {
-            return Center(
+            return TenantStatePanel(
               child: Text(
                 'Profesor no encontrado',
                 style: GoogleFonts.inter(fontSize: 16),
@@ -82,10 +83,12 @@ class _TenantProfessorDetailsScreenState
             );
           }
         },
-        loading: () => const LoadingWidget(),
-        error: (error, stack) => AppErrorWidget.fromError(
-          error,
-          onRetry: () => ref.refresh(tenantProfessorsProvider),
+        loading: () => const TenantStatePanel(child: LoadingWidget()),
+        error: (error, stack) => TenantStatePanel(
+          child: AppErrorWidget.fromError(
+            error,
+            onRetry: () => ref.refresh(tenantProfessorsProvider),
+          ),
         ),
       ),
     );

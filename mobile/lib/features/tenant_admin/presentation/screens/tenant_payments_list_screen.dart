@@ -9,6 +9,10 @@ import '../../../../core/widgets/loading_widget.dart';
 import '../../domain/models/tenant_payment_model.dart';
 import '../providers/tenant_admin_provider.dart';
 import '../widgets/manual_collection_dialog.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
+import '../../../booking/presentation/widgets/booking_frosted.dart';
+import '../widgets/tenant_booking_card.dart';
+import '../utils/tenant_labels.dart';
 
 class TenantPaymentsListScreen extends ConsumerStatefulWidget {
   const TenantPaymentsListScreen({super.key});
@@ -26,52 +30,53 @@ class _TenantPaymentsListScreenState
   Widget build(BuildContext context) {
     final paymentsAsync = ref.watch(tenantPaymentsProvider);
     final dateRange = ref.watch(paymentsDateRangeProvider);
-    final theme = Theme.of(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Pagos'),
-        actions: [
-          // Quick access to pending payments
-          IconButton(
-            onPressed: () {
-              ref
-                  .read(paymentStatusFilterProvider.notifier)
-                  .setStatus('pending');
-              ref.read(paymentsPageProvider.notifier).setPage(1);
-            },
-            icon: const Icon(Icons.pending_actions),
-            tooltip: 'Ver solo pendientes',
-          ),
-          IconButton(
+    return FrostedScaffold(
+      title: const Text('Pagos'),
+      actions: [
+        IconButton(
+          onPressed: () {
+            ref.read(paymentStatusFilterProvider.notifier).setStatus('pending');
+            ref.read(paymentsPageProvider.notifier).setPage(1);
+          },
+          icon: const Icon(Icons.pending_actions),
+          tooltip: 'Ver solo pendientes',
+        ),
+        Builder(
+          builder: (context) => IconButton(
             onPressed: () => _pickDateRange(context, dateRange),
             icon: const Icon(Icons.calendar_month),
             tooltip: 'Filtrar por fecha',
           ),
-          IconButton(
-            onPressed: () => ref.refresh(tenantPaymentsProvider),
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Actualizar',
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          _buildDateRangeBanner(context, dateRange),
-          _buildQuickRanges(context, dateRange),
-          _buildSearchBar(context),
-          _buildFiltersRow(context),
-          Expanded(
-            child: paymentsAsync.when(
-              data: (data) => _buildPaymentsList(context, data, theme),
-              loading: () => const LoadingWidget(),
-              error: (error, stack) => AppErrorWidget.fromError(
-                error,
-                onRetry: () => ref.refresh(tenantPaymentsProvider),
+        ),
+        IconButton(
+          onPressed: () => ref.refresh(tenantPaymentsProvider),
+          icon: const Icon(Icons.refresh),
+          tooltip: 'Actualizar',
+        ),
+      ],
+      body: Builder(
+        builder: (context) => Column(
+          children: [
+            _buildDateRangeBanner(context, dateRange),
+            _buildQuickRanges(context, dateRange),
+            _buildSearchBar(context),
+            _buildFiltersRow(context),
+            Expanded(
+              child: paymentsAsync.when(
+                data: (data) =>
+                    _buildPaymentsList(context, data, Theme.of(context)),
+                loading: () => const LoadingWidget(),
+                error: (error, stack) => BookingStatePanel(
+                  child: AppErrorWidget.fromError(
+                    error,
+                    onRetry: () => ref.refresh(tenantPaymentsProvider),
+                  ),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -81,8 +86,9 @@ class _TenantPaymentsListScreenState
       return const SizedBox.shrink();
     }
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+    return FrostedSurface(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      padding: const EdgeInsets.only(left: 14),
       child: Row(
         children: [
           Expanded(
@@ -161,7 +167,6 @@ class _TenantPaymentsListScreenState
         decoration: InputDecoration(
           hintText: 'Buscar por nombre de estudiante...',
           prefixIcon: const Icon(Icons.search),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 12,
@@ -184,8 +189,11 @@ class _TenantPaymentsListScreenState
     final pagination = data.pagination;
 
     if (payments.isEmpty) {
-      return const Center(
-        child: Text('No se encontraron pagos con los filtros aplicados.'),
+      return const BookingStatePanel(
+        child: Text(
+          'No se encontraron pagos con los filtros aplicados.',
+          textAlign: TextAlign.center,
+        ),
       );
     }
 
@@ -194,15 +202,8 @@ class _TenantPaymentsListScreenState
         // Total summary banner
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Container(
+          child: FrostedSurface(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer.withValues(alpha: 0.4),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: theme.colorScheme.primary.withValues(alpha: 0.1),
-              ),
-            ),
             child: Row(
               children: [
                 Container(
@@ -237,8 +238,10 @@ class _TenantPaymentsListScreenState
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        FrostedSurface(
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          borderRadius: const BorderRadius.all(Radius.circular(14)),
           child: Row(
             children: [
               Text(
@@ -364,15 +367,8 @@ class _TenantPaymentsListScreenState
     final isManual = payment.type == 'manual';
     final canConfirm = isManual && payment.status == 'PENDING';
 
-    return Card(
+    return FrostedSurface(
       margin: const EdgeInsets.only(bottom: 12),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.1),
-        ),
-      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -398,8 +394,8 @@ class _TenantPaymentsListScreenState
                         ),
                         decoration: BoxDecoration(
                           color: isManual
-                              ? Colors.orange.withValues(alpha: 0.1)
-                              : Colors.blue.withValues(alpha: 0.1),
+                              ? Colors.orange.withValues(alpha: 0.14)
+                              : Colors.blue.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
@@ -407,7 +403,10 @@ class _TenantPaymentsListScreenState
                           style: GoogleFonts.inter(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
-                            color: isManual ? Colors.orange : Colors.blue,
+                            color: tenantToneColor(
+                              context,
+                              isManual ? Colors.orange : Colors.blue,
+                            ),
                           ),
                         ),
                       ),
@@ -487,7 +486,7 @@ class _TenantPaymentsListScreenState
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  payment.description!,
+                  localizeStoredText(payment.description!),
                   style: Theme.of(
                     context,
                   ).textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic),
@@ -503,7 +502,8 @@ class _TenantPaymentsListScreenState
                   icon: const Icon(Icons.check_circle_outline, size: 18),
                   label: const Text('Confirmar Cobro'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: Colors.green,
+                    backgroundColor: Colors.green.shade800,
+                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                 ),
@@ -537,9 +537,9 @@ class _TenantPaymentsListScreenState
 
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Cobro confirmado exitosamente'),
-              backgroundColor: Colors.green,
+            SnackBar(
+              content: const Text('Cobro confirmado exitosamente'),
+              backgroundColor: tenantToneColor(context, Colors.green),
             ),
           );
         }
@@ -548,7 +548,7 @@ class _TenantPaymentsListScreenState
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Error al confirmar cobro: $e'),
-              backgroundColor: Colors.red,
+              backgroundColor: tenantToneColor(context, Colors.red),
             ),
           );
         }
@@ -632,13 +632,13 @@ class _TenantPaymentsListScreenState
   Color _statusColor(String status, BuildContext context) {
     switch (status) {
       case 'APPROVED':
-        return Colors.green;
+        return tenantToneColor(context, Colors.green);
       case 'PENDING':
-        return Colors.orange;
+        return tenantToneColor(context, Colors.orange);
       case 'DECLINED':
-        return Colors.red;
+        return tenantToneColor(context, Colors.red);
       case 'VOIDED':
-        return Colors.grey;
+        return tenantToneColor(context, Colors.grey);
       case 'ERROR':
         return Theme.of(context).colorScheme.error;
       default:

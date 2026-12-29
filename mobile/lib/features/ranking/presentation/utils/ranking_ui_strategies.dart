@@ -3,24 +3,25 @@ import '../../domain/models/user_ranking.dart';
 
 abstract class RankingPositionStrategy {
   const RankingPositionStrategy();
-  Color getPositionColor(int position);
+  Color getPositionColor(int position, ColorScheme scheme);
 }
 
 class StandardRankingPositionStrategy extends RankingPositionStrategy {
   const StandardRankingPositionStrategy();
   @override
-  Color getPositionColor(int position) {
-    if (position == 1) return const Color(0xFFFFD700);
-    if (position == 2) return const Color(0xFFC0C0C0);
-    if (position == 3) return const Color(0xFFCD7F32);
-    return Colors.white70;
+  Color getPositionColor(int position, ColorScheme scheme) {
+    final isDark = scheme.brightness == Brightness.dark;
+    if (position == 1) return Color(isDark ? 0xFFFFD700 : 0xFF5C4300);
+    if (position == 2) return Color(isDark ? 0xFFC0C0C0 : 0xFF3D4852);
+    if (position == 3) return Color(isDark ? 0xFFE8A062 : 0xFF6E3608);
+    return scheme.onSurface;
   }
 }
 
 abstract class RankingTrendStrategy {
   const RankingTrendStrategy();
   IconData getIcon(RankingTrend trend);
-  Color getColor(RankingTrend trend);
+  Color getColor(RankingTrend trend, ColorScheme scheme);
 }
 
 class StandardRankingTrendStrategy extends RankingTrendStrategy {
@@ -38,14 +39,16 @@ class StandardRankingTrendStrategy extends RankingTrendStrategy {
   }
 
   @override
-  Color getColor(RankingTrend trend) {
+  Color getColor(RankingTrend trend, ColorScheme scheme) {
     switch (trend) {
       case RankingTrend.up:
-        return Colors.green;
+        return Color(
+          scheme.brightness == Brightness.dark ? 0xFF81E6A0 : 0xFF07501C,
+        );
       case RankingTrend.down:
-        return Colors.red;
+        return scheme.error;
       case RankingTrend.stable:
-        return Colors.grey;
+        return scheme.onSurface;
     }
   }
 }

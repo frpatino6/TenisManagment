@@ -10,6 +10,7 @@ import '../widgets/ranking_tile.dart';
 import '../widgets/my_position_bar.dart';
 import '../../domain/models/user_ranking.dart';
 import '../../../../core/widgets/empty_state_widget.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../../matches/domain/models/club_player.dart';
 
 class RankingScreen extends ConsumerStatefulWidget {
@@ -41,20 +42,14 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
     final isStudent = user?.isStudent ?? false;
     final isStaff = user != null && !user.isStudent;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF121212),
-      appBar: AppBar(
-        title: const Text('Rankings CourtHub'),
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: const Color(0xFFCCFF00),
-          labelColor: const Color(0xFFCCFF00),
-          unselectedLabelColor: Colors.white70,
-          tabs: const [
-            Tab(text: 'Nivel (ELO)'),
-            Tab(text: 'La Raza (Mensual)'),
-          ],
-        ),
+    return FrostedScaffold(
+      title: const Text('Rankings CourtHub'),
+      bottom: TabBar(
+        controller: _tabController,
+        tabs: const [
+          Tab(text: 'Nivel (ELO)'),
+          Tab(text: 'La Raza (Mensual)'),
+        ],
       ),
       body: Column(
         children: [
@@ -72,12 +67,12 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
       ),
       floatingActionButton: user == null
           ? null
-          : FloatingActionButton.extended(
-              onPressed: () => startMatchReport(context, isStaff: isStaff),
-              backgroundColor: const Color(0xFFCCFF00),
-              foregroundColor: Colors.black,
-              icon: const Icon(Icons.add),
-              label: const Text('Registrar partido'),
+          : Builder(
+              builder: (context) => FloatingActionButton.extended(
+                onPressed: () => startMatchReport(context, isStaff: isStaff),
+                icon: const Icon(Icons.add),
+                label: const Text('Registrar partido'),
+              ),
             ),
       bottomNavigationBar: ListenableBuilder(
         listenable: _tabController,
@@ -108,9 +103,12 @@ class _RankingList extends ConsumerWidget {
     return rankingAsync.when(
       data: (players) {
         if (players.isEmpty) {
-          return const EmptyStateWidget(
-            message: 'No hay datos de ranking disponibles.',
-            icon: Icons.emoji_events_outlined,
+          return const FrostedSurface(
+            margin: EdgeInsets.all(16),
+            child: EmptyStateWidget(
+              message: 'No hay datos de ranking disponibles.',
+              icon: Icons.emoji_events_outlined,
+            ),
           );
         }
 
@@ -137,7 +135,14 @@ class _RankingList extends ConsumerWidget {
       },
       loading: () => const _RankingLoadingShimmer(),
       error: (error, _) => Center(
-        child: Text('Error: $error', style: const TextStyle(color: Colors.red)),
+        child: FrostedSurface(
+          margin: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            'Error: $error',
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ),
       ),
     );
   }
@@ -148,9 +153,15 @@ class _RankingLoadingShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    Color tone(double alpha) => Color.alphaBlend(
+      scheme.onSurface.withValues(alpha: alpha),
+      scheme.surface,
+    );
+
     return Shimmer.fromColors(
-      baseColor: Colors.grey[900]!,
-      highlightColor: Colors.grey[800]!,
+      baseColor: tone(0.14),
+      highlightColor: tone(0.04),
       child: ListView.builder(
         itemCount: 8,
         physics: const NeverScrollableScrollPhysics(),

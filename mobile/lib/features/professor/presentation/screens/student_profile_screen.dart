@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 import '../providers/students_provider.dart';
+import '../widgets/status_tone.dart';
 import '../../domain/models/student_model.dart';
 
 class StudentProfileScreen extends ConsumerWidget {
@@ -11,27 +13,21 @@ class StudentProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     final studentAsync = ref.watch(studentProfileProvider(studentId));
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Perfil del Estudiante'),
-        backgroundColor: colorScheme.surface,
-        foregroundColor: colorScheme.onSurface,
-        elevation: 0,
-      ),
-      body: studentAsync.when(
-        data: (student) {
-          if (student == null) {
-            return _buildNotFoundState(context);
-          }
-          return _buildStudentProfile(context, student);
-        },
-        loading: () => _buildLoadingState(context),
-        error: (error, stackTrace) => _buildErrorState(context, error),
+    return FrostedScaffold(
+      title: const Text('Perfil del Estudiante'),
+      body: Builder(
+        builder: (context) => studentAsync.when(
+          data: (student) {
+            if (student == null) {
+              return _buildNotFoundState(context);
+            }
+            return _buildStudentProfile(context, student);
+          },
+          loading: () => _buildLoadingState(context),
+          error: (error, stackTrace) => _buildErrorState(context, error),
+        ),
       ),
     );
   }
@@ -39,6 +35,12 @@ class StudentProfileScreen extends ConsumerWidget {
   Widget _buildStudentProfile(BuildContext context, StudentModel student) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final membershipColor = statusTone(
+      context,
+      student.membershipType == MembershipType.premium
+          ? Colors.amber
+          : Colors.blue,
+    );
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -80,20 +82,13 @@ class StudentProfileScreen extends ConsumerWidget {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color:
-                                student.membershipType == MembershipType.premium
-                                ? Colors.amber.withValues(alpha: 0.2)
-                                : Colors.blue.withValues(alpha: 0.2),
+                            color: membershipColor.withValues(alpha: 0.16),
                             borderRadius: BorderRadius.circular(16),
                           ),
                           child: Text(
                             student.membershipTypeDisplayName,
                             style: TextStyle(
-                              color:
-                                  student.membershipType ==
-                                      MembershipType.premium
-                                  ? Colors.amber.shade800
-                                  : Colors.blue.shade800,
+                              color: membershipColor,
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                             ),
@@ -157,51 +152,54 @@ class StudentProfileScreen extends ConsumerWidget {
                     Icons.account_balance_wallet,
                     'Balance Actual',
                     '\$${student.balance.toStringAsFixed(2)}',
-                    valueColor: student.balance >= 0
-                        ? Colors.green
-                        : Colors.red,
+                    valueColor: statusTone(
+                      context,
+                      student.balance >= 0 ? Colors.green : Colors.red,
+                    ),
                   ),
                 ],
               ),
             ),
           ),
 
-          const Gap(16),
+          if (student.createdAt != null || student.updatedAt != null) ...[
+            const Gap(16),
 
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Información de Cuenta',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Información de Cuenta',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                  const Gap(16),
-                  if (student.createdAt != null) ...[
-                    _buildInfoRow(
-                      context,
-                      Icons.calendar_today,
-                      'Miembro desde',
-                      _formatDate(student.createdAt!),
-                    ),
+                    const Gap(16),
+                    if (student.createdAt != null) ...[
+                      _buildInfoRow(
+                        context,
+                        Icons.calendar_today,
+                        'Miembro desde',
+                        _formatDate(student.createdAt!),
+                      ),
+                    ],
+                    if (student.updatedAt != null) ...[
+                      const Gap(12),
+                      _buildInfoRow(
+                        context,
+                        Icons.update,
+                        'Última actualización',
+                        _formatDate(student.updatedAt!),
+                      ),
+                    ],
                   ],
-                  if (student.updatedAt != null) ...[
-                    const Gap(12),
-                    _buildInfoRow(
-                      context,
-                      Icons.update,
-                      'Última actualización',
-                      _formatDate(student.updatedAt!),
-                    ),
-                  ],
-                ],
+                ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -250,13 +248,17 @@ class StudentProfileScreen extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          CircularProgressIndicator(color: theme.colorScheme.primary),
-          const Gap(16),
-          Text('Cargando perfil...', style: theme.textTheme.bodyLarge),
-        ],
+      child: FrostedSurface(
+        margin: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(color: theme.colorScheme.primary),
+            const Gap(16),
+            Text('Cargando perfil...', style: theme.textTheme.bodyLarge),
+          ],
+        ),
       ),
     );
   }
@@ -265,33 +267,40 @@ class StudentProfileScreen extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.error_outline, size: 64, color: theme.colorScheme.error),
-            const Gap(16),
-            Text(
-              'Error al cargar perfil',
-              style: theme.textTheme.headlineSmall,
-              textAlign: TextAlign.center,
-            ),
-            const Gap(8),
-            Text(
-              error.toString(),
-              style: theme.textTheme.bodyMedium,
-              textAlign: TextAlign.center,
-            ),
-            const Gap(24),
-            ElevatedButton.icon(
-              onPressed: () {
-                // TODO: Implementar reintento
-              },
-              icon: const Icon(Icons.refresh),
-              label: const Text('Reintentar'),
-            ),
-          ],
+      child: SingleChildScrollView(
+        child: FrostedSurface(
+          margin: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.error_outline,
+                size: 64,
+                color: theme.colorScheme.error,
+              ),
+              const Gap(16),
+              Text(
+                'Error al cargar perfil',
+                style: theme.textTheme.headlineSmall,
+                textAlign: TextAlign.center,
+              ),
+              const Gap(8),
+              Text(
+                error.toString(),
+                style: theme.textTheme.bodyMedium,
+                textAlign: TextAlign.center,
+              ),
+              const Gap(24),
+              ElevatedButton.icon(
+                onPressed: () {
+                  // TODO: Implementar reintento
+                },
+                icon: const Icon(Icons.refresh),
+                label: const Text('Reintentar'),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -301,37 +310,40 @@ class StudentProfileScreen extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.person_off,
-              size: 64,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            const Gap(16),
-            Text(
-              'Estudiante no encontrado',
-              style: theme.textTheme.headlineSmall,
-              textAlign: TextAlign.center,
-            ),
-            const Gap(8),
-            Text(
-              'El estudiante que buscas no existe o no tienes acceso a su perfil',
-              style: theme.textTheme.bodyMedium,
-              textAlign: TextAlign.center,
-            ),
-            const Gap(24),
-            ElevatedButton.icon(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              icon: const Icon(Icons.arrow_back),
-              label: const Text('Volver'),
-            ),
-          ],
+      child: SingleChildScrollView(
+        child: FrostedSurface(
+          margin: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.person_off,
+                size: 64,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              const Gap(16),
+              Text(
+                'Estudiante no encontrado',
+                style: theme.textTheme.headlineSmall,
+                textAlign: TextAlign.center,
+              ),
+              const Gap(8),
+              Text(
+                'El estudiante que buscas no existe o no tienes acceso a su perfil',
+                style: theme.textTheme.bodyMedium,
+                textAlign: TextAlign.center,
+              ),
+              const Gap(24),
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                },
+                icon: const Icon(Icons.arrow_back),
+                label: const Text('Volver'),
+              ),
+            ],
+          ),
         ),
       ),
     );

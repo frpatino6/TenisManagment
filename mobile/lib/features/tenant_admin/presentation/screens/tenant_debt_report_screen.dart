@@ -6,6 +6,9 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../providers/tenant_admin_provider.dart';
 import '../../domain/models/tenant_debt_report_model.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
+import '../../../booking/presentation/widgets/booking_frosted.dart';
+import '../widgets/tenant_booking_card.dart';
 
 class TenantDebtReportScreen extends ConsumerWidget {
   const TenantDebtReportScreen({super.key});
@@ -15,53 +18,47 @@ class TenantDebtReportScreen extends ConsumerWidget {
     final debtReportAsync = ref.watch(debtReportProvider);
     final searchQuery = ref.watch(debtSearchProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Reporte de Deudas',
-          style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(60),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: TextField(
-              onChanged: (value) =>
-                  ref.read(debtSearchProvider.notifier).set(value),
-              style: GoogleFonts.inter(fontSize: 14),
-              decoration: InputDecoration(
-                hintText: 'Buscar por nombre o email...',
-                prefixIcon: const Icon(Icons.search, size: 20),
-                suffixIcon: searchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear, size: 20),
-                        onPressed: () {
-                          ref.read(debtSearchProvider.notifier).set("");
-                        },
-                      )
-                    : null,
-                filled: true,
-                fillColor: Theme.of(context).colorScheme.surface,
-                contentPadding: const EdgeInsets.symmetric(vertical: 0),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-              ),
+    return FrostedScaffold(
+      title: Text(
+        'Reporte de Deudas',
+        style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+      ),
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(60),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: TextField(
+            onChanged: (value) =>
+                ref.read(debtSearchProvider.notifier).set(value),
+            style: GoogleFonts.inter(fontSize: 14),
+            decoration: InputDecoration(
+              hintText: 'Buscar por nombre o email...',
+              prefixIcon: const Icon(Icons.search, size: 20),
+              suffixIcon: searchQuery.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.clear, size: 20),
+                      onPressed: () {
+                        ref.read(debtSearchProvider.notifier).set("");
+                      },
+                    )
+                  : null,
+              contentPadding: const EdgeInsets.symmetric(vertical: 0),
             ),
           ),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () => ref.invalidate(debtReportProvider),
-          ),
-        ],
       ),
-      body: debtReportAsync.when(
-        data: (report) => _buildReportContent(context, report, searchQuery),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('Error: $error')),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.refresh),
+          onPressed: () => ref.invalidate(debtReportProvider),
+        ),
+      ],
+      body: Builder(
+        builder: (context) => debtReportAsync.when(
+          data: (report) => _buildReportContent(context, report, searchQuery),
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, _) => BookingStatePanel(child: Text('Error: $error')),
+        ),
       ),
     );
   }
@@ -75,7 +72,7 @@ class TenantDebtReportScreen extends ConsumerWidget {
       return Column(
         children: [
           _buildSummaryHeader(context, report.summary),
-          Expanded(child: _buildNoResultsState(searchQuery)),
+          Expanded(child: _buildNoResultsState(context, searchQuery)),
         ],
       );
     }
@@ -85,7 +82,7 @@ class TenantDebtReportScreen extends ConsumerWidget {
         _buildSummaryHeader(context, report.summary),
         Expanded(
           child: report.debtors.isEmpty
-              ? _buildEmptyState()
+              ? _buildEmptyState(context)
               : ListView.separated(
                   padding: const EdgeInsets.all(16),
                   itemCount: report.debtors.length,
@@ -99,14 +96,9 @@ class TenantDebtReportScreen extends ConsumerWidget {
   }
 
   Widget _buildSummaryHeader(BuildContext context, DebtSummary summary) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Theme.of(
-          context,
-        ).colorScheme.primaryContainer.withValues(alpha: 0.3),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
-      ),
+    return FrostedSurface(
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: const EdgeInsets.all(20),
       child: Column(
         children: [
           Row(
@@ -124,7 +116,7 @@ class TenantDebtReportScreen extends ConsumerWidget {
                 'Deudores',
                 summary.debtorCount.toString(),
                 Icons.people_alt_outlined,
-                Colors.orange,
+                tenantToneColor(context, Colors.orange),
               ),
             ],
           ),
@@ -202,14 +194,7 @@ class TenantDebtReportScreen extends ConsumerWidget {
   }
 
   Widget _buildDebtorCard(BuildContext context, DebtorItem debtor) {
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: Theme.of(context).dividerColor.withValues(alpha: 0.1),
-        ),
-      ),
+    return FrostedSurface(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -255,7 +240,7 @@ class TenantDebtReportScreen extends ConsumerWidget {
                       style: GoogleFonts.outfit(
                         fontWeight: FontWeight.bold,
                         fontSize: 18,
-                        color: Colors.red[700],
+                        color: tenantToneColor(context, Colors.red),
                       ),
                     ),
                     Text(
@@ -270,8 +255,14 @@ class TenantDebtReportScreen extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _buildDebtDetail('Balance', debtor.balance, Colors.blue),
                 _buildDebtDetail(
+                  context,
+                  'Balance',
+                  debtor.balance,
+                  Colors.blue,
+                ),
+                _buildDebtDetail(
+                  context,
                   'Pendientes',
                   debtor.pendingPaymentsAmount,
                   Colors.orange,
@@ -284,7 +275,12 @@ class TenantDebtReportScreen extends ConsumerWidget {
     ).animate().fadeIn().slideX(begin: 0.1, end: 0);
   }
 
-  Widget _buildDebtDetail(String label, double amount, Color color) {
+  Widget _buildDebtDetail(
+    BuildContext context,
+    String label,
+    double amount,
+    MaterialColor color,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -297,64 +293,65 @@ class TenantDebtReportScreen extends ConsumerWidget {
           style: GoogleFonts.inter(
             fontSize: 13,
             fontWeight: FontWeight.bold,
-            color: amount < 0
-                ? Colors.red
-                : amount > 0
-                ? color
-                : Colors.grey,
+            color: tenantToneColor(
+              context,
+              amount < 0
+                  ? Colors.red
+                  : amount > 0
+                  ? color
+                  : Colors.grey,
+            ),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildEmptyState() {
-    return Center(
+  Widget _buildEmptyState(BuildContext context) {
+    final color = tenantToneColor(context, Colors.green);
+    return BookingStatePanel(
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.check_circle_outline, size: 64, color: Colors.green[200]),
+          Icon(Icons.check_circle_outline, size: 64, color: color),
           const Gap(16),
           Text(
             '¡No hay deudas pendientes!',
+            textAlign: TextAlign.center,
             style: GoogleFonts.inter(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.green[700],
+              color: color,
             ),
           ),
           const Gap(8),
-          const Text('Todos los estudiantes están al día.'),
+          const Text(
+            'Todos los estudiantes están al día.',
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildNoResultsState(String query) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.search_off, size: 64, color: Colors.grey[300]),
-            const Gap(16),
-            Text(
-              'Sin resultados',
-              style: GoogleFonts.inter(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: Colors.grey[600],
-              ),
-            ),
-            const Gap(8),
-            Text(
-              'No encontramos deudores que coincidan con "$query"',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.inter(color: Colors.grey[500]),
-            ),
-          ],
-        ),
+  Widget _buildNoResultsState(BuildContext context, String query) {
+    return BookingStatePanel(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.search_off, size: 64),
+          const Gap(16),
+          Text(
+            'Sin resultados',
+            style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w600),
+          ),
+          const Gap(8),
+          Text(
+            'No encontramos deudores que coincidan con "$query"',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.inter(),
+          ),
+        ],
       ),
     );
   }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
+import '../widgets/schedule_status_colors.dart';
 import '../../domain/repositories/pricing_repository.dart';
 import '../../infrastructure/repositories/pricing_repository_impl.dart';
 import '../../domain/services/pricing_service.dart' show PricingResponse;
@@ -66,7 +68,7 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error al cargar precios: ${e.toString()}'),
-            backgroundColor: Colors.red,
+            backgroundColor: ScheduleStatusColors.of(context).error,
           ),
         );
       }
@@ -95,9 +97,9 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Precios actualizados exitosamente'),
-            backgroundColor: Colors.green,
+          SnackBar(
+            content: const Text('Precios actualizados exitosamente'),
+            backgroundColor: ScheduleStatusColors.of(context).available,
           ),
         );
       }
@@ -110,7 +112,7 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error: ${e.toString()}'),
-            backgroundColor: Colors.red,
+            backgroundColor: ScheduleStatusColors.of(context).error,
           ),
         );
       }
@@ -119,7 +121,7 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
 
   Future<void> _resetPricing() async {
     final confirmed = await showDialog<bool>(
-      context: context,
+      context: _formKey.currentContext ?? context,
       builder: (context) => AlertDialog(
         title: Text(
           'Restablecer Precios',
@@ -163,9 +165,9 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Precios restablecidos a valores base'),
-            backgroundColor: Colors.blue,
+          SnackBar(
+            content: const Text('Precios restablecidos a valores base'),
+            backgroundColor: ScheduleStatusColors.of(context).booked,
           ),
         );
       }
@@ -178,7 +180,7 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error: ${e.toString()}'),
-            backgroundColor: Colors.red,
+            backgroundColor: ScheduleStatusColors.of(context).error,
           ),
         );
       }
@@ -187,27 +189,33 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
+    return FrostedScaffold(
+      title: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
           'Configurar Precios',
           style: GoogleFonts.inter(fontWeight: FontWeight.w600),
         ),
-        centerTitle: true,
-        actions: [
-          if (_pricingData?.hasCustomPricing == true)
-            IconButton(
-              onPressed: _isSaving ? null : _resetPricing,
-              icon: const Icon(Icons.restore),
-              tooltip: 'Restablecer precios base',
-            ),
-        ],
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
+      actions: [
+        if (_pricingData?.hasCustomPricing == true)
+          IconButton(
+            onPressed: _isSaving ? null : _resetPricing,
+            icon: const Icon(Icons.restore),
+            tooltip: 'Restablecer precios base',
+          ),
+      ],
+      body: Builder(
+        builder: (context) {
+          final colorScheme = Theme.of(context).colorScheme;
+
+          if (_isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: FrostedSurface(
               padding: const EdgeInsets.all(16),
               child: Form(
                 key: _formKey,
@@ -371,7 +379,6 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
                                 width: 20,
                                 height: 20,
                                 child: CircularProgressIndicator(
-                                  color: Colors.white,
                                   strokeWidth: 2,
                                 ),
                               )
@@ -389,6 +396,9 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
                 ),
               ),
             ),
+          );
+        },
+      ),
     );
   }
 }

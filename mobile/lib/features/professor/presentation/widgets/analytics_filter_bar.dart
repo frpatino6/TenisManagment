@@ -27,7 +27,6 @@ class AnalyticsFilterBar extends StatelessWidget {
     final colorScheme = theme.colorScheme;
 
     return Card(
-      elevation: 1,
       margin: const EdgeInsets.all(4),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -109,44 +108,24 @@ class AnalyticsFilterBar extends StatelessWidget {
           ),
         ),
         const Gap(4),
-        SizedBox(
-          height: 32,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            shrinkWrap: true,
-            children: [
-              if (selectedValue != null)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: FilterChip(
-                    label: const Text('Todos'),
-                    selected: false,
-                    onSelected: (_) => onChanged(null),
-                    backgroundColor: colorScheme.surfaceContainerHighest,
-                    selectedColor: colorScheme.primaryContainer,
-                    labelStyle: theme.textTheme.bodySmall,
-                  ),
-                ),
-
-              ...options.map(
-                (option) => Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: FilterChip(
-                    label: Text(option.label),
-                    selected: selectedValue == option.value,
-                    onSelected: (_) => onChanged(option.value),
-                    backgroundColor: colorScheme.surfaceContainerHighest,
-                    selectedColor: colorScheme.primaryContainer,
-                    labelStyle: theme.textTheme.bodySmall?.copyWith(
-                      color: selectedValue == option.value
-                          ? colorScheme.onPrimaryContainer
-                          : colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (selectedValue != null)
+              FilterChip(
+                label: const Text('Todos'),
+                selected: false,
+                onSelected: (_) => onChanged(null),
               ),
-            ],
-          ),
+            ...options.map(
+              (option) => FilterChip(
+                label: Text(option.label),
+                selected: selectedValue == option.value,
+                onSelected: (_) => onChanged(option.value),
+              ),
+            ),
+          ],
         ),
       ],
     );

@@ -2,6 +2,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tennis_management/core/widgets/frosted_palette.dart';
+import 'package:tennis_management/core/widgets/frosted_palette_provider.dart';
 import 'package:tennis_management/features/ranking/presentation/providers/ranking_user_provider.dart';
 import 'package:tennis_management/features/ranking/presentation/screens/ranking_screen.dart';
 import 'package:tennis_management/features/ranking/presentation/widgets/ranking_podium.dart';
@@ -23,6 +25,7 @@ void main() {
         overrides: [
           rankingRepositoryProvider.overrideWithValue(MockRankingRepository()),
           rankingUserProvider.overrideWithValue(null),
+          frostedPaletteProvider.overrideWithValue(FrostedPalette.student),
         ],
         child: const MaterialApp(home: RankingScreen()),
       ),
@@ -55,4 +58,35 @@ void main() {
     // Jannik Sinner tiene 450 en Race en el mock
     expect(find.text('450'), findsOneWidget);
   });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('RankingScreen fits 411px in ${brightness.name} mode', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(411, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            rankingRepositoryProvider.overrideWithValue(
+              MockRankingRepository(),
+            ),
+            rankingUserProvider.overrideWithValue(null),
+            frostedPaletteProvider.overrideWithValue(FrostedPalette.student),
+          ],
+          child: MaterialApp(
+            theme: ThemeData(brightness: brightness),
+            home: const RankingScreen(),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RankingPodium), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/frosted_surface.dart';
 import '../../domain/models/user_ranking.dart';
+import '../utils/ranking_ui_strategies.dart';
 
 class RankingPodium extends StatelessWidget {
   final List<UserRanking> topPlayers;
@@ -30,8 +32,9 @@ class RankingPodium extends StatelessWidget {
       orElse: () => topPlayers.length > 2 ? topPlayers[2] : first,
     );
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 24.0),
+    return FrostedSurface(
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      padding: const EdgeInsets.fromLTRB(8, 24, 8, 12),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -93,31 +96,34 @@ class _PodiumItem extends StatelessWidget {
     // Usar solo el primer nombre en el podio por espacio
     final firstName = player.name.split(' ')[0];
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: _buildContent(firstName),
+    return Flexible(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: _buildContent(Theme.of(context).colorScheme, firstName),
+      ),
     );
   }
 
-  Widget _buildContent(String firstName) {
+  Widget _buildContent(ColorScheme scheme, String firstName) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Stack(
           alignment: Alignment.bottomCenter,
+          clipBehavior: Clip.none,
           children: [
             Container(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isFirst ? const Color(0xFFCCFF00) : Colors.transparent,
+                  color: isFirst ? scheme.primary : Colors.transparent,
                   width: 3,
                 ),
                 boxShadow: isFirst
                     ? [
                         BoxShadow(
-                          color: const Color(0xFFCCFF00).withValues(alpha: 0.3),
+                          color: scheme.primary.withValues(alpha: 0.3),
                           blurRadius: 15,
                           spreadRadius: 2,
                         ),
@@ -126,7 +132,7 @@ class _PodiumItem extends StatelessWidget {
               ),
               child: CircleAvatar(
                 radius: avatarSize / 2,
-                backgroundColor: Colors.grey[800],
+                backgroundColor: scheme.primaryContainer,
                 backgroundImage: player.avatarUrl != null
                     ? NetworkImage(player.avatarUrl!)
                     : null,
@@ -140,7 +146,7 @@ class _PodiumItem extends StatelessWidget {
                         style: TextStyle(
                           fontSize: avatarSize * 0.4,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: scheme.onPrimaryContainer,
                         ),
                       )
                     : null,
@@ -167,11 +173,12 @@ class _PodiumItem extends StatelessWidget {
               ),
             ),
             if (isFirst)
-              const Positioned(
+              Positioned(
                 top: -15,
                 child: Icon(
                   Icons.emoji_events,
-                  color: Color(0xFFFFD700),
+                  color: const StandardRankingPositionStrategy()
+                      .getPositionColor(1, scheme),
                   size: 24,
                 ),
               ),
@@ -180,16 +187,18 @@ class _PodiumItem extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           firstName,
-          style: const TextStyle(
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: scheme.onSurface,
             fontSize: 14,
           ),
         ),
         Text(
           player.formattedScore,
           style: TextStyle(
-            color: const Color(0xFFCCFF00),
+            color: scheme.primary,
             fontWeight: FontWeight.w600,
             fontSize: 12,
           ),

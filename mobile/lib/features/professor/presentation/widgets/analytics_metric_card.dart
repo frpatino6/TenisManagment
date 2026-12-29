@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import '../../domain/models/analytics_metric.dart';
+import 'status_tone.dart';
 
 class AnalyticsMetricCard extends StatelessWidget {
   final AnalyticsMetric metric;
@@ -20,8 +21,13 @@ class AnalyticsMetricCard extends StatelessWidget {
       cardColor = colorScheme.primary;
     }
 
+    cardColor = statusTone(context, cardColor);
+    final changeColor = statusTone(
+      context,
+      metric.isPositive ? Colors.green : Colors.red,
+    );
+
     return Card(
-      elevation: 2,
       margin: const EdgeInsets.all(4),
       child: InkWell(
         onTap: onTap,
@@ -82,9 +88,7 @@ class AnalyticsMetricCard extends StatelessWidget {
                         child: Text(
                           metric.subtitle!,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant.withValues(
-                              alpha: 0.7,
-                            ),
+                            color: colorScheme.onSurfaceVariant,
                             fontSize: 10,
                           ),
                           maxLines: 1,
@@ -99,9 +103,7 @@ class AnalyticsMetricCard extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: metric.isPositive
-                              ? Colors.green.withValues(alpha: 0.1)
-                              : Colors.red.withValues(alpha: 0.1),
+                          color: changeColor.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(
@@ -112,17 +114,13 @@ class AnalyticsMetricCard extends StatelessWidget {
                                   ? Icons.trending_up
                                   : Icons.trending_down,
                               size: 10,
-                              color: metric.isPositive
-                                  ? Colors.green
-                                  : Colors.red,
+                              color: changeColor,
                             ),
                             const Gap(2),
                             Text(
                               metric.change!,
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: metric.isPositive
-                                    ? Colors.green
-                                    : Colors.red,
+                                color: changeColor,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 10,
                               ),

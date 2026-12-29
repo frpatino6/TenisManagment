@@ -5,6 +5,8 @@ import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/widgets/error_widget.dart';
 import '../providers/tenant_admin_provider.dart';
 import '../widgets/executive_billing_summary.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
+import '../../../booking/presentation/widgets/booking_frosted.dart';
 
 class TenantBookingStatsScreen extends ConsumerWidget {
   const TenantBookingStatsScreen({super.key});
@@ -14,40 +16,47 @@ class TenantBookingStatsScreen extends ConsumerWidget {
     final statsAsync = ref.watch(bookingStatsProvider);
     final dateRange = ref.watch(bookingStatsDateRangeProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Facturación'),
-        actions: [
-          IconButton(
+    return FrostedScaffold(
+      title: const Text('Facturación'),
+      actions: [
+        Builder(
+          builder: (context) => IconButton(
             onPressed: () => _pickDateRange(context, ref, dateRange),
             icon: const Icon(Icons.calendar_month),
             tooltip: 'Filtrar por fecha',
           ),
-          IconButton(
-            onPressed: () => ref.refresh(bookingStatsProvider),
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Actualizar',
-          ),
-        ],
-      ),
-      body: statsAsync.when(
-        data: (bookingStats) => Column(
-          children: [
-            _buildDateRangeBanner(context, ref, dateRange),
-            _buildQuickRanges(context, ref, dateRange),
-            Expanded(
-              child: ExecutiveBillingSummary(
-                stats: bookingStats,
-                onViewDetails: () =>
-                    context.push('/tenant-admin-home/payments'),
-              ),
-            ),
-          ],
         ),
-        loading: () => const LoadingWidget(),
-        error: (error, stack) => AppErrorWidget.fromError(
-          error,
-          onRetry: () => ref.refresh(bookingStatsProvider),
+        IconButton(
+          onPressed: () => ref.refresh(bookingStatsProvider),
+          icon: const Icon(Icons.refresh),
+          tooltip: 'Actualizar',
+        ),
+      ],
+      body: Builder(
+        builder: (context) => statsAsync.when(
+          data: (bookingStats) => Column(
+            children: [
+              _buildDateRangeBanner(context, ref, dateRange),
+              _buildQuickRanges(context, ref, dateRange),
+              Expanded(
+                child: FrostedSurface(
+                  margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  child: ExecutiveBillingSummary(
+                    stats: bookingStats,
+                    onViewDetails: () =>
+                        context.push('/tenant-admin-home/payments'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          loading: () => const LoadingWidget(),
+          error: (error, stack) => BookingStatePanel(
+            child: AppErrorWidget.fromError(
+              error,
+              onRetry: () => ref.refresh(bookingStatsProvider),
+            ),
+          ),
         ),
       ),
     );
@@ -62,8 +71,9 @@ class TenantBookingStatsScreen extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+    return FrostedSurface(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      padding: const EdgeInsets.only(left: 14),
       child: Row(
         children: [
           Expanded(

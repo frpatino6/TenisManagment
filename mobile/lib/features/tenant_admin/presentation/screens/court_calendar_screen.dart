@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../../../core/widgets/error_widget.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../domain/models/court_calendar_model.dart';
@@ -13,96 +14,124 @@ class CourtCalendarScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final date = ref.watch(courtCalendarDateProvider);
     final calendarAsync = ref.watch(courtCalendarProvider);
     final notifier = ref.read(courtCalendarDateProvider.notifier);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Calendario de canchas'),
-        leading: IconButton(
-          onPressed: () => context.pop(),
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Volver',
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Actualizar',
-            onPressed: () => ref.invalidate(courtCalendarProvider),
-          ),
-        ],
+    return FrostedScaffold(
+      title: const FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text('Calendario de canchas'),
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: 'Día anterior',
-                  icon: const Icon(Icons.chevron_left),
-                  onPressed: () => notifier.shift(-1),
+      leading: IconButton(
+        onPressed: () => context.pop(),
+        icon: const Icon(Icons.arrow_back),
+        tooltip: 'Volver',
+      ),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.refresh),
+          tooltip: 'Actualizar',
+          onPressed: () => ref.invalidate(courtCalendarProvider),
+        ),
+      ],
+      body: Builder(
+        builder: (context) => Column(
+          children: [
+            FrostedSurface(
+              margin: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          tooltip: 'Día anterior',
+                          icon: const Icon(Icons.chevron_left),
+                          onPressed: () => notifier.shift(-1),
+                        ),
+                        Expanded(
+                          child: TextButton.icon(
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size.fromHeight(48),
+                            ),
+                            icon: const Icon(Icons.calendar_today),
+                            label: Text(
+                              DateFormat('EEE d MMM yyyy', 'es').format(date),
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            onPressed: () async {
+                              final picked = await showDatePicker(
+                                context: context,
+                                initialDate: date,
+                                firstDate: DateTime(2020),
+                                lastDate: DateTime(2100),
+                              );
+                              if (picked != null) notifier.select(picked);
+                            },
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Día siguiente',
+                          icon: const Icon(Icons.chevron_right),
+                          onPressed: () => notifier.shift(1),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const _Legend(),
+                  const Gap(4),
+                ],
+              ),
+            ),
+            Expanded(
+              child: calendarAsync.when(
+                loading: () => const FrostedSurface(
+                  margin: EdgeInsets.all(16),
+                  child: LoadingWidget(message: 'Cargando calendario...'),
                 ),
-                Expanded(
-                  child: TextButton.icon(
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48),
-                    ),
-                    icon: const Icon(Icons.calendar_today),
-                    label: Text(
-                      DateFormat('EEE d MMM yyyy').format(date),
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    onPressed: () async {
-                      final picked = await showDatePicker(
-                        context: context,
-                        initialDate: date,
-                        firstDate: DateTime(2020),
-                        lastDate: DateTime(2100),
-                      );
-                      if (picked != null) notifier.select(picked);
-                    },
+                error: (error, _) => FrostedSurface(
+                  margin: const EdgeInsets.all(16),
+                  child: AppErrorWidget.fromError(
+                    error,
+                    onRetry: () => ref.invalidate(courtCalendarProvider),
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Día siguiente',
-                  icon: const Icon(Icons.chevron_right),
-                  onPressed: () => notifier.shift(1),
-                ),
-              ],
-            ),
-          ),
-          const _Legend(),
-          Expanded(
-            child: calendarAsync.when(
-              loading: () =>
-                  const LoadingWidget(message: 'Cargando calendario...'),
-              error: (error, _) => AppErrorWidget.fromError(
-                error,
-                onRetry: () => ref.invalidate(courtCalendarProvider),
-              ),
-              data: (calendar) {
-                if (calendar.courts.isEmpty) {
-                  return Center(
-                    child: Text(
-                      'No hay canchas para mostrar',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                data: (calendar) {
+                  if (calendar.courts.isEmpty) {
+                    return Center(
+                      child: FrostedSurface(
+                        margin: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(24),
+                        child: Text(
+                          'No hay canchas para mostrar',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
                       ),
-                    ),
+                    );
+                  }
+                  return FrostedSurface(
+                    margin: const EdgeInsets.symmetric(horizontal: 8),
+                    child: CourtCalendarGrid(calendar: calendar),
                   );
-                }
-                return CourtCalendarGrid(calendar: calendar);
-              },
+                },
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
+
+Color _blockColor(ColorScheme colorScheme) => Color.alphaBlend(
+  colorScheme.error.withValues(alpha: 0.3),
+  colorScheme.surface,
+);
 
 class _Legend extends StatelessWidget {
   const _Legend();
@@ -116,7 +145,7 @@ class _Legend extends StatelessWidget {
         children: [
           _LegendItem(color: colorScheme.primaryContainer, label: 'Reserva'),
           const Gap(16),
-          _LegendItem(color: colorScheme.errorContainer, label: 'Bloqueo'),
+          _LegendItem(color: _blockColor(colorScheme), label: 'Bloqueo'),
         ],
       ),
     );
@@ -274,7 +303,7 @@ class CourtCalendarGrid extends StatelessWidget {
               positioned(
                 start: b.startTime,
                 end: b.endTime,
-                color: colorScheme.errorContainer,
+                color: _blockColor(colorScheme),
                 textColor: colorScheme.onErrorContainer,
                 title: 'Bloqueo',
                 subtitle: b.reason.isEmpty

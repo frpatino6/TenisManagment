@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 import '../providers/analytics_provider.dart';
 import '../../domain/models/analytics_error.dart';
 import '../widgets/analytics_metric_card.dart';
@@ -52,29 +53,26 @@ class _AnalyticsDashboardScreenState
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     final analyticsAsync = ref.watch(analyticsOverviewProvider(_filters));
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Dashboard de Analytics'),
-        backgroundColor: colorScheme.surface,
-        foregroundColor: colorScheme.onSurface,
-        elevation: 0,
-        actions: [
-          IconButton(
-            onPressed: _refreshAnalytics,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Actualizar datos',
-          ),
-        ],
+    return FrostedScaffold(
+      title: const FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text('Dashboard de Analytics'),
       ),
-      body: analyticsAsync.when(
-        data: (analytics) => _buildDashboard(context, analytics),
-        loading: () => _buildLoadingState(context),
-        error: (error, stackTrace) => _buildErrorState(context, error),
+      actions: [
+        IconButton(
+          onPressed: _refreshAnalytics,
+          icon: const Icon(Icons.refresh),
+          tooltip: 'Actualizar datos',
+        ),
+      ],
+      body: Builder(
+        builder: (context) => analyticsAsync.when(
+          data: (analytics) => _buildDashboard(context, analytics),
+          loading: () => _buildLoadingState(context),
+          error: (error, stackTrace) => _buildErrorState(context, error),
+        ),
       ),
     );
   }
@@ -121,20 +119,18 @@ class _AnalyticsDashboardScreenState
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Container(
+    return FrostedSurface(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-        borderRadius: const BorderRadius.all(Radius.circular(8)),
-      ),
       child: Row(
         children: [
           Icon(Icons.update, size: 16, color: colorScheme.onSurfaceVariant),
           const Gap(8),
-          Text(
-            'Última actualización: ${_formatDateTime(lastUpdated)}',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
+          Expanded(
+            child: Text(
+              'Última actualización: ${_formatDateTime(lastUpdated)}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         ],
@@ -149,11 +145,14 @@ class _AnalyticsDashboardScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Métricas Principales',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: colorScheme.onSurface,
+        FrostedSurface(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Text(
+            'Métricas Principales',
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: colorScheme.onSurface,
+            ),
           ),
         ),
         const Gap(12),
@@ -226,11 +225,14 @@ class _AnalyticsDashboardScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Análisis Detallado',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: colorScheme.onSurface,
+        FrostedSurface(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Text(
+            'Análisis Detallado',
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: colorScheme.onSurface,
+            ),
           ),
         ),
         const Gap(12),
@@ -295,7 +297,7 @@ class _AnalyticsDashboardScreenState
     final colorScheme = theme.colorScheme;
 
     return Center(
-      child: Padding(
+      child: FrostedSurface(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -303,7 +305,7 @@ class _AnalyticsDashboardScreenState
             Icon(
               Icons.bar_chart_outlined,
               size: 64,
-              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+              color: colorScheme.onSurfaceVariant,
             ),
             const Gap(16),
             Text(

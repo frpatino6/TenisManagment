@@ -11,6 +11,8 @@ import '../../../../core/widgets/error_widget.dart';
 import '../../../../core/exceptions/exceptions.dart';
 import '../providers/tenant_admin_provider.dart';
 import '../../domain/models/tenant_professor_model.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
+import '../widgets/tenant_frosted.dart';
 
 enum ProfessorFilter { all, active, inactive }
 
@@ -82,9 +84,6 @@ class _TenantProfessorsListScreenState
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     final professorsAsync = ref.watch(tenantProfessorsProvider);
     final filteredProfessors = ref.watch(
       filteredTenantProfessorsProvider({
@@ -93,62 +92,36 @@ class _TenantProfessorsListScreenState
       }),
     );
 
-    return Scaffold(
-      backgroundColor: colorScheme.surface,
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            pinned: true,
-            title: Text(
-              'Profesores',
-              style: GoogleFonts.outfit(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: colorScheme.onSurface,
-              ),
-            ),
-            backgroundColor: colorScheme.surface,
-            elevation: 0,
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.refresh_rounded),
-                onPressed: () {
-                  ref.invalidate(tenantProfessorsProvider);
-                },
-              ),
-            ],
-          ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Column(
-                children: [
-                  // Search bar
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainer,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.03),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: TextField(
+    return FrostedScaffold(
+      title: Text(
+        'Profesores',
+        style: GoogleFonts.outfit(fontSize: 24, fontWeight: FontWeight.bold),
+      ),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.refresh_rounded),
+          onPressed: () {
+            ref.invalidate(tenantProfessorsProvider);
+          },
+        ),
+      ],
+      body: Builder(
+        builder: (context) => CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: Column(
+                  children: [
+                    // Search bar
+                    TextField(
                       controller: _searchController,
                       decoration: InputDecoration(
                         hintText: 'Buscar profesor...',
-                        hintStyle: GoogleFonts.inter(
-                          color: colorScheme.onSurfaceVariant.withValues(
-                            alpha: 0.7,
-                          ),
-                        ),
-                        prefixIcon: Icon(
-                          Icons.search_rounded,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
+                        prefixIcon: const Icon(Icons.search_rounded),
                         suffixIcon: _searchQuery.isNotEmpty
                             ? IconButton(
                                 icon: const Icon(Icons.clear_rounded),
@@ -160,11 +133,6 @@ class _TenantProfessorsListScreenState
                                 },
                               )
                             : null,
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 16,
-                        ),
                       ),
                       onChanged: (value) {
                         _debounceTimer?.cancel();
@@ -175,105 +143,107 @@ class _TenantProfessorsListScreenState
                         });
                       },
                     ),
-                  ),
-                  const Gap(16),
+                    const Gap(16),
 
-                  // Filter chips row
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        _buildStyledFilterChip(
-                          context,
-                          label: 'Todos',
-                          isSelected: _selectedFilter == ProfessorFilter.all,
-                          onSelected: () {
-                            setState(() {
-                              _selectedFilter = ProfessorFilter.all;
-                            });
-                          },
-                        ),
-                        const Gap(8),
-                        _buildStyledFilterChip(
-                          context,
-                          label: 'Activos',
-                          isSelected: _selectedFilter == ProfessorFilter.active,
-                          onSelected: () {
-                            setState(() {
-                              _selectedFilter = ProfessorFilter.active;
-                            });
-                          },
-                        ),
-                        const Gap(8),
-                        _buildStyledFilterChip(
-                          context,
-                          label: 'Inactivos',
-                          isSelected:
-                              _selectedFilter == ProfessorFilter.inactive,
-                          onSelected: () {
-                            setState(() {
-                              _selectedFilter = ProfessorFilter.inactive;
-                            });
-                          },
-                        ),
-                      ],
+                    // Filter chips row
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _buildStyledFilterChip(
+                            context,
+                            label: 'Todos',
+                            isSelected: _selectedFilter == ProfessorFilter.all,
+                            onSelected: () {
+                              setState(() {
+                                _selectedFilter = ProfessorFilter.all;
+                              });
+                            },
+                          ),
+                          const Gap(8),
+                          _buildStyledFilterChip(
+                            context,
+                            label: 'Activos',
+                            isSelected:
+                                _selectedFilter == ProfessorFilter.active,
+                            onSelected: () {
+                              setState(() {
+                                _selectedFilter = ProfessorFilter.active;
+                              });
+                            },
+                          ),
+                          const Gap(8),
+                          _buildStyledFilterChip(
+                            context,
+                            label: 'Inactivos',
+                            isSelected:
+                                _selectedFilter == ProfessorFilter.inactive,
+                            onSelected: () {
+                              setState(() {
+                                _selectedFilter = ProfessorFilter.inactive;
+                              });
+                            },
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
 
-          // List Content
-          professorsAsync.when(
-            data: (professors) {
-              if (filteredProfessors.isEmpty) {
-                return SliverFillRemaining(
-                  child: _buildEmptyState(
-                    context,
-                    _searchQuery.isNotEmpty ||
-                        _selectedFilter != ProfessorFilter.all,
+            // List Content
+            professorsAsync.when(
+              data: (professors) {
+                if (filteredProfessors.isEmpty) {
+                  return SliverFillRemaining(
+                    child: _buildEmptyState(
+                      context,
+                      _searchQuery.isNotEmpty ||
+                          _selectedFilter != ProfessorFilter.all,
+                    ),
+                  );
+                }
+
+                return SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final professor = filteredProfessors[index];
+                      return _buildProfessorCard(context, professor);
+                    }, childCount: filteredProfessors.length),
                   ),
                 );
-              }
-
-              return SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final professor = filteredProfessors[index];
-                    return _buildProfessorCard(context, professor);
-                  }, childCount: filteredProfessors.length),
+              },
+              loading: () => const SliverFillRemaining(
+                child: TenantStatePanel(
+                  child: LoadingWidget(message: 'Cargando profesores...'),
                 ),
-              );
-            },
-            loading: () => const SliverFillRemaining(
-              child: LoadingWidget(message: 'Cargando profesores...'),
+              ),
+              error: (error, stackTrace) {
+                if (error is AuthException) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    context.go('/login');
+                  });
+                  return const SliverToBoxAdapter(child: SizedBox.shrink());
+                }
+                return SliverFillRemaining(
+                  child: TenantStatePanel(
+                    child: AppErrorWidget.fromError(
+                      error,
+                      onRetry: () => ref.invalidate(tenantProfessorsProvider),
+                    ),
+                  ),
+                );
+              },
             ),
-            error: (error, stackTrace) {
-              if (error is AuthException) {
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  context.go('/login');
-                });
-                return const SliverToBoxAdapter(child: SizedBox.shrink());
-              }
-              return SliverFillRemaining(
-                child: AppErrorWidget.fromError(
-                  error,
-                  onRetry: () => ref.invalidate(tenantProfessorsProvider),
-                ),
-              );
-            },
-          ),
-        ],
+          ],
+        ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
           context.push('/tenant-admin-home/professors/invite');
         },
-        backgroundColor: colorScheme.primary,
-        foregroundColor: colorScheme.onPrimary,
-        elevation: 4,
         icon: const Icon(Icons.person_add_rounded),
         label: Text(
           'Invitar',
@@ -340,15 +310,12 @@ class _TenantProfessorsListScreenState
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      elevation: 1,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: professor.isActive
-              ? Colors.transparent
-              : colorScheme.outline.withValues(alpha: 0.3),
-        ),
-      ),
+      shape: professor.isActive
+          ? null
+          : RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(color: colorScheme.outline),
+            ),
       child: InkWell(
         onTap: () {
           context.pushNamed(
@@ -356,7 +323,7 @@ class _TenantProfessorsListScreenState
             pathParameters: {'id': professor.id},
           );
         },
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(20),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: LayoutBuilder(
@@ -487,7 +454,7 @@ class _TenantProfessorsListScreenState
                               iconSize: 18,
                               tooltip: 'Desactivar',
                               onPressed: () =>
-                                  _toggleProfessorStatus(professor),
+                                  _toggleProfessorStatus(context, professor),
                               style: IconButton.styleFrom(
                                 backgroundColor: colorScheme.errorContainer,
                                 foregroundColor: colorScheme.onErrorContainer,
@@ -498,14 +465,14 @@ class _TenantProfessorsListScreenState
                             FilledButton.icon(
                               style: FilledButton.styleFrom(
                                 visualDensity: VisualDensity.compact,
-                                backgroundColor: Colors.green,
+                                backgroundColor: Colors.green.shade800,
                                 foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 12,
                                 ),
                               ),
                               onPressed: () =>
-                                  _toggleProfessorStatus(professor),
+                                  _toggleProfessorStatus(context, professor),
                               icon: const Icon(
                                 Icons.check_circle_outline_rounded,
                                 size: 16,
@@ -538,6 +505,11 @@ class _TenantProfessorsListScreenState
   }
 
   Widget _buildStatusBadge(BuildContext context, bool isActive) {
+    final tone = tenantStatusTone(
+      context,
+      isActive ? Colors.green : Colors.grey,
+    );
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -557,10 +529,7 @@ class _TenantProfessorsListScreenState
           Container(
             width: 6,
             height: 6,
-            decoration: BoxDecoration(
-              color: isActive ? Colors.green : Colors.grey,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: tone, shape: BoxShape.circle),
           ),
           const Gap(6),
           Text(
@@ -568,7 +537,7 @@ class _TenantProfessorsListScreenState
             style: GoogleFonts.inter(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: isActive ? Colors.green : Colors.grey,
+              color: tone,
             ),
           ),
         ],
@@ -579,59 +548,57 @@ class _TenantProfessorsListScreenState
   Widget _buildEmptyState(BuildContext context, bool hasFilters) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerHighest.withValues(
-                  alpha: 0.3,
-                ),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.person_off_rounded,
-                size: 48,
-                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
-              ),
+    return TenantStatePanel(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+              shape: BoxShape.circle,
             ),
-            const Gap(24),
-            Text(
-              hasFilters
-                  ? 'No se encontraron profesores'
-                  : 'No hay profesores registrados',
-              style: GoogleFonts.outfit(
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-                color: colorScheme.onSurface,
-              ),
-              textAlign: TextAlign.center,
+            child: Icon(
+              Icons.person_off_rounded,
+              size: 48,
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
             ),
-            const Gap(8),
-            Text(
-              hasFilters
-                  ? 'Intenta ajustar los filtros de búsqueda'
-                  : 'Invita a tu primer profesor para comenzar a gestionar sus horarios.',
-              style: GoogleFonts.inter(
-                fontSize: 15,
-                color: colorScheme.onSurfaceVariant,
-                height: 1.5,
-              ),
-              textAlign: TextAlign.center,
+          ),
+          const Gap(24),
+          Text(
+            hasFilters
+                ? 'No se encontraron profesores'
+                : 'No hay profesores registrados',
+            style: GoogleFonts.outfit(
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              color: colorScheme.onSurface,
             ),
-          ],
-        ),
+            textAlign: TextAlign.center,
+          ),
+          const Gap(8),
+          Text(
+            hasFilters
+                ? 'Intenta ajustar los filtros de búsqueda'
+                : 'Invita a tu primer profesor para comenzar a gestionar sus horarios.',
+            style: GoogleFonts.inter(
+              fontSize: 15,
+              color: colorScheme.onSurfaceVariant,
+              height: 1.5,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
       ),
     );
   }
 
-  Future<void> _toggleProfessorStatus(TenantProfessorModel professor) async {
+  Future<void> _toggleProfessorStatus(
+    BuildContext themedContext,
+    TenantProfessorModel professor,
+  ) async {
     final confirmed = await showDialog<bool>(
-      context: context,
+      context: themedContext,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
@@ -655,7 +622,9 @@ class _TenantProfessorsListScreenState
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: FilledButton.styleFrom(
-              backgroundColor: professor.isActive ? Colors.red : Colors.green,
+              backgroundColor: professor.isActive
+                  ? Colors.red.shade800
+                  : Colors.green.shade800,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),

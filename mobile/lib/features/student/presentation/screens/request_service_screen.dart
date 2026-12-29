@@ -4,6 +4,7 @@ import 'package:gap/gap.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../../../core/constants/timeouts.dart';
 
 class RequestServiceScreen extends ConsumerStatefulWidget {
@@ -49,15 +50,12 @@ class _RequestServiceScreenState extends ConsumerState<RequestServiceScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Solicitar Servicio',
-          style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-        ),
-        centerTitle: true,
+    return FrostedScaffold(
+      title: Text(
+        'Solicitar Servicio',
+        style: GoogleFonts.inter(fontWeight: FontWeight.w600),
       ),
-      body: _buildBody(context),
+      body: Builder(builder: _buildBody),
     );
   }
 
@@ -76,7 +74,10 @@ class _RequestServiceScreenState extends ConsumerState<RequestServiceScreen> {
 
             const Gap(24),
 
-            _buildForm(context)
+            FrostedSurface(
+                  padding: const EdgeInsets.all(16),
+                  child: Builder(builder: _buildForm),
+                )
                 .animate()
                 .fadeIn(duration: 400.ms, delay: 400.ms)
                 .slideY(begin: 0.2, end: 0),
@@ -94,23 +95,10 @@ class _RequestServiceScreenState extends ConsumerState<RequestServiceScreen> {
   }
 
   Widget _buildInfoCard(BuildContext context) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
-              Theme.of(context).colorScheme.primary.withValues(alpha: 0.05),
-            ],
-          ),
-        ),
-        child: Column(
+    return FrostedSurface(
+      padding: const EdgeInsets.all(20),
+      child: Builder(
+        builder: (context) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -121,9 +109,9 @@ class _RequestServiceScreenState extends ConsumerState<RequestServiceScreen> {
                     color: Theme.of(context).colorScheme.primary,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.support_agent,
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onPrimary,
                     size: 24,
                   ),
                 ),
@@ -351,7 +339,6 @@ class _RequestServiceScreenState extends ConsumerState<RequestServiceScreen> {
                                 fontWeight: isSelected
                                     ? FontWeight.w600
                                     : FontWeight.normal,
-                                color: isSelected ? color : null,
                               ),
                           textAlign: TextAlign.center,
                         ),
@@ -399,7 +386,9 @@ class _RequestServiceScreenState extends ConsumerState<RequestServiceScreen> {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton.icon(
-        onPressed: _isSubmitting ? null : _submitRequest,
+        onPressed: _isSubmitting
+            ? null
+            : () => _submitRequest(Theme.of(context).colorScheme.error),
         icon: _isSubmitting
             ? const SizedBox(
                 width: 20,
@@ -431,7 +420,7 @@ class _RequestServiceScreenState extends ConsumerState<RequestServiceScreen> {
     }
   }
 
-  Future<void> _submitRequest() async {
+  Future<void> _submitRequest(Color errorColor) async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -448,10 +437,8 @@ class _RequestServiceScreenState extends ConsumerState<RequestServiceScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: const Text('Solicitud enviada exitosamente'),
-            backgroundColor: Colors.green,
             action: SnackBarAction(
               label: 'Ver Solicitudes',
-              textColor: Colors.white,
               onPressed: () {
                 // TODO: TEN-113 - Navigate to requests list
               },
@@ -474,7 +461,7 @@ class _RequestServiceScreenState extends ConsumerState<RequestServiceScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error al enviar solicitud: $e'),
-            backgroundColor: Colors.red,
+            backgroundColor: errorColor,
           ),
         );
       }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/tenant_admin_provider.dart';
+import '../../../../core/widgets/frosted_palette_provider.dart';
+import '../../../../core/widgets/frosted_theme.dart';
 
 /// Muestra el código del club y permite copiarlo o cambiarlo.
 class JoinCodeDialog extends ConsumerStatefulWidget {
@@ -28,53 +30,61 @@ class _JoinCodeDialogState extends ConsumerState<JoinCodeDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<String>(
-      future: _code,
-      builder: (context, snapshot) {
-        final isLoading = snapshot.connectionState != ConnectionState.done;
-        final code = isLoading ? null : snapshot.data;
+    final theme = frostedTheme(
+      Theme.of(context),
+      ref.watch(frostedPaletteProvider),
+    );
 
-        return AlertDialog(
-          title: const Text('Código del club'),
-          content: isLoading
-              ? const SizedBox(
-                  height: 48,
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              : code == null
-              ? const Text('No se pudo obtener el código')
-              : Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SelectableText(
-                      code,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Compártelo con tus alumnos. Al cambiarlo, el anterior deja de servir.',
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-          actions: [
-            TextButton(
-              onPressed: isLoading ? null : _regenerate,
-              child: const Text('Cambiar'),
-            ),
-            TextButton(
-              onPressed: code == null
-                  ? null
-                  : () => Clipboard.setData(ClipboardData(text: code)),
-              child: const Text('Copiar'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cerrar'),
-            ),
-          ],
-        );
-      },
+    return Theme(
+      data: theme,
+      child: FutureBuilder<String>(
+        future: _code,
+        builder: (context, snapshot) {
+          final isLoading = snapshot.connectionState != ConnectionState.done;
+          final code = isLoading ? null : snapshot.data;
+
+          return AlertDialog(
+            title: const Text('Código del club'),
+            content: isLoading
+                ? const SizedBox(
+                    height: 48,
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                : code == null
+                ? const Text('No se pudo obtener el código')
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SelectableText(
+                        code,
+                        style: theme.textTheme.headlineMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Compártelo con tus alumnos. Al cambiarlo, el anterior deja de servir.',
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+            actions: [
+              TextButton(
+                onPressed: isLoading ? null : _regenerate,
+                child: const Text('Cambiar'),
+              ),
+              TextButton(
+                onPressed: code == null
+                    ? null
+                    : () => Clipboard.setData(ClipboardData(text: code)),
+                child: const Text('Copiar'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Cerrar'),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

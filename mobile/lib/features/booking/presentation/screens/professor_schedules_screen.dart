@@ -5,6 +5,8 @@ import '../../../../core/constants/app_strings.dart';
 import '../../../../core/providers/tenant_provider.dart';
 import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../../domain/models/schedule_model.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
+import '../widgets/booking_frosted.dart';
 import '../providers/professor_schedules_provider.dart';
 
 class ProfessorSchedulesScreen extends ConsumerStatefulWidget {
@@ -63,78 +65,83 @@ class _ProfessorSchedulesScreenState
     );
     final isSuspended = ref.watch(currentTenantSuspendedProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: Text('Horarios de ${widget.professorName}')),
-      body: Column(
-        children: [
-          if (isSuspended)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: TenantSuspendedBanner(
-                message: AppStrings.clubSuspendedActionsDisabled,
+    return FrostedScaffold(
+      title: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text('Horarios de ${widget.professorName}'),
+      ),
+      body: Consumer(
+        builder: (context, ref, _) => Column(
+          children: [
+            if (isSuspended)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: TenantSuspendedBanner(
+                  message: AppStrings.clubSuspendedActionsDisabled,
+                ),
+              ),
+            Expanded(
+              child: schedulesAsync.when(
+                data: (schedulesData) {
+                  if (schedulesData.schedules.isEmpty) {
+                    return _buildEmptyState(context);
+                  }
+
+                  final availableDates = ref.watch(
+                    availableDatesProvider(schedulesData),
+                  );
+                  final selectedDate = ref.watch(selectedDateProvider);
+                  final filteredSchedules = ref.watch(
+                    filteredSchedulesByDateProvider(schedulesData),
+                  );
+
+                  if (availableDates.isEmpty) {
+                    return _buildEmptyState(context);
+                  }
+
+                  if (selectedDate == null && availableDates.isNotEmpty) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      ref
+                          .read(selectedDateProvider.notifier)
+                          .setDate(availableDates.first);
+                    });
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
+                  return Column(
+                    children: [
+                      _buildCalendarStrip(
+                        context,
+                        availableDates,
+                        selectedDate ?? availableDates.first,
+                      ),
+                      Expanded(
+                        child: filteredSchedules.isEmpty
+                            ? _buildEmptyDayState(context)
+                            : RefreshIndicator(
+                                onRefresh: () async {
+                                  ref.invalidate(
+                                    professorSchedulesDataProvider(
+                                      widget.professorId,
+                                    ),
+                                  );
+                                },
+                                child: _buildSchedulesContent(
+                                  context,
+                                  schedulesData,
+                                  filteredSchedules,
+                                ),
+                              ),
+                      ),
+                    ],
+                  );
+                },
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (error, stack) => _buildErrorState(context, error),
               ),
             ),
-          Expanded(
-            child: schedulesAsync.when(
-              data: (schedulesData) {
-                if (schedulesData.schedules.isEmpty) {
-                  return _buildEmptyState(context);
-                }
-
-                final availableDates = ref.watch(
-                  availableDatesProvider(schedulesData),
-                );
-                final selectedDate = ref.watch(selectedDateProvider);
-                final filteredSchedules = ref.watch(
-                  filteredSchedulesByDateProvider(schedulesData),
-                );
-
-                if (availableDates.isEmpty) {
-                  return _buildEmptyState(context);
-                }
-
-                if (selectedDate == null && availableDates.isNotEmpty) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    ref
-                        .read(selectedDateProvider.notifier)
-                        .setDate(availableDates.first);
-                  });
-                  return const Center(child: CircularProgressIndicator());
-                }
-
-                return Column(
-                  children: [
-                    _buildCalendarStrip(
-                      context,
-                      availableDates,
-                      selectedDate ?? availableDates.first,
-                    ),
-                    Expanded(
-                      child: filteredSchedules.isEmpty
-                          ? _buildEmptyDayState(context)
-                          : RefreshIndicator(
-                              onRefresh: () async {
-                                ref.invalidate(
-                                  professorSchedulesDataProvider(
-                                    widget.professorId,
-                                  ),
-                                );
-                              },
-                              child: _buildSchedulesContent(
-                                context,
-                                schedulesData,
-                                filteredSchedules,
-                              ),
-                            ),
-                    ),
-                  ],
-                );
-              },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, stack) => _buildErrorState(context, error),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -144,34 +151,27 @@ class _ProfessorSchedulesScreenState
     List<DateTime> availableDates,
     DateTime selectedDate,
   ) {
-    return Container(
-      height: 100,
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        itemCount: availableDates.length,
-        itemBuilder: (context, index) {
-          final date = availableDates[index];
-          final isSelected =
-              selectedDate.year == date.year &&
-              selectedDate.month == date.month &&
-              selectedDate.day == date.day;
+    return SizedBox(
+      height: 108,
+      child: FrostedSurface(
+        margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: ListView.builder(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          itemCount: availableDates.length,
+          itemBuilder: (context, index) {
+            final date = availableDates[index];
+            final isSelected =
+                selectedDate.year == date.year &&
+                selectedDate.month == date.month &&
+                selectedDate.day == date.day;
 
-          return Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: _buildDateCard(context, date, isSelected),
-          );
-        },
+            return Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: _buildDateCard(context, date, isSelected),
+            );
+          },
+        ),
       ),
     );
   }
@@ -255,8 +255,6 @@ class _ProfessorSchedulesScreenState
   ) {
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
-      elevation: 1,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -265,8 +263,8 @@ class _ProfessorSchedulesScreenState
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.primaryContainer,
               borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(16),
-                topRight: Radius.circular(16),
+                topLeft: Radius.circular(20),
+                topRight: Radius.circular(20),
               ),
             ),
             child: Row(
@@ -375,27 +373,33 @@ class _ProfessorSchedulesScreenState
     final startMinute = schedule.startTime.minute.toString().padLeft(2, '0');
     final timeLabel = '$startHour:$startMinute';
 
-    final isSuspended = ref.watch(currentTenantSuspendedProvider);
+    return Consumer(
+      builder: (context, ref, _) {
+        final isSuspended = ref.watch(currentTenantSuspendedProvider);
 
-    return ActionChip(
-      label: Text(timeLabel),
-      onPressed: isSuspended
-          ? null
-          : () => _selectSchedule(schedule, tenantGroup),
-      backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-      labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-        color: Theme.of(context).colorScheme.onPrimaryContainer,
-        fontWeight: FontWeight.w600,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        return ActionChip(
+          label: Text(timeLabel),
+          onPressed: isSuspended
+              ? null
+              : () => _selectSchedule(schedule, tenantGroup),
+          backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+          labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: Theme.of(context).colorScheme.onPrimaryContainer,
+            fontWeight: FontWeight.w600,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+        );
+      },
     );
   }
 
   Widget _buildEmptyState(BuildContext context) {
-    return Center(
+    return BookingStatePanel(
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
             Icons.calendar_today,
@@ -424,9 +428,9 @@ class _ProfessorSchedulesScreenState
   }
 
   Widget _buildEmptyDayState(BuildContext context) {
-    return Center(
+    return BookingStatePanel(
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
             Icons.event_busy,
@@ -455,9 +459,9 @@ class _ProfessorSchedulesScreenState
   }
 
   Widget _buildErrorState(BuildContext context, Object error) {
-    return Center(
+    return BookingStatePanel(
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
             Icons.error_outline,

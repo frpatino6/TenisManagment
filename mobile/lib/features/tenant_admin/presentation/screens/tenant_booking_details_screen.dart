@@ -13,6 +13,10 @@ import '../../domain/models/tenant_booking_model.dart';
 import '../../domain/models/tenant_config_model.dart';
 import '../providers/tenant_admin_provider.dart';
 import '../widgets/manual_collection_dialog.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
+import '../../../booking/presentation/widgets/booking_frosted.dart';
+import '../widgets/tenant_booking_card.dart';
+import '../utils/tenant_labels.dart';
 
 class TenantBookingDetailsScreen extends ConsumerStatefulWidget {
   final String bookingId;
@@ -89,10 +93,9 @@ class _TenantBookingDetailsScreenState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Detalles de Reserva')),
+    return FrostedScaffold(
+      title: const Text('Detalles de Reserva'),
       body: Stack(
         children: [
           FutureBuilder<TenantBookingModel>(
@@ -105,17 +108,22 @@ class _TenantBookingDetailsScreenState
               }
 
               if (snapshot.hasError) {
-                return AppErrorWidget.fromError(
-                  snapshot.error!,
-                  onRetry: () => setState(() {}),
+                return BookingStatePanel(
+                  child: AppErrorWidget.fromError(
+                    snapshot.error!,
+                    onRetry: () => setState(() {}),
+                  ),
                 );
               }
 
               if (!snapshot.hasData) {
-                return const Center(child: Text('No se encontró la reserva'));
+                return const BookingStatePanel(
+                  child: Text('No se encontró la reserva'),
+                );
               }
 
               final booking = snapshot.data!;
+              final colorScheme = Theme.of(context).colorScheme;
               final canCancel =
                   booking.status == 'pending' || booking.status == 'confirmed';
 
@@ -170,7 +178,7 @@ class _TenantBookingDetailsScreenState
                           icon: const Icon(Icons.check_circle),
                           label: const Text('Confirmar Pago y Reserva'),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.green,
+                            backgroundColor: Colors.green.shade800,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.all(16),
                           ),
@@ -291,7 +299,7 @@ class _TenantBookingDetailsScreenState
   Widget _buildStatusCard(BuildContext context, TenantBookingModel booking) {
     final theme = Theme.of(context);
 
-    Color statusColor;
+    MaterialColor statusColor;
     IconData statusIcon;
     String statusText;
 
@@ -322,13 +330,18 @@ class _TenantBookingDetailsScreenState
         statusText = booking.status;
     }
 
-    return Card(
-      color: statusColor.withValues(alpha: 0.1),
-      child: Padding(
+    final tone = tenantToneColor(context, statusColor);
+
+    return FrostedSurface(
+      child: Container(
+        decoration: BoxDecoration(
+          color: statusColor.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(20),
+        ),
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            Icon(statusIcon, color: statusColor, size: 32),
+            Icon(statusIcon, color: tone, size: 32),
             const Gap(12),
             Expanded(
               child: Column(
@@ -338,7 +351,7 @@ class _TenantBookingDetailsScreenState
                   Text(
                     statusText,
                     style: theme.textTheme.titleLarge?.copyWith(
-                      color: statusColor,
+                      color: tone,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -381,7 +394,8 @@ class _TenantBookingDetailsScreenState
             '${timeFormat.format(booking.startTime!)} - ${timeFormat.format(booking.endTime!)}',
           ),
         _buildInfoRow('Tipo', _getServiceTypeLabel(booking.serviceType)),
-        if (booking.notes != null) _buildInfoRow('Notas', booking.notes!),
+        if (booking.notes != null)
+          _buildInfoRow('Notas', localizeStoredText(booking.notes!)),
       ],
     );
   }
@@ -413,8 +427,7 @@ class _TenantBookingDetailsScreenState
   Widget _buildPriceInfo(BuildContext context, double price) {
     final theme = Theme.of(context);
 
-    return Card(
-      color: theme.colorScheme.primaryContainer,
+    return FrostedSurface(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
@@ -442,7 +455,7 @@ class _TenantBookingDetailsScreenState
   }) {
     final theme = Theme.of(context);
 
-    return Card(
+    return FrostedSurface(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -452,10 +465,12 @@ class _TenantBookingDetailsScreenState
               children: [
                 Icon(icon, size: 20),
                 const Gap(8),
-                Text(
-                  title,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
+                Expanded(
+                  child: Text(
+                    title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -478,10 +493,7 @@ class _TenantBookingDetailsScreenState
             width: 100,
             child: Text(
               '$label:',
-              style: const TextStyle(
-                fontWeight: FontWeight.w500,
-                color: Colors.grey,
-              ),
+              style: const TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
           Expanded(child: Text(value)),
@@ -736,9 +748,7 @@ class _TenantBookingDetailsScreenState
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            color: isSelected
-                ? colorScheme.primaryContainer
-                : colorScheme.surfaceContainerHighest,
+            color: isSelected ? colorScheme.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: isSelected
@@ -752,7 +762,7 @@ class _TenantBookingDetailsScreenState
               style: theme.textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.w600,
                 color: isSelected
-                    ? colorScheme.onPrimaryContainer
+                    ? colorScheme.onPrimary
                     : colorScheme.onSurface,
               ),
             ),
@@ -792,9 +802,9 @@ class _TenantBookingDetailsScreenState
       await ref.read(adminCourtGridDataProvider(dateToRefresh).future);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Horario actualizado'),
-            backgroundColor: Colors.green,
+          SnackBar(
+            content: const Text('Horario actualizado'),
+            backgroundColor: tenantToneColor(context, Colors.green),
           ),
         );
         context.pop(true);
@@ -804,7 +814,7 @@ class _TenantBookingDetailsScreenState
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error: ${e.toString()}'),
-            backgroundColor: Colors.red,
+            backgroundColor: tenantToneColor(context, Colors.red),
           ),
         );
       }
@@ -862,9 +872,9 @@ class _TenantBookingDetailsScreenState
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Reserva y pago confirmados exitosamente'),
-            backgroundColor: Colors.green,
+          SnackBar(
+            content: const Text('Reserva y pago confirmados exitosamente'),
+            backgroundColor: tenantToneColor(context, Colors.green),
           ),
         );
         Navigator.of(context).pop(true);
@@ -874,7 +884,7 @@ class _TenantBookingDetailsScreenState
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error al confirmar: ${e.toString()}'),
-            backgroundColor: Colors.red,
+            backgroundColor: tenantToneColor(context, Colors.red),
           ),
         );
       }
@@ -926,9 +936,9 @@ class _TenantBookingDetailsScreenState
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Reserva cancelada exitosamente'),
-            backgroundColor: Colors.green,
+          SnackBar(
+            content: const Text('Reserva cancelada exitosamente'),
+            backgroundColor: tenantToneColor(context, Colors.green),
           ),
         );
         Navigator.of(context).pop(true);
@@ -938,7 +948,7 @@ class _TenantBookingDetailsScreenState
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error al cancelar: ${e.toString()}'),
-            backgroundColor: Colors.red,
+            backgroundColor: tenantToneColor(context, Colors.red),
           ),
         );
       }

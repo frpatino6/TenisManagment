@@ -491,3 +491,58 @@ Lee `AGENTS.md` y las dos últimas entradas de este archivo (009 y diseño). Res
 - `flutter analyze` muestra errores de `mobile/build/ios` y avisos previos; ignorar. Los 60 issues en `tournament_match_result_dialog.dart` son preexistentes (deprecation warnings).
 - Subagentes `general` con `opencode-go/deepseek-v4.1-flash` (fijado en `.opencode/opencode.jsonc`).
 - Responder en español, corto y sencillo; no commitear ni desplegar sin pedirlo.
+
+---
+
+## Handoff: 2026-12-29T13:45:11Z (vidrio en alumno, reservas, profesor y ranking; sin commit)
+
+### Current Task State
+- Llevando el estilo "vidrio" a todas las pantallas. Hecho (sin commit): base común, 4 de reservas, 6 del alumno/movimientos, 8 del profesor y ranking. 765 tests Flutter en verde y analyze sin errores (52 avisos menores).
+- Falta: admin del club (la parte más grande, ~450k tokens), torneos, login/registro/roles, selección de club, ajustes, reportar partido, cuenta de dueño, pago (Wompi/PaymentDialog).
+- La 009 y las homes ya están en `main` (55f2d9d7, PR #217), hecho por otra sesión.
+
+### Key Decisions
+- `FrostedScaffold` (`mobile/lib/core/widgets/frosted_scaffold.dart`): paleta por rol (`frostedPaletteProvider`), no pasarla. `FrostedSurface` sin blur para listas y formularios.
+- Conservar colores de estado, series y medallas, ajustando tono. Nada de texto directo sobre el degradado. `showDialog`/`Theme.of` con un context bajo el scaffold. En tests, sobrescribir `frostedPaletteProvider`.
+- El usuario aprobó ir por partes con agentes Sonnet (código) y Haiku (capturas), anunciando el costo y parando entre partes.
+
+### Modified Files
+- `mobile/lib/core/widgets/frosted_{scaffold,surface,theme,palette_provider}.dart` (nuevos), `frosted_panel.dart`.
+- `mobile/lib/features/{booking,student,balance,professor,ranking}/presentation/**` y sus tests.
+- `mobile/pubspec.yaml` (3.4.0+7), `backend/package.json` y `package-lock.json`: cambios de **otro agente**, no tocar ni incluir.
+
+### Blockers / Open Questions
+- El árbol está en `feature/009-confianza-ranking-torneos` (ya fusionada en `main`, PR #217) con todo sin commit: antes de commitear, mejor crear una rama nueva desde `main`.
+- Sin ver en pantalla: ranking como alumno (pendientes y "mi posición"), el arreglo del recorte del podio y "Solicitar servicio" (no se encontró botón que la abra).
+- El usuario no ha dicho si los filtros de analytics, que ahora bajan de línea y ocupan casi toda la pantalla, deben volver a desplazarse de lado.
+- Login: "Recordar contraseña" se parte en cuatro líneas (arreglar con la parte de login).
+- Preexistente sin tocar: "Reintentar" del perfil de estudiante no hace nada; en "Próximas" tocar una reserva no abre detalle; 2 avisos `cacheExtent`.
+
+### Next Steps
+1. Pantallas del admin (`mobile/lib/features/tenant_admin/presentation/screens/`), en 2-3 agentes con archivos separados; anunciar el costo.
+2. `flutter test` completo una vez y capturas con `admin1@tennis.test` en claro y oscuro.
+3. Torneos, login y ajustes.
+
+### Critical Context
+- Capturas Android: agente con `adb` (`~/development/android-sdk/platform-tools/adb`, `emulator-5554`), `flutter run -d emulator-5554 --flavor dev -t lib/main_dev.dart`, backend `cd backend && npm run dev` (:3000). Tema: con la app en "Automático", `adb shell cmd uimode night yes|no`. Varios intentos de login dan 429 (reiniciar el backend).
+- El emulador se comparte con un agente opencode (worktree `feature/010`): comprobar `pgrep -fl "flutter_tools.* (run|test)|flutter (clean|pub)"` antes; puede desinstalar la app.
+- iOS: `simctl` no permite tocar la pantalla; haría falta un integration test. El usuario canceló ese intento.
+- Al último informe quedaban corriendo `flutter run` y el backend local.
+
+### Model Summary
+- Objetivo: estilo vidrio en todas las pantallas.
+- Hechas reservas, alumno, profesor y ranking; faltan admin, torneos, login, ajustes y otras.
+- Todo sin commit, en la rama de la 009 (ya fusionada).
+- 765 tests en verde.
+- Base: `FrostedScaffold` + `FrostedSurface`.
+- Versiones modificadas por otro agente: no tocar.
+- Emulador compartido.
+- Responder en español, corto y sencillo.
+
+### Handoff Context (paste into next session)
+Lee `AGENTS.md` y esta entrada. Responder en español, corto y sencillo. No commit, push ni deploy sin pedirlo; no revertir cambios ajenos.
+La rama actual es `feature/009-confianza-ranking-torneos`, ya fusionada: crea una nueva desde `main` antes de commitear.
+Siguiente: pantallas del admin con `FrostedScaffold`/`FrostedSurface` (ejemplo: `mobile/lib/features/booking/presentation/screens/professor_schedules_screen.dart`).
+Delegar en agentes Sonnet con brief corto y archivos sin solaparse; anunciar tokens. Verificar: `cd mobile && flutter test && flutter analyze lib test`.
+
+---

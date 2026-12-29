@@ -11,6 +11,9 @@ import '../../../../core/constants/app_strings.dart';
 import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../../domain/models/booking_model.dart';
 import '../../domain/models/service_type.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
+import '../widgets/booking_frosted.dart';
+import '../../../../core/widgets/frosted_palette_provider.dart';
 import '../providers/booking_provider.dart';
 import '../../../preferences/presentation/providers/preferences_provider.dart';
 import '../../../student/presentation/providers/student_provider.dart';
@@ -38,17 +41,13 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
 
     // Validate tenant first
     if (!hasTenant) {
-      return Scaffold(
-        appBar: AppBar(
-          title: Text(
-            'Reservar Clase',
-            style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-          ),
-          centerTitle: true,
+      return FrostedScaffold(
+        title: Text(
+          'Reservar Clase',
+          style: GoogleFonts.inter(fontWeight: FontWeight.w600),
         ),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32.0),
+        body: Builder(
+          builder: (context) => BookingStatePanel(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -88,52 +87,52 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
       );
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Reservar Clase',
-          style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-        ),
-        centerTitle: true,
+    return FrostedScaffold(
+      title: Text(
+        'Reservar Clase',
+        style: GoogleFonts.inter(fontWeight: FontWeight.w600),
       ),
-      body: Column(
-        children: [
-          if (isSuspended)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: TenantSuspendedBanner(
-                message: AppStrings.clubSuspendedActionsDisabled,
+      body: Builder(
+        builder: (context) => Column(
+          children: [
+            if (isSuspended)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: TenantSuspendedBanner(
+                  message: AppStrings.clubSuspendedActionsDisabled,
+                ),
+              ),
+            Expanded(
+              child: professorsAsync.when(
+                data: (professors) {
+                  if (professors.isEmpty) {
+                    return _buildEmptyState(context);
+                  }
+                  // Sort professors: favorites first
+                  final favoriteIds = preferencesAsync.maybeWhen(
+                    data: (prefs) =>
+                        prefs.favoriteProfessors.map((p) => p.id).toSet(),
+                    orElse: () => <String>{},
+                  );
+
+                  final sortedProfessors =
+                      List<ProfessorBookingModel>.from(professors)
+                        ..sort((a, b) {
+                          final aIsFavorite = favoriteIds.contains(a.id);
+                          final bIsFavorite = favoriteIds.contains(b.id);
+                          if (aIsFavorite && !bIsFavorite) return -1;
+                          if (!aIsFavorite && bIsFavorite) return 1;
+                          return 0;
+                        });
+
+                  return _buildContent(context, sortedProfessors, favoriteIds);
+                },
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (error, stackTrace) => _buildErrorState(context, error),
               ),
             ),
-          Expanded(
-            child: professorsAsync.when(
-              data: (professors) {
-                if (professors.isEmpty) {
-                  return _buildEmptyState(context);
-                }
-                // Sort professors: favorites first
-                final favoriteIds = preferencesAsync.maybeWhen(
-                  data: (prefs) =>
-                      prefs.favoriteProfessors.map((p) => p.id).toSet(),
-                  orElse: () => <String>{},
-                );
-
-                final sortedProfessors =
-                    List<ProfessorBookingModel>.from(professors)..sort((a, b) {
-                      final aIsFavorite = favoriteIds.contains(a.id);
-                      final bIsFavorite = favoriteIds.contains(b.id);
-                      if (aIsFavorite && !bIsFavorite) return -1;
-                      if (!aIsFavorite && bIsFavorite) return 1;
-                      return 0;
-                    });
-
-                return _buildContent(context, sortedProfessors, favoriteIds);
-              },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, stackTrace) => _buildErrorState(context, error),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -155,37 +154,50 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Selecciona un profesor',
-            style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w700),
-          ).animate().fadeIn(duration: 400.ms).slideX(begin: -0.2, end: 0),
+          BookingSectionTitle(
+            child: Text(
+              'Selecciona un profesor',
+              style: GoogleFonts.inter(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+              ),
+            ).animate().fadeIn(duration: 400.ms).slideX(begin: -0.2, end: 0),
+          ),
           const Gap(16),
 
           // Favorites section
           if (favoriteProfessors.isNotEmpty) ...[
-            Row(
-              children: [
-                Icon(
-                  Icons.favorite,
-                  size: 20,
-                  color: Theme.of(context).colorScheme.error,
-                ),
-                const Gap(8),
-                Text(
-                  'Mis Favoritos',
-                  style: GoogleFonts.inter(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+            BookingSectionTitle(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.favorite,
+                    size: 20,
                     color: Theme.of(context).colorScheme.error,
                   ),
-                ),
-              ],
+                  const Gap(8),
+                  Text(
+                    'Mis Favoritos',
+                    style: GoogleFonts.inter(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ],
+              ),
             ),
             const Gap(12),
             ...favoriteProfessors.asMap().entries.map((entry) {
               final index = entry.key;
               final professor = entry.value;
-              return _buildProfessorCard(professor, index, isFavorite: true);
+              return _buildProfessorCard(
+                context,
+                professor,
+                index,
+                isFavorite: true,
+              );
             }),
             const Gap(24),
             if (otherProfessors.isNotEmpty)
@@ -203,6 +215,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
               final index = entry.key;
               final professor = entry.value;
               return _buildProfessorCard(
+                context,
                 professor,
                 favoriteProfessors.length + index,
                 isFavorite: false,
@@ -212,23 +225,27 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
 
           if (_selectedProfessor != null) ...[
             const Gap(32),
-            Text(
-              'Tipo de servicio',
-              style: GoogleFonts.inter(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-              ),
-            ).animate().fadeIn(duration: 400.ms).slideX(begin: -0.2, end: 0),
+            BookingSectionTitle(
+              child: Text(
+                'Tipo de servicio',
+                style: GoogleFonts.inter(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
+              ).animate().fadeIn(duration: 400.ms).slideX(begin: -0.2, end: 0),
+            ),
             const Gap(16),
-            _buildServiceTypeSelection(),
+            _buildServiceTypeSelection(context),
             const Gap(32),
-            Text(
-              'Horarios disponibles',
-              style: GoogleFonts.inter(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-              ),
-            ).animate().fadeIn(duration: 400.ms).slideX(begin: -0.2, end: 0),
+            BookingSectionTitle(
+              child: Text(
+                'Horarios disponibles',
+                style: GoogleFonts.inter(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
+              ).animate().fadeIn(duration: 400.ms).slideX(begin: -0.2, end: 0),
+            ),
             const Gap(16),
             _buildScheduleSelection(),
           ],
@@ -240,6 +257,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
   }
 
   Widget _buildProfessorCard(
+    BuildContext context,
     ProfessorBookingModel professor,
     int index, {
     bool isFavorite = false,
@@ -249,14 +267,13 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
     final isSelected = _selectedProfessor?.id == professor.id;
 
     return Card(
-          elevation: isSelected ? 4 : 1,
           margin: const EdgeInsets.only(bottom: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
             side: BorderSide(
               color: isSelected
                   ? colorScheme.primary
-                  : colorScheme.outline.withValues(alpha: 0.2),
+                  : colorScheme.outlineVariant,
               width: isSelected ? 2 : 1,
             ),
           ),
@@ -423,7 +440,11 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                             const Gap(8),
                             Row(
                               children: [
-                                Icon(Icons.star, size: 16, color: Colors.amber),
+                                Icon(
+                                  Icons.star,
+                                  size: 16,
+                                  color: colorScheme.primary,
+                                ),
                                 const Gap(4),
                                 Text(
                                   professor.rating.toStringAsFixed(1),
@@ -465,9 +486,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: colorScheme.secondaryContainer.withValues(
-                              alpha: 0.3,
-                            ),
+                            color: colorScheme.secondaryContainer,
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
                               color: colorScheme.outline.withValues(alpha: 0.1),
@@ -555,7 +574,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
         .slideX(begin: -0.2, end: 0);
   }
 
-  Widget _buildServiceTypeSelection() {
+  Widget _buildServiceTypeSelection(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
@@ -567,14 +586,13 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
         final price = serviceType.getPrice(_selectedProfessor!.pricing);
 
         return Card(
-          elevation: isSelected ? 4 : 1,
           margin: const EdgeInsets.only(bottom: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
             side: BorderSide(
               color: isSelected
                   ? colorScheme.primary
-                  : colorScheme.outline.withValues(alpha: 0.2),
+                  : colorScheme.outlineVariant,
               width: isSelected ? 2 : 1,
             ),
           ),
@@ -685,27 +703,73 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
   Widget _buildScheduleSelection() {
     if (_selectedProfessor == null) return const SizedBox.shrink();
 
-    final schedulesAsync = ref.watch(
-      availableSchedulesProvider(_selectedProfessor!.id),
-    );
+    return Consumer(
+      builder: (context, ref, _) {
+        final isSuspended = ref.watch(currentTenantSuspendedProvider);
 
-    return schedulesAsync.when(
-      data: (schedules) {
-        if (schedules.isEmpty) {
-          return Card(
-            elevation: 1,
+        final schedulesAsync = ref.watch(
+          availableSchedulesProvider(_selectedProfessor!.id),
+        );
+
+        return schedulesAsync.when(
+          data: (schedules) {
+            if (schedules.isEmpty) {
+              return Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.event_busy,
+                        size: 48,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      const Gap(16),
+                      Text(
+                        'No hay horarios disponibles',
+                        style: GoogleFonts.inter(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
+
+            return Column(
+              children: schedules.asMap().entries.map((entry) {
+                final index = entry.key;
+                final schedule = entry.value;
+                return _buildScheduleCard(
+                  context,
+                  schedule,
+                  index,
+                  isSuspended,
+                );
+              }).toList(),
+            );
+          },
+          loading: () => const Center(
+            child: Padding(
+              padding: EdgeInsets.all(32.0),
+              child: CircularProgressIndicator(),
+            ),
+          ),
+          error: (error, stackTrace) => Card(
             child: Padding(
               padding: const EdgeInsets.all(32),
               child: Column(
                 children: [
                   Icon(
-                    Icons.event_busy,
+                    Icons.error_outline,
                     size: 48,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    color: Theme.of(context).colorScheme.error,
                   ),
                   const Gap(16),
                   Text(
-                    'No hay horarios disponibles',
+                    'Error al cargar horarios',
                     style: GoogleFonts.inter(
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
@@ -714,65 +778,28 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                 ],
               ),
             ),
-          );
-        }
-
-        return Column(
-          children: schedules.asMap().entries.map((entry) {
-            final index = entry.key;
-            final schedule = entry.value;
-            return _buildScheduleCard(schedule, index);
-          }).toList(),
+          ),
         );
       },
-      loading: () => const Center(
-        child: Padding(
-          padding: EdgeInsets.all(32.0),
-          child: CircularProgressIndicator(),
-        ),
-      ),
-      error: (error, stackTrace) => Card(
-        elevation: 1,
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            children: [
-              Icon(
-                Icons.error_outline,
-                size: 48,
-                color: Theme.of(context).colorScheme.error,
-              ),
-              const Gap(16),
-              Text(
-                'Error al cargar horarios',
-                style: GoogleFonts.inter(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 
-  Widget _buildScheduleCard(AvailableScheduleModel schedule, int index) {
+  Widget _buildScheduleCard(
+    BuildContext context,
+    AvailableScheduleModel schedule,
+    int index,
+    bool isSuspended,
+  ) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final isSuspended = ref.watch(currentTenantSuspendedProvider);
     final isBookingThisSchedule =
         _isBooking && _selectedSchedule?.id == schedule.id;
 
     return Card(
-          elevation: 1,
           margin: const EdgeInsets.only(bottom: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: BorderSide(
-              color: colorScheme.outline.withValues(alpha: 0.2),
-              width: 1,
-            ),
+            side: BorderSide(color: colorScheme.outlineVariant, width: 1),
           ),
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -870,10 +897,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                         ? const SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2,
-                            ),
+                            child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.check_circle, size: 20),
                     label: Text(
@@ -931,7 +955,6 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
               '¡Clase reservada exitosamente!',
               style: GoogleFonts.inter(),
             ),
-            backgroundColor: Colors.green,
             duration: Timeouts.snackbarSuccess,
           ),
         );
@@ -955,7 +978,10 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
             FriendlyErrorMessage.from(error),
             style: GoogleFonts.inter(),
           ),
-          backgroundColor: Colors.red,
+          backgroundColor: bookingErrorColor(
+            context,
+            ref.read(frostedPaletteProvider),
+          ),
         ),
       );
     }
@@ -965,27 +991,21 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.people_outline,
-              size: 64,
-              color: colorScheme.onSurfaceVariant,
-            ),
-            const Gap(16),
-            Text(
-              'No hay profesores disponibles',
-              style: GoogleFonts.inter(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
+    return BookingStatePanel(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.people_outline,
+            size: 64,
+            color: colorScheme.onSurfaceVariant,
+          ),
+          const Gap(16),
+          Text(
+            'No hay profesores disponibles',
+            style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w600),
+          ),
+        ],
       ),
     );
   }
@@ -994,32 +1014,26 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.error_outline, size: 64, color: colorScheme.error),
-            const Gap(16),
-            Text(
-              'Error al cargar profesores',
-              style: GoogleFonts.inter(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
+    return BookingStatePanel(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.error_outline, size: 64, color: colorScheme.error),
+          const Gap(16),
+          Text(
+            'Error al cargar profesores',
+            style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w600),
+          ),
+          const Gap(8),
+          Text(
+            FriendlyErrorMessage.from(error),
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              color: colorScheme.onSurfaceVariant,
             ),
-            const Gap(8),
-            Text(
-              FriendlyErrorMessage.from(error),
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                color: colorScheme.onSurfaceVariant,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+            textAlign: TextAlign.center,
+          ),
+        ],
       ),
     );
   }

@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tennis_management/features/tenant_admin/domain/models/tenant_payment_model.dart';
 import 'package:tennis_management/features/tenant_admin/presentation/providers/tenant_admin_provider.dart';
 import 'package:tennis_management/features/tenant_admin/presentation/screens/tenant_payments_list_screen.dart';
+import 'package:tennis_management/core/widgets/frosted_palette.dart';
+import 'package:tennis_management/core/widgets/frosted_palette_provider.dart';
 
 void main() {
   testWidgets('shows payments list with refresh action', (tester) async {
@@ -35,6 +37,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          frostedPaletteProvider.overrideWithValue(FrostedPalette.admin),
           tenantPaymentsProvider.overrideWithValue(AsyncValue.data(response)),
         ],
         child: const MaterialApp(home: TenantPaymentsListScreen()),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../providers/student_provider.dart';
 import '../../domain/models/student_payment_model.dart';
@@ -31,50 +32,58 @@ class _StudentPaymentHistoryScreenState
       )),
     );
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Historial de Pagos',
-          style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-        ),
-        actions: [
-          IconButton(
+    return FrostedScaffold(
+      title: Text(
+        'Historial de Pagos',
+        style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+      ),
+      actions: [
+        Builder(
+          builder: (context) => IconButton(
             icon: const Icon(Icons.filter_list),
             onPressed: () => _showFilterSheet(context),
           ),
-        ],
-      ),
-      body: Column(
-        children: [
-          if (_fromDate != null || _toDate != null || _statusFilter != null)
-            _buildActiveFilters(),
-          Expanded(
-            child: historyAsync.when(
-              data: (payments) {
-                if (payments.isEmpty) {
-                  return _buildEmptyState();
-                }
-                return ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: payments.length,
-                  separatorBuilder: (context, index) => const Gap(12),
-                  itemBuilder: (context, index) =>
-                      _buildPaymentItem(payments[index]),
-                );
-              },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, _) => Center(child: Text('Error: $error')),
+        ),
+      ],
+      body: Builder(
+        builder: (context) => Column(
+          children: [
+            if (_fromDate != null || _toDate != null || _statusFilter != null)
+              _buildActiveFilters(),
+            Expanded(
+              child: historyAsync.when(
+                data: (payments) {
+                  if (payments.isEmpty) {
+                    return _buildEmptyState();
+                  }
+                  return ListView.separated(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: payments.length,
+                    separatorBuilder: (context, index) => const Gap(12),
+                    itemBuilder: (context, index) =>
+                        _buildPaymentItem(context, payments[index]),
+                  );
+                },
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (error, _) => Center(
+                  child: FrostedSurface(
+                    margin: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(24),
+                    child: Text('Error: $error'),
+                  ),
+                ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildActiveFilters() {
-    return Container(
+    return FrostedSurface(
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Row(
         children: [
           const Icon(Icons.filter_alt_outlined, size: 16),
@@ -127,17 +136,10 @@ class _StudentPaymentHistoryScreenState
     );
   }
 
-  Widget _buildPaymentItem(StudentPaymentModel payment) {
+  Widget _buildPaymentItem(BuildContext context, StudentPaymentModel payment) {
     final isPaid = payment.status == 'paid';
 
     return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: Theme.of(context).dividerColor.withValues(alpha: 0.1),
-        ),
-      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
@@ -166,7 +168,7 @@ class _StudentPaymentHistoryScreenState
                       fontWeight: FontWeight.w600,
                       fontSize: 14,
                     ),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
@@ -189,7 +191,6 @@ class _StudentPaymentHistoryScreenState
                   style: GoogleFonts.outfit(
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
-                    color: isPaid ? Colors.green : Colors.orange,
                   ),
                 ),
                 Container(
@@ -208,7 +209,6 @@ class _StudentPaymentHistoryScreenState
                     style: GoogleFonts.inter(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
-                      color: isPaid ? Colors.green : Colors.orange,
                     ),
                   ),
                 ),
@@ -222,29 +222,32 @@ class _StudentPaymentHistoryScreenState
 
   Widget _buildEmptyState() {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.history_outlined, size: 64, color: Colors.grey[300]),
-          const Gap(16),
-          Text(
-            'No se encontraron pagos',
-            style: GoogleFonts.inter(
-              fontSize: 16,
-              color: Colors.grey[600],
-              fontWeight: FontWeight.w500,
+      child: FrostedSurface(
+        margin: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.history_outlined, size: 64),
+            const Gap(16),
+            Text(
+              'No se encontraron pagos',
+              style: GoogleFonts.inter(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+              ),
             ),
-          ),
-          if (_fromDate != null || _toDate != null || _statusFilter != null)
-            TextButton(
-              onPressed: () => setState(() {
-                _fromDate = null;
-                _toDate = null;
-                _statusFilter = null;
-              }),
-              child: const Text('Limpiar filtros'),
-            ),
-        ],
+            if (_fromDate != null || _toDate != null || _statusFilter != null)
+              TextButton(
+                onPressed: () => setState(() {
+                  _fromDate = null;
+                  _toDate = null;
+                  _statusFilter = null;
+                }),
+                child: const Text('Limpiar filtros'),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -281,6 +284,7 @@ class _StudentPaymentHistoryScreenState
                   Row(
                     children: [
                       _buildFilterOption(
+                        context,
                         'Todos',
                         null,
                         _statusFilter,
@@ -288,6 +292,7 @@ class _StudentPaymentHistoryScreenState
                       ),
                       const Gap(12),
                       _buildFilterOption(
+                        context,
                         'Aprobados',
                         'paid',
                         _statusFilter,
@@ -295,6 +300,7 @@ class _StudentPaymentHistoryScreenState
                       ),
                       const Gap(12),
                       _buildFilterOption(
+                        context,
                         'Pendientes',
                         'pending',
                         _statusFilter,
@@ -383,6 +389,7 @@ class _StudentPaymentHistoryScreenState
   }
 
   Widget _buildFilterOption(
+    BuildContext context,
     String label,
     String? value,
     String? groupValue,
@@ -409,7 +416,9 @@ class _StudentPaymentHistoryScreenState
             label,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: isSelected ? Colors.white : null,
+              color: isSelected
+                  ? Theme.of(context).colorScheme.onPrimary
+                  : null,
               fontWeight: isSelected ? FontWeight.bold : null,
               fontSize: 12,
             ),

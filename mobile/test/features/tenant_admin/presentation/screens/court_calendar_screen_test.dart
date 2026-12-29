@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:tennis_management/core/widgets/frosted_palette.dart';
+import 'package:tennis_management/core/widgets/frosted_palette_provider.dart';
 import 'package:tennis_management/features/tenant_admin/domain/models/court_calendar_model.dart';
 import 'package:tennis_management/features/tenant_admin/domain/repositories/court_calendar_repository.dart';
 import 'package:tennis_management/features/tenant_admin/presentation/providers/court_calendar_provider.dart';
@@ -18,6 +21,7 @@ class _Repo implements CourtCalendarRepository {
 Widget _app(CourtCalendarModel model) {
   return ProviderScope(
     overrides: [
+      frostedPaletteProvider.overrideWithValue(FrostedPalette.admin),
       courtCalendarRepositoryProvider.overrideWithValue(_Repo(model)),
     ],
     child: const MaterialApp(home: CourtCalendarScreen()),
@@ -25,6 +29,8 @@ Widget _app(CourtCalendarModel model) {
 }
 
 void main() {
+  setUpAll(() => initializeDateFormatting('es'));
+
   testWidgets('muestra una columna por cancha con reservas y bloqueos', (
     tester,
   ) async {

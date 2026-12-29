@@ -1,6 +1,6 @@
 # Diseño 006
 
-Status: Draft
+Status: Done
 
 ## Estado actual (verificado)
 - `EmailService` (nodemailer, SMTP opcional) con métodos solo para leads e invitación; modo log sin credenciales.

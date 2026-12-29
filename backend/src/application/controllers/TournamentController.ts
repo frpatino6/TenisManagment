@@ -19,6 +19,8 @@ import { ITournamentRepository } from '../../domain/repositories/ITournamentRepo
 import { IBracketRepository } from '../../domain/repositories/IBracketRepository';
 import { AuthUserModel } from '../../infrastructure/database/models/AuthUserModel';
 import { StudentModel } from '../../infrastructure/database/models/StudentModel';
+import { TournamentCreateSchema } from '../dtos/tournament';
+import { TournamentUpdateSchema } from '../dtos/tournament';
 
 export class TournamentController {
     private readonly logger = new Logger({ service: 'TournamentController' });
@@ -75,19 +77,14 @@ export class TournamentController {
                 return res.status(400).json({ error: 'X-Tenant-ID header is required' });
             }
 
-            const { name, description, startDate, endDate, categories } = req.body;
-
-            if (!name || !startDate || !endDate || !categories) {
-                return res.status(400).json({ error: 'name, startDate, endDate and categories are required' });
+            const body = TournamentCreateSchema.safeParse(req.body);
+            if (!body.success) {
+                return res.status(400).json({ error: body.error.issues[0].message });
             }
 
             const result = await this.createTournamentUseCase.execute({
                 tenantId,
-                name,
-                description,
-                startDate: new Date(startDate),
-                endDate: new Date(endDate),
-                categories
+                ...body.data
             });
 
             return res.status(201).json(result);
@@ -133,10 +130,15 @@ export class TournamentController {
                 return res.status(400).json({ error: 'X-Tenant-ID header is required' });
             }
 
+            const body = TournamentUpdateSchema.safeParse(req.body);
+            if (!body.success) {
+                return res.status(400).json({ error: body.error.issues[0].message });
+            }
+
             const tournament = await this.updateTournamentUseCase.execute({
                 tournamentId: id,
                 tenantId,
-                updateData: req.body,
+                updateData: body.data,
             });
 
             return res.json(tournament);

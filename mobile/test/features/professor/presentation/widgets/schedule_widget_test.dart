@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:tennis_management/features/professor/presentation/widgets/schedule_widget.dart';
 import 'package:tennis_management/features/professor/presentation/providers/professor_provider.dart';
 import 'package:tennis_management/features/professor/domain/models/class_schedule_model.dart';
+import 'package:tennis_management/features/professor/domain/repositories/professor_repository.dart';
 import 'package:tennis_management/core/providers/tenant_provider.dart';
 import 'package:tennis_management/features/tenant/domain/models/tenant_model.dart';
 
 void main() {
+  setUpAll(() => initializeDateFormatting('es'));
+
   group('ScheduleWidget', () {
     testWidgets('should display schedule widget', (WidgetTester tester) async {
       final container = ProviderContainer(
@@ -141,5 +145,46 @@ void main() {
 
       container.dispose();
     });
+
+    testWidgets('reports the failure when completing a class fails', (
+      tester,
+    ) async {
+      final now = DateTime.now();
+      final repository = _FailingRepository();
+      final container = ProviderContainer(
+        overrides: [
+          scheduleByDateProvider(
+            DateTime(now.year, now.month, now.day),
+          ).overrideWith((ref) async => [buildClass()]),
+          currentTenantProvider.overrideWith(
+            (ref) async => buildTenant(tenantActive: true),
+          ),
+          professorRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await pumpWithTenant(tester, container);
+      await tester.tap(find.byTooltip('Completar clase'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Completar'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Clase completada'), findsNothing);
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.text('Procesando...'), findsNothing);
+    });
   });
+}
+
+class _FailingRepository extends Fake implements ProfessorRepository {
+  @override
+  Future<void> completeClass(
+    String scheduleId, {
+    double? paymentAmount,
+    String? paymentStatus,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    throw Exception('fail');
+  }
 }

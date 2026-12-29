@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/providers/tenant_provider.dart';
 import '../../../../core/providers/tenant_suspension_provider.dart';
 import '../../../../core/constants/app_strings.dart';
@@ -11,6 +10,8 @@ import '../../../../core/interfaces/interfaces.dart';
 import '../../../../features/tenant/infrastructure/providers/tenant_provider_impl.dart';
 import '../providers/professor_provider.dart';
 import '../../../../core/widgets/frosted_panel.dart';
+import '../../../../core/utils/friendly_error_message.dart';
+import 'large_text.dart';
 
 /// Provider for professor's tenants
 final professorTenantsProvider = FutureProvider.autoDispose<List<ITenantInfo>>((
@@ -38,33 +39,19 @@ class TenantSelectorWidget extends ConsumerWidget {
       professorTenantsProvider,
     );
 
-    return tenantsAsync.when(
-      data: (tenants) {
-        return _buildSelectorCard(
-          context,
-          ref,
-          colorScheme,
-          currentTenantId,
-          currentTenant,
-          tenantsAsync,
-        );
-      },
-      loading: () => _buildSelectorCard(
-        context,
-        ref,
-        colorScheme,
-        currentTenantId,
-        currentTenant,
-        tenantsAsync,
-      ),
-      error: (error, stackTrace) => _buildSelectorCard(
-        context,
-        ref,
-        colorScheme,
-        currentTenantId,
-        currentTenant,
-        tenantsAsync,
-      ),
+    final tenants = tenantsAsync.value;
+    final isHidden = tenants == null
+        ? !tenantsAsync.hasError
+        : tenants.length == 1;
+    if (isHidden) return const SizedBox.shrink();
+
+    return _buildSelectorCard(
+      context,
+      ref,
+      colorScheme,
+      currentTenantId,
+      currentTenant,
+      tenantsAsync,
     );
   }
 
@@ -93,12 +80,15 @@ class TenantSelectorWidget extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          '¿En qué centro trabajas hoy?',
-                          style: GoogleFonts.inter(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: colorScheme.onSurface,
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            '¿En qué centro trabajas hoy?',
+                            style: GoogleFonts.inter(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: colorScheme.onSurface,
+                            ),
                           ),
                         ),
                         const Gap(4),
@@ -133,6 +123,7 @@ class TenantSelectorWidget extends ConsumerWidget {
                   IconButton(
                     style: FrostedPanel.buttonStyle(context),
                     icon: const Icon(Icons.arrow_drop_down),
+                    tooltip: 'Seleccionar centro',
                     onPressed: () => _showTenantSelectorDialog(context, ref),
                   ),
                 ],
@@ -178,6 +169,22 @@ class TenantSelectorWidget extends ConsumerWidget {
                       matchingTenants.isNotEmpty
                       ? matchingTenants.first
                       : tenants.first;
+
+                  final large = isLargeText(context);
+                  final changeButton = tenants.length > 1
+                      ? OutlinedButton(
+                          style: FrostedPanel.buttonStyle(context),
+                          onPressed: () =>
+                              _showTenantSelectorDialog(context, ref),
+                          child: Text(
+                            'Cambiar',
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        )
+                      : null;
 
                   return Column(
                     children: [
@@ -229,7 +236,6 @@ class TenantSelectorWidget extends ConsumerWidget {
                                       Flexible(
                                         child: Text(
                                           currentTenantModel.name,
-                                          overflow: TextOverflow.ellipsis,
                                           style: GoogleFonts.inter(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w600,
@@ -240,11 +246,15 @@ class TenantSelectorWidget extends ConsumerWidget {
                                     ],
                                   ),
                                   const Gap(2),
-                                  Text(
-                                    currentTenantModel.slug,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 11,
-                                      color: colorScheme.onSurface,
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      currentTenantModel.slug,
+                                      softWrap: false,
+                                      style: GoogleFonts.inter(
+                                        fontSize: 11,
+                                        color: colorScheme.onSurface,
+                                      ),
                                     ),
                                   ),
                                   if (currentTenantModel.isSuspended)
@@ -259,22 +269,14 @@ class TenantSelectorWidget extends ConsumerWidget {
                                 ],
                               ),
                             ),
-                            if (tenants.length > 1)
-                              OutlinedButton(
-                                style: FrostedPanel.buttonStyle(context),
-                                onPressed: () =>
-                                    _showTenantSelectorDialog(context, ref),
-                                child: Text(
-                                  'Cambiar',
-                                  style: GoogleFonts.inter(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
+                            if (changeButton != null && !large) changeButton,
                           ],
                         ),
                       ),
+                      if (changeButton != null && large) ...[
+                        const Gap(12),
+                        changeButton,
+                      ],
                       const Gap(12),
                       Container(
                         padding: const EdgeInsets.all(12),
@@ -330,7 +332,8 @@ class TenantSelectorWidget extends ConsumerWidget {
                       const Gap(8),
                       Expanded(
                         child: Text(
-                          'Error al cargar centros: ${error.toString()}',
+                          'No pudimos cargar los centros. '
+                          '${FriendlyErrorMessage.from(error)}',
                           style: GoogleFonts.inter(
                             fontSize: 12,
                             color: colorScheme.onErrorContainer,
@@ -345,7 +348,7 @@ class TenantSelectorWidget extends ConsumerWidget {
           );
         },
       ),
-    ).animate().fadeIn(duration: 300.ms).slideY(begin: 0.1, end: 0);
+    );
   }
 
   static Widget _buildDefaultIcon(ColorScheme colorScheme) {
@@ -506,7 +509,8 @@ class TenantSelectorWidget extends ConsumerWidget {
                         ),
                       ),
                       error: (error, stackTrace) => Text(
-                        'Error al cargar centros: ${error.toString()}',
+                        'No pudimos cargar los centros. '
+                        '${FriendlyErrorMessage.from(error)}',
                         style: TextStyle(color: colorScheme.error),
                       ),
                     ),

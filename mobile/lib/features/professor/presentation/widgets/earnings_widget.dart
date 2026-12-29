@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
+import '../../../../core/utils/club_time.dart';
+import '../../../../core/utils/friendly_error_message.dart';
+import 'large_text.dart';
 import '../providers/professor_provider.dart';
 import '../../../../core/widgets/frosted_panel.dart';
 import '../../../../core/utils/currency_utils.dart';
@@ -45,25 +49,38 @@ class EarningsWidget extends ConsumerWidget {
                     top: Radius.circular(24),
                   ),
                 ),
-                child: Row(
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
                   children: [
-                    Icon(
-                      Icons.attach_money_outlined,
-                      color: FrostedInk.of(context).accent,
-                      size: 20,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.attach_money_outlined,
+                          color: FrostedInk.of(context).accent,
+                          size: 20,
+                        ),
+                        const Gap(8),
+                        Flexible(
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              'Ganancias',
+                              style: GoogleFonts.inter(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: FrostedInk.of(context).ink,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const Gap(8),
                     Text(
-                      'Ganancias del Mes',
-                      style: GoogleFonts.inter(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: FrostedInk.of(context).ink,
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      'Noviembre 2024',
+                      _currentMonthLabel(),
                       style: GoogleFonts.inter(
                         fontSize: 14,
                         color: FrostedInk.of(context).ink,
@@ -77,28 +94,22 @@ class EarningsWidget extends ConsumerWidget {
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildEarningCard(
-                            context,
-                            'Cobrado del mes',
-                            CurrencyUtils.format(monthlyEarnings),
-                            Icons.trending_up,
-                            Colors.green,
-                          ),
-                        ),
-                        const Gap(12),
-                        Expanded(
-                          child: _buildEarningCard(
-                            context,
-                            'Cobrado semana',
-                            CurrencyUtils.format(weeklyEarnings),
-                            Icons.calendar_today,
-                            FrostedInk.of(context).accent,
-                          ),
-                        ),
-                      ],
+                    _buildPair(
+                      context,
+                      _buildEarningCard(
+                        context,
+                        'Cobrado este mes',
+                        CurrencyUtils.format(monthlyEarnings),
+                        Icons.trending_up,
+                        Colors.green,
+                      ),
+                      _buildEarningCard(
+                        context,
+                        'Cobrado esta semana',
+                        CurrencyUtils.format(weeklyEarnings),
+                        Icons.calendar_today,
+                        FrostedInk.of(context).accent,
+                      ),
                     ),
 
                     const Gap(12),
@@ -106,10 +117,13 @@ class EarningsWidget extends ConsumerWidget {
                     const Gap(16),
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Text(
-                        'Por cobrar',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: FrostedInk.of(context).ink,
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          'Por cobrar',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: FrostedInk.of(context).ink,
+                          ),
                         ),
                       ),
                     ),
@@ -119,26 +133,20 @@ class EarningsWidget extends ConsumerWidget {
 
                     const Gap(16),
 
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildStatCard(
-                            context,
-                            'Clases del Mes',
-                            classesThisMonth.toString(),
-                            Icons.sports_tennis,
-                          ),
-                        ),
-                        const Gap(12),
-                        Expanded(
-                          child: _buildStatCard(
-                            context,
-                            'Promedio/Clase',
-                            CurrencyUtils.format(averagePerClass),
-                            Icons.analytics_outlined,
-                          ),
-                        ),
-                      ],
+                    _buildPair(
+                      context,
+                      _buildStatCard(
+                        context,
+                        'Clases del Mes',
+                        classesThisMonth.toString(),
+                        Icons.sports_tennis,
+                      ),
+                      _buildStatCard(
+                        context,
+                        'Promedio/Clase',
+                        CurrencyUtils.format(averagePerClass),
+                        Icons.analytics_outlined,
+                      ),
                     ),
 
                     const Gap(16),
@@ -146,9 +154,7 @@ class EarningsWidget extends ConsumerWidget {
                     SizedBox(
                       width: double.infinity,
                       child: OutlinedButton.icon(
-                        onPressed: () {
-                          // TODO: Navegar a detalles de ganancias
-                        },
+                        onPressed: () => context.push('/analytics-dashboard'),
                         icon: const Icon(Icons.bar_chart_outlined),
                         label: Text(
                           'Ver detalles completos',
@@ -159,7 +165,7 @@ class EarningsWidget extends ConsumerWidget {
                           emphasized: true,
                         ),
                       ),
-                    ).animate().fadeIn(duration: 400.ms, delay: 300.ms),
+                    ),
                   ],
                 ),
               ),
@@ -180,12 +186,42 @@ class EarningsWidget extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.all(32),
             child: Text(
-              'Error al cargar ganancias: $error',
+              'No pudimos cargar las ganancias. '
+              '${FriendlyErrorMessage.from(error)}',
+              textAlign: TextAlign.center,
               style: GoogleFonts.inter(color: FrostedInk.of(context).danger),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  String _currentMonthLabel() {
+    final label = DateFormat('MMMM yyyy', 'es').format(clubNow());
+    return '${label[0].toUpperCase()}${label.substring(1)}';
+  }
+
+  Widget _buildPair(BuildContext context, Widget first, Widget second) {
+    if (isLargeText(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [first, const Gap(12), second],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: first),
+        const Gap(12),
+        Expanded(child: second),
+      ],
+    );
+  }
+
+  Widget _buildValue(String value, TextStyle? style) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(value, softWrap: false, style: style),
     );
   }
 
@@ -197,38 +233,35 @@ class EarningsWidget extends ConsumerWidget {
     Color color,
   ) {
     return Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: FrostedInk.of(context).well,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: color.withValues(alpha: 0.5)),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: FrostedInk.of(context).well,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: FrostedInk.of(context).ink, size: 24),
+          const Gap(8),
+          _buildValue(
+            amount,
+            GoogleFonts.inter(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: FrostedInk.of(context).ink,
+            ),
           ),
-          child: Column(
-            children: [
-              Icon(icon, color: FrostedInk.of(context).ink, size: 24),
-              const Gap(8),
-              Text(
-                amount,
-                style: GoogleFonts.inter(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: FrostedInk.of(context).ink,
-                ),
-              ),
-              Text(
-                title,
-                style: GoogleFonts.inter(
-                  fontSize: 12,
-                  color: FrostedInk.of(context).ink,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
+          Text(
+            title,
+            style: GoogleFonts.inter(
+              fontSize: 12,
+              color: FrostedInk.of(context).ink,
+            ),
+            textAlign: TextAlign.center,
           ),
-        )
-        .animate()
-        .scale(duration: 400.ms, curve: Curves.easeOut)
-        .fadeIn(duration: 400.ms);
+        ],
+      ),
+    );
   }
 
   Widget _buildAmountRow(BuildContext context, String label, double amount) {
@@ -237,15 +270,20 @@ class EarningsWidget extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: textTheme.bodyMedium?.copyWith(color: ink)),
-          Text(
-            CurrencyUtils.format(amount),
-            style: textTheme.titleMedium?.copyWith(color: ink),
-          ),
-        ],
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          children: [
+            Text(label, style: textTheme.bodyMedium?.copyWith(color: ink)),
+            _buildValue(
+              CurrencyUtils.format(amount),
+              textTheme.titleMedium?.copyWith(color: ink),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -266,9 +304,9 @@ class EarningsWidget extends ConsumerWidget {
         children: [
           Icon(icon, color: FrostedInk.of(context).accent, size: 20),
           const Gap(4),
-          Text(
+          _buildValue(
             value,
-            style: GoogleFonts.inter(
+            GoogleFonts.inter(
               fontSize: 16,
               fontWeight: FontWeight.w600,
               color: FrostedInk.of(context).ink,
@@ -281,11 +319,9 @@ class EarningsWidget extends ConsumerWidget {
               color: FrostedInk.of(context).ink,
             ),
             textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
-    ).animate().fadeIn(duration: 400.ms, delay: 200.ms);
+    );
   }
 }

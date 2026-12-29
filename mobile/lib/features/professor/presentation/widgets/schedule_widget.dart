@@ -9,6 +9,7 @@ import '../../../../core/providers/tenant_provider.dart';
 import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../providers/professor_provider.dart';
 import '../../../../core/widgets/frosted_panel.dart';
+import '../../../../core/widgets/frosted_group_panel.dart';
 import 'large_text.dart';
 
 class ScheduleWidget extends ConsumerStatefulWidget {
@@ -87,10 +88,6 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: ink.well,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
       child: Column(
         children: [
           Row(
@@ -164,121 +161,125 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
     return scheduleAsync.when(
       data: (todayClasses) {
         if (todayClasses.isEmpty) {
-          return FrostedPanel(
-            child: Column(
-              children: [
-                _buildHeader(context, 0),
+          return _buildPanel([
+            Builder(builder: (context) => _buildHeader(context, 0)),
 
-                Container(
-                  padding: const EdgeInsets.all(32),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.event_available_outlined,
-                        size: 48,
+            Builder(
+              builder: (context) => Container(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.event_available_outlined,
+                      size: 48,
+                      color: FrostedInk.of(context).ink,
+                    ),
+                    const Gap(16),
+                    Text(
+                      _getEmptyMessage(),
+                      style: GoogleFonts.inter(
+                        fontSize: 16,
                         color: FrostedInk.of(context).ink,
                       ),
-                      const Gap(16),
-                      Text(
-                        _getEmptyMessage(),
-                        style: GoogleFonts.inter(
-                          fontSize: 16,
-                          color: FrostedInk.of(context).ink,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
-          );
+          ]);
         }
 
-        return FrostedPanel(
-          child: Column(
-            children: [
-              if (ref.watch(currentTenantSuspendedProvider))
-                const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: TenantSuspendedBanner(
-                    message: AppStrings.clubSuspendedScheduleReadOnly,
-                  ),
-                ),
-              _buildHeader(context, todayClasses.length),
-
-              ...(_showAll ? todayClasses : todayClasses.take(3).toList())
-                  .asMap()
-                  .entries
-                  .map((entry) {
-                    final index = entry.key;
-                    final classData = entry.value;
-                    final isLast = _showAll
-                        ? index == todayClasses.length - 1
-                        : index == 2 || index == todayClasses.length - 1;
-
-                    return _buildClassItem(context, classData, isLast: isLast);
-                  }),
-
-              if (todayClasses.length > 3)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      top: BorderSide(
-                        color: FrostedInk.of(
-                          context,
-                        ).ink.withValues(alpha: 0.15),
-                        width: 1,
-                      ),
-                    ),
-                  ),
-                  child: OutlinedButton.icon(
-                    onPressed: _toggleShowAll,
-                    style: FrostedPanel.buttonStyle(context),
-                    icon: Icon(
-                      _showAll ? Icons.expand_less : Icons.expand_more,
-                      size: 20,
-                    ),
-                    label: Text(
-                      _showAll
-                          ? 'Ver menos'
-                          : 'Ver ${todayClasses.length - 3} más',
-                      style: GoogleFonts.inter(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+        return _buildPanel([
+          if (ref.watch(currentTenantSuspendedProvider))
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: TenantSuspendedBanner(
+                message: AppStrings.clubSuspendedScheduleReadOnly,
+              ),
+            ),
+          Builder(
+            builder: (context) => _buildHeader(context, todayClasses.length),
           ),
-        );
+
+          ...(_showAll ? todayClasses : todayClasses.take(3).toList())
+              .asMap()
+              .entries
+              .map((entry) {
+                final index = entry.key;
+                final classData = entry.value;
+                final isLast = _showAll
+                    ? index == todayClasses.length - 1
+                    : index == 2 || index == todayClasses.length - 1;
+
+                return Builder(
+                  builder: (context) =>
+                      _buildClassItem(context, classData, isLast: isLast),
+                );
+              }),
+
+          if (todayClasses.length > 3)
+            Builder(
+              builder: (context) => Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(
+                      color: FrostedInk.of(context).ink.withValues(alpha: 0.15),
+                      width: 1,
+                    ),
+                  ),
+                ),
+                child: OutlinedButton.icon(
+                  onPressed: _toggleShowAll,
+                  style: FrostedPanel.buttonStyle(context),
+                  icon: Icon(
+                    _showAll ? Icons.expand_less : Icons.expand_more,
+                    size: 20,
+                  ),
+                  label: Text(
+                    _showAll
+                        ? 'Ver menos'
+                        : 'Ver ${todayClasses.length - 3} más',
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ]);
       },
-      loading: () => FrostedPanel(
-        child: const Center(
+      loading: () => _buildPanel(const [
+        Center(
           child: Padding(
             padding: EdgeInsets.all(32),
             child: CircularProgressIndicator(),
           ),
         ),
-      ),
-      error: (error, stackTrace) => FrostedPanel(
-        child: Center(
+      ]),
+      error: (error, stackTrace) => _buildPanel([
+        Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
-            child: Text(
-              'No pudimos cargar los horarios. '
-              '${FriendlyErrorMessage.from(error)}',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.inter(color: FrostedInk.of(context).danger),
+            child: Builder(
+              builder: (context) => Text(
+                'No pudimos cargar los horarios. '
+                '${FriendlyErrorMessage.from(error)}',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(color: FrostedInk.of(context).danger),
+              ),
             ),
           ),
         ),
-      ),
+      ]),
     );
   }
+
+  Widget _buildPanel(List<Widget> children) =>
+      FrostedGroupPanel(title: 'Clases', children: children);
 
   Widget _buildClassItem(
     BuildContext context,

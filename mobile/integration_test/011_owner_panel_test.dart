@@ -69,7 +69,7 @@ void main() {
 
     await login(tester, 'super', 'Panel del dueño');
     expect(find.text('Mi Balance'), findsNothing);
-    expect(find.text('Accesos Rápidos'), findsNothing);
+    expect(find.text('Día a día'), findsNothing);
     await tap(tester, find.text('Clubes'));
     await waitFor(tester, find.text(clubName));
     await shot(tester, '01-clubes');

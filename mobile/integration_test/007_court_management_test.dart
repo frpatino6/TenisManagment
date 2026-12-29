@@ -383,8 +383,8 @@ void main() {
       final blockReason = '$_prefix bloqueo-ui';
 
       await uiStep('abrir gestión de canchas', () async {
-        await login(tester, 'admin1', 'Accesos Rápidos');
-        await press(tester, find.text('Gestionar canchas'));
+        await login(tester, 'admin1', 'Día a día');
+        await press(tester, find.text('Canchas'));
         await mustSee(tester, find.text('Gestión de Canchas'));
       });
 
@@ -418,8 +418,8 @@ void main() {
 
       await uiStep('7b crear bloqueo desde la app', () async {
         await goBack(tester);
-        await mustSee(tester, find.text('Accesos Rápidos'));
-        await press(tester, find.text('Gestionar canchas'));
+        await mustSee(tester, find.text('Día a día'));
+        await press(tester, find.text('Canchas'));
         await mustSee(tester, find.text('Gestión de Canchas'));
         await openCourtMenu(tester, nameB);
         await press(tester, find.text('Bloqueos'));

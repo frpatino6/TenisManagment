@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tennis_management/core/widgets/action_tile_grid.dart';
+import 'package:tennis_management/core/widgets/frosted_panel.dart';
 import 'package:tennis_management/features/home/presentation/widgets/quick_actions_grid.dart';
 import 'package:tennis_management/features/auth/domain/models/user_model.dart';
 
@@ -25,7 +26,7 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.byType(Card), findsNWidgets(6));
+      expect(find.byType(FrostedIconWell), findsNWidgets(6));
     });
 
     testWidgets('should open ranking from student quick actions', (
@@ -83,10 +84,10 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.byType(Card), findsNWidgets(4));
+      expect(find.byType(FrostedIconWell), findsNWidgets(4));
     });
 
-    testWidgets('should not add extra top space or card margins', (
+    testWidgets('should not add its own glass or subtitles', (
       WidgetTester tester,
     ) async {
       const user = UserModel(
@@ -97,38 +98,13 @@ void main() {
       );
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: MediaQuery(
-              data: const MediaQueryData(padding: EdgeInsets.only(top: 44)),
-              child: SingleChildScrollView(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text('Acciones Rápidas'),
-                    Gap(12),
-                    QuickActionsGrid(user: user),
-                  ],
-                ),
-              ),
-            ),
-          ),
+        const MaterialApp(
+          home: Scaffold(body: QuickActionsGrid(user: user)),
         ),
       );
-      await tester.pumpAndSettle();
 
-      final cards = tester.widgetList<Card>(find.byType(Card)).toList();
-      expect(cards, isNotEmpty);
-      for (final card in cards) {
-        expect(card.margin, EdgeInsets.zero);
-      }
-
-      final titleBottom = tester
-          .getBottomLeft(find.text('Acciones Rápidas'))
-          .dy;
-      final firstCardTop = tester.getTopLeft(find.byType(Card).first).dy;
-      expect(firstCardTop - titleBottom, closeTo(12, 0.5));
+      expect(find.byType(FrostedPanel), findsNothing);
+      expect(find.text('Revisa tu saldo'), findsNothing);
     });
   });
 }

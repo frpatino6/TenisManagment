@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tennis_management/core/widgets/frosted_panel.dart';
 import 'package:tennis_management/features/tenant_admin/domain/models/day_summary_model.dart';
 import 'package:tennis_management/features/tenant_admin/presentation/providers/tenant_admin_provider.dart';
 import 'package:tennis_management/features/tenant_admin/presentation/widgets/day_summary_card.dart';
@@ -20,6 +21,7 @@ void main() {
 
   Widget app(Future<DaySummaryModel> Function() buildSummary) {
     return ProviderScope(
+      retry: (_, _) => null,
       overrides: [daySummaryProvider.overrideWith((ref) => buildSummary())],
       child: const MaterialApp(
         home: Scaffold(body: SingleChildScrollView(child: DaySummaryCard())),
@@ -33,8 +35,8 @@ void main() {
     await tester.pumpWidget(app(() async => summary));
     await tester.pumpAndSettle();
 
-    expect(find.text('Resumen del día'), findsOneWidget);
-    expect(find.text('Reservas'), findsOneWidget);
+    expect(find.text('Resumen de hoy'), findsOneWidget);
+    expect(find.text('Reservas de hoy'), findsOneWidget);
     expect(find.text('6'), findsOneWidget);
     expect(find.text('Confirmadas'), findsOneWidget);
     expect(find.text('4'), findsOneWidget);
@@ -48,22 +50,47 @@ void main() {
     expect(find.text(r'$30.000'), findsOneWidget);
   });
 
-  testWidgets('shows empty state when there are no bookings', (tester) async {
+  testWidgets('shows money values even when there are no bookings', (
+    tester,
+  ) async {
     const empty = DaySummaryModel(
       date: '2026-12-29',
       totalBookings: 0,
       confirmedBookings: 0,
       pendingBookings: 0,
-      collected: 0,
-      receivable: 0,
-      studentCredit: 0,
+      collected: 7000,
+      receivable: 8000,
+      studentCredit: 9000,
     );
 
     await tester.pumpWidget(app(() async => empty));
     await tester.pumpAndSettle();
 
-    expect(find.text('Resumen del día'), findsOneWidget);
-    expect(find.text('Sin datos'), findsOneWidget);
+    expect(find.text('Sin datos'), findsNothing);
+    expect(find.text(r'$7.000'), findsOneWidget);
+    expect(find.text(r'$8.000'), findsOneWidget);
+    expect(find.text(r'$9.000'), findsOneWidget);
+    expect(find.byType(FrostedPanel), findsOneWidget);
+  });
+
+  testWidgets('retries after an error', (tester) async {
+    var calls = 0;
+
+    await tester.pumpWidget(
+      app(() async {
+        calls++;
+        if (calls == 1) throw Exception('boom');
+        return summary;
+      }),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.textContaining('boom'), findsNothing);
+    await tester.tap(find.text('Reintentar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(r'$120.000'), findsOneWidget);
   });
 
   testWidgets('shows loading indicator while loading', (tester) async {
@@ -73,6 +100,6 @@ void main() {
     await tester.pump();
 
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.text('Resumen del día'), findsOneWidget);
+    expect(find.text('Resumen de hoy'), findsOneWidget);
   });
 }

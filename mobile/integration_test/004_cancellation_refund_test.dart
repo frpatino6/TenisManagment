@@ -123,7 +123,7 @@ void main() {
     debugPrint('CHECK profesor-devuelve-todo: OK');
     await logout(tester);
 
-    await login(tester, 'admin1', 'Accesos Rápidos');
+    await login(tester, 'admin1', 'Día a día');
     before = await fixture.balance();
     await tap(tester, find.text('Reservas'));
     final card = find.byWidgetPredicate(
@@ -152,13 +152,13 @@ void main() {
     debugPrint('CHECK admin-devuelve-todo: OK');
 
     await back(tester);
-    await waitFor(tester, find.text('Accesos Rápidos'));
+    await waitFor(tester, find.text('Día a día'));
     await tester.drag(
       find.byType(SingleChildScrollView).first,
       const Offset(0, 2000),
     );
     await wait(tester, 2);
-    await tap(tester, find.text('Configurar Centro'));
+    await tap(tester, find.text('Configurar centro'));
     await tap(tester, find.text('Cancelaciones'));
     final field = find.byWidgetPredicate(
       (w) =>

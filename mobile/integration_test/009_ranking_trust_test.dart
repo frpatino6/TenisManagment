@@ -293,7 +293,7 @@ void main() {
         );
         expect(rowOf(before, ids['est2']!), isNotNull);
 
-        await login(tester, 'admin1', 'Accesos Rápidos');
+        await login(tester, 'admin1', 'Día a día');
         await waitFor(tester, find.text('Partidos por validar'));
         await waitFor(tester, find.textContaining(_scoreExpired));
         expect(find.textContaining('Reportó: ${names['est1']}'), findsWidgets);

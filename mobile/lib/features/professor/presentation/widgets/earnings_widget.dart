@@ -9,6 +9,7 @@ import '../../../../core/utils/friendly_error_message.dart';
 import 'large_text.dart';
 import '../providers/professor_provider.dart';
 import '../../../../core/widgets/frosted_panel.dart';
+import '../../../../core/widgets/frosted_group_panel.dart';
 import '../../../../core/utils/currency_utils.dart';
 
 class EarningsWidget extends ConsumerWidget {
@@ -16,7 +17,6 @@ class EarningsWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final earningsAsync = ref.watch(earningsStatsProvider);
 
     return earningsAsync.when(
@@ -37,143 +37,100 @@ class EarningsWidget extends ConsumerWidget {
             ? monthlyEarnings / classesThisMonth
             : 0.0;
 
-        return FrostedPanel(
-          child: Column(
-            children: [
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: FrostedInk.of(context).well,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(24),
+        return _buildPanel(
+          trailing: Builder(
+            builder: (context) => Text(
+              _currentMonthLabel(),
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                color: FrostedInk.of(context).ink,
+              ),
+            ),
+          ),
+          child: Builder(
+            builder: (context) => Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  _buildPair(
+                    context,
+                    _buildEarningCard(
+                      context,
+                      'Cobrado este mes',
+                      CurrencyUtils.format(monthlyEarnings),
+                      Icons.trending_up,
+                      Colors.green,
+                    ),
+                    _buildEarningCard(
+                      context,
+                      'Cobrado esta semana',
+                      CurrencyUtils.format(weeklyEarnings),
+                      Icons.calendar_today,
+                      FrostedInk.of(context).accent,
+                    ),
                   ),
-                ),
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.attach_money_outlined,
-                          color: FrostedInk.of(context).accent,
-                          size: 20,
+
+                  const Gap(12),
+                  _buildAmountRow(context, 'Cobrado total', totalEarnings),
+                  const Gap(16),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        'Por cobrar',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color: FrostedInk.of(context).ink,
                         ),
-                        const Gap(8),
-                        Flexible(
-                          child: Semantics(
-                            header: true,
-                            child: Text(
-                              'Ganancias',
-                              style: GoogleFonts.inter(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: FrostedInk.of(context).ink,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      _currentMonthLabel(),
-                      style: GoogleFonts.inter(
-                        fontSize: 14,
-                        color: FrostedInk.of(context).ink,
                       ),
                     ),
-                  ],
-                ),
-              ),
+                  ),
+                  _buildAmountRow(context, 'Del mes', pendingMonthly),
+                  _buildAmountRow(context, 'De la semana', pendingWeekly),
+                  _buildAmountRow(context, 'Total', pendingTotal),
 
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    _buildPair(
+                  const Gap(16),
+
+                  _buildPair(
+                    context,
+                    _buildStatCard(
                       context,
-                      _buildEarningCard(
-                        context,
-                        'Cobrado este mes',
-                        CurrencyUtils.format(monthlyEarnings),
-                        Icons.trending_up,
-                        Colors.green,
-                      ),
-                      _buildEarningCard(
-                        context,
-                        'Cobrado esta semana',
-                        CurrencyUtils.format(weeklyEarnings),
-                        Icons.calendar_today,
-                        FrostedInk.of(context).accent,
-                      ),
+                      'Clases del Mes',
+                      classesThisMonth.toString(),
+                      Icons.sports_tennis,
                     ),
-
-                    const Gap(12),
-                    _buildAmountRow(context, 'Cobrado total', totalEarnings),
-                    const Gap(16),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Semantics(
-                        header: true,
-                        child: Text(
-                          'Por cobrar',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            color: FrostedInk.of(context).ink,
-                          ),
-                        ),
-                      ),
-                    ),
-                    _buildAmountRow(context, 'Del mes', pendingMonthly),
-                    _buildAmountRow(context, 'De la semana', pendingWeekly),
-                    _buildAmountRow(context, 'Total', pendingTotal),
-
-                    const Gap(16),
-
-                    _buildPair(
+                    _buildStatCard(
                       context,
-                      _buildStatCard(
-                        context,
-                        'Clases del Mes',
-                        classesThisMonth.toString(),
-                        Icons.sports_tennis,
+                      'Promedio/Clase',
+                      CurrencyUtils.format(averagePerClass),
+                      Icons.analytics_outlined,
+                    ),
+                  ),
+
+                  const Gap(16),
+
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => context.push('/analytics-dashboard'),
+                      icon: const Icon(Icons.bar_chart_outlined),
+                      label: Text(
+                        'Ver detalles completos',
+                        style: GoogleFonts.inter(fontWeight: FontWeight.w500),
                       ),
-                      _buildStatCard(
+                      style: FrostedPanel.buttonStyle(
                         context,
-                        'Promedio/Clase',
-                        CurrencyUtils.format(averagePerClass),
-                        Icons.analytics_outlined,
+                        emphasized: true,
                       ),
                     ),
-
-                    const Gap(16),
-
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () => context.push('/analytics-dashboard'),
-                        icon: const Icon(Icons.bar_chart_outlined),
-                        label: Text(
-                          'Ver detalles completos',
-                          style: GoogleFonts.inter(fontWeight: FontWeight.w500),
-                        ),
-                        style: FrostedPanel.buttonStyle(
-                          context,
-                          emphasized: true,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         );
       },
-      loading: () => FrostedPanel(
+      loading: () => _buildPanel(
         child: const Center(
           child: Padding(
             padding: EdgeInsets.all(32),
@@ -181,21 +138,30 @@ class EarningsWidget extends ConsumerWidget {
           ),
         ),
       ),
-      error: (error, stackTrace) => FrostedPanel(
+      error: (error, stackTrace) => _buildPanel(
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
-            child: Text(
-              'No pudimos cargar las ganancias. '
-              '${FriendlyErrorMessage.from(error)}',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.inter(color: FrostedInk.of(context).danger),
+            child: Builder(
+              builder: (context) => Text(
+                'No pudimos cargar las ganancias. '
+                '${FriendlyErrorMessage.from(error)}',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(color: FrostedInk.of(context).danger),
+              ),
             ),
           ),
         ),
       ),
     );
   }
+
+  Widget _buildPanel({required Widget child, Widget? trailing}) =>
+      FrostedGroupPanel(
+        title: 'Ganancias',
+        trailing: trailing,
+        children: [child],
+      );
 
   String _currentMonthLabel() {
     final label = DateFormat('MMMM yyyy', 'es').format(clubNow());

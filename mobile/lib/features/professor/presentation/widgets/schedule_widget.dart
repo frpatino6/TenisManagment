@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/utils/friendly_error_message.dart';
@@ -10,6 +9,7 @@ import '../../../../core/providers/tenant_provider.dart';
 import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../providers/professor_provider.dart';
 import '../../../../core/widgets/frosted_panel.dart';
+import 'large_text.dart';
 
 class ScheduleWidget extends ConsumerStatefulWidget {
   const ScheduleWidget({super.key});
@@ -68,8 +68,93 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
     } else if (selected == today.subtract(const Duration(days: 1))) {
       return 'Ayer';
     } else {
-      return DateFormat('EEE d MMM').format(_selectedDate);
+      return DateFormat('EEE d MMM', 'es').format(_selectedDate);
     }
+  }
+
+  String _getEmptyMessage() {
+    return switch (_getDateLabel()) {
+      'Hoy' => 'No tienes clases programadas para hoy',
+      'Mañana' => 'No tienes clases programadas para mañana',
+      'Ayer' => 'No tuviste clases ayer',
+      final date => 'No tienes clases programadas el $date',
+    };
+  }
+
+  Widget _buildHeader(BuildContext context, int count) {
+    final ink = FrostedInk.of(context);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: ink.well,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Icon(Icons.schedule_outlined, color: ink.accent, size: 20),
+              const Gap(8),
+              Expanded(
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 8,
+                  children: [
+                    Text(
+                      'Horarios',
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: ink.ink,
+                      ),
+                    ),
+                    Text(
+                      count == 1 ? '1 clase' : '$count clases',
+                      style: GoogleFonts.inter(fontSize: 14, color: ink.ink),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const Gap(4),
+          Row(
+            children: [
+              IconButton(
+                onPressed: _previousDay,
+                icon: const Icon(Icons.chevron_left, size: 20),
+                style: FrostedPanel.buttonStyle(context),
+                tooltip: 'Día anterior',
+              ),
+              const Gap(8),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    _getDateLabel(),
+                    softWrap: false,
+                    style: GoogleFonts.inter(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: ink.ink,
+                    ),
+                  ),
+                ),
+              ),
+              const Gap(8),
+              IconButton(
+                onPressed: _nextDay,
+                icon: const Icon(Icons.chevron_right, size: 20),
+                style: FrostedPanel.buttonStyle(context),
+                tooltip: 'Día siguiente',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -82,84 +167,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
           return FrostedPanel(
             child: Column(
               children: [
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: FrostedInk.of(context).well,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(24),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.schedule_outlined,
-                        color: FrostedInk.of(context).accent,
-                        size: 20,
-                      ),
-                      const Gap(8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Horarios',
-                              style: GoogleFonts.inter(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                                color: FrostedInk.of(context).ink,
-                              ),
-                            ),
-                            Row(
-                              children: [
-                                IconButton(
-                                  onPressed: _previousDay,
-                                  icon: const Icon(
-                                    Icons.chevron_left,
-                                    size: 20,
-                                  ),
-                                  style: FrostedPanel.buttonStyle(context),
-                                ),
-                                const Gap(4),
-                                Flexible(
-                                  child: Text(
-                                    _getDateLabel(),
-                                    overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                      color: FrostedInk.of(context).ink,
-                                    ),
-                                  ),
-                                ),
-                                const Gap(8),
-                                IconButton(
-                                  onPressed: _nextDay,
-                                  icon: const Icon(
-                                    Icons.chevron_right,
-                                    size: 20,
-                                  ),
-                                  style: FrostedPanel.buttonStyle(context),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      Text(
-                        '0 clases',
-                        style: GoogleFonts.inter(
-                          fontSize: 14,
-                          color: FrostedInk.of(context).ink,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                _buildHeader(context, 0),
 
                 Container(
                   padding: const EdgeInsets.all(32),
@@ -172,7 +180,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                       ),
                       const Gap(16),
                       Text(
-                        'No tienes clases programadas para hoy',
+                        _getEmptyMessage(),
                         style: GoogleFonts.inter(
                           fontSize: 16,
                           color: FrostedInk.of(context).ink,
@@ -197,78 +205,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                     message: AppStrings.clubSuspendedScheduleReadOnly,
                   ),
                 ),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: FrostedInk.of(context).well,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(24),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.schedule_outlined,
-                      color: FrostedInk.of(context).accent,
-                      size: 20,
-                    ),
-                    const Gap(8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Horarios',
-                            style: GoogleFonts.inter(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: FrostedInk.of(context).ink,
-                            ),
-                          ),
-                          Row(
-                            children: [
-                              IconButton(
-                                onPressed: _previousDay,
-                                icon: const Icon(Icons.chevron_left, size: 20),
-                                style: FrostedPanel.buttonStyle(context),
-                              ),
-                              const Gap(8),
-                              Flexible(
-                                child: Text(
-                                  _getDateLabel(),
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.inter(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                    color: FrostedInk.of(context).ink,
-                                  ),
-                                ),
-                              ),
-                              const Gap(8),
-                              IconButton(
-                                onPressed: _nextDay,
-                                icon: const Icon(Icons.chevron_right, size: 20),
-                                style: FrostedPanel.buttonStyle(context),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    Text(
-                      '${todayClasses.length} clases',
-                      style: GoogleFonts.inter(
-                        fontSize: 14,
-                        color: FrostedInk.of(context).ink,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              _buildHeader(context, todayClasses.length),
 
               ...(_showAll ? todayClasses : todayClasses.take(3).toList())
                   .asMap()
@@ -280,14 +217,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                         ? index == todayClasses.length - 1
                         : index == 2 || index == todayClasses.length - 1;
 
-                    return _buildClassItem(context, classData, isLast: isLast)
-                        .animate()
-                        .slideX(
-                          duration: 600.ms,
-                          curve: Curves.easeOut,
-                          delay: (index * 100).ms,
-                        )
-                        .fadeIn(duration: 400.ms, delay: (index * 100).ms);
+                    return _buildClassItem(context, classData, isLast: isLast);
                   }),
 
               if (todayClasses.length > 3)
@@ -339,7 +269,9 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
           child: Padding(
             padding: const EdgeInsets.all(32),
             child: Text(
-              'Error al cargar horarios: $error',
+              'No pudimos cargar los horarios. '
+              '${FriendlyErrorMessage.from(error)}',
+              textAlign: TextAlign.center,
               style: GoogleFonts.inter(color: FrostedInk.of(context).danger),
             ),
           ),
@@ -354,6 +286,30 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
     required bool isLast,
   }) {
     final isSuspended = ref.watch(currentTenantSuspendedProvider);
+
+    final large = isLargeText(context);
+    final actions = isSuspended
+        ? null
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                onPressed: () => _showCompleteDialog(context, classData),
+                icon: const Icon(Icons.check_circle),
+                style: FrostedPanel.buttonStyle(context, emphasized: true),
+                tooltip: 'Completar clase',
+              ),
+              IconButton(
+                onPressed: () => _showCancelDialog(context, classData),
+                icon: const Icon(Icons.cancel),
+                style: FrostedPanel.buttonStyle(
+                  context,
+                  foreground: FrostedInk.of(context).danger,
+                ),
+                tooltip: 'Cancelar reserva',
+              ),
+            ],
+          );
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -385,7 +341,10 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       classData.formattedTime,
@@ -395,7 +354,6 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                         color: FrostedInk.of(context).ink,
                       ),
                     ),
-                    const Gap(8),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
@@ -481,32 +439,12 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                       ),
                   ],
                 ),
+                if (actions != null && large) actions,
               ],
             ),
           ),
 
-          if (!isSuspended)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  onPressed: () => _showCompleteDialog(context, classData),
-                  icon: const Icon(Icons.check_circle),
-                  style: FrostedPanel.buttonStyle(context, emphasized: true),
-                  tooltip: 'Completar clase',
-                ),
-
-                IconButton(
-                  onPressed: () => _showCancelDialog(context, classData),
-                  icon: const Icon(Icons.cancel),
-                  style: FrostedPanel.buttonStyle(
-                    context,
-                    foreground: FrostedInk.of(context).danger,
-                  ),
-                  tooltip: 'Cancelar reserva',
-                ),
-              ],
-            ),
+          if (actions != null && !large) actions,
         ],
       ),
     );
@@ -524,6 +462,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
       builder: (context) => StatefulBuilder(
         builder: (context, setState) {
           return AlertDialog(
+            scrollable: true,
             title: Text(
               'Completar Clase',
               style: GoogleFonts.inter(fontWeight: FontWeight.w600),
@@ -685,6 +624,8 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
 
         ref.invalidate(scheduleByDateProvider(_selectedDate));
 
+        final failure = ref.read(professorNotifierProvider).error;
+
         if (paymentAmount != null && paymentAmount > 0) {
           ref.invalidate(earningsStatsProvider);
         }
@@ -694,12 +635,18 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                isPaid
+                failure != null
+                    ? FriendlyErrorMessage.from(failure)
+                    : isPaid
                     ? 'Clase completada y pago registrado'
                     : 'Clase completada. El pago quedó como PENDIENTE para cobro.',
                 style: GoogleFonts.inter(),
               ),
-              backgroundColor: isPaid ? Colors.green : Colors.orange,
+              backgroundColor: failure != null
+                  ? Colors.red
+                  : isPaid
+                  ? Colors.green
+                  : Colors.orange,
             ),
           );
         }
@@ -708,7 +655,10 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
           Navigator.of(context).pop();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(e.toString(), style: GoogleFonts.inter()),
+              content: Text(
+                FriendlyErrorMessage.from(e),
+                style: GoogleFonts.inter(),
+              ),
               backgroundColor: Colors.red,
             ),
           );
@@ -726,6 +676,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: Text(
           'Cancelar Reserva',
           style: GoogleFonts.inter(fontWeight: FontWeight.w600),
@@ -800,7 +751,10 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(e.toString(), style: GoogleFonts.inter()),
+              content: Text(
+                FriendlyErrorMessage.from(e),
+                style: GoogleFonts.inter(),
+              ),
               backgroundColor: Colors.red,
             ),
           );

@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:tennis_management/core/utils/currency_utils.dart';
 import 'package:tennis_management/features/professor/presentation/widgets/earnings_widget.dart';
 import 'package:tennis_management/features/professor/presentation/providers/professor_provider.dart';
 
 void main() {
+  setUpAll(() => initializeDateFormatting('es'));
+
   group('EarningsWidget', () {
     testWidgets('should display loading state', (WidgetTester tester) async {
       final container = ProviderContainer(
@@ -60,7 +63,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Should display earnings title
-      expect(find.text('Ganancias del Mes'), findsOneWidget);
+      expect(find.text('Ganancias'), findsOneWidget);
 
       container.dispose();
     });
@@ -89,7 +92,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Cobrado del mes'), findsOneWidget);
+      expect(find.text('Cobrado este mes'), findsOneWidget);
+      expect(find.text('Cobrado esta semana'), findsOneWidget);
       expect(find.text('Por cobrar'), findsOneWidget);
       expect(find.text(CurrencyUtils.format(700)), findsOneWidget);
       expect(find.text(CurrencyUtils.format(300)), findsOneWidget);
@@ -114,8 +118,11 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Widget should be rendered
-      expect(find.byType(EarningsWidget), findsOneWidget);
+      expect(
+        find.textContaining('No pudimos cargar las ganancias'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Exception'), findsNothing);
 
       container.dispose();
     });

@@ -68,7 +68,15 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           professorTenantsProvider.overrideWith(
-            (ref) async => [suspendedTenant],
+            (ref) async => [
+              suspendedTenant,
+              TenantModel(
+                id: 'tenant-2',
+                name: 'Other Center',
+                slug: 'other-center',
+                isActive: true,
+              ),
+            ],
           ),
           currentTenantProvider.overrideWith((ref) async => suspendedTenant),
         ],
@@ -142,6 +150,64 @@ void main() {
       // Clean up
       await tester.pumpWidget(Container());
       container.dispose();
+    });
+
+    testWidgets('is hidden with a single center', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            professorTenantsProvider.overrideWith(
+              (ref) async => [
+                for (var i = 1; i <= 1; i++)
+                  TenantModel(
+                    id: 'tenant-$i',
+                    name: 'Center $i',
+                    slug: 'center-$i',
+                    isActive: true,
+                  ),
+              ],
+            ),
+            currentTenantProvider.overrideWith((ref) async => null),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: TenantSelectorWidget()),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Seleccionar centro'), findsNothing);
+    });
+
+    testWidgets('is shown with two centers', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            professorTenantsProvider.overrideWith(
+              (ref) async => [
+                for (var i = 1; i <= 2; i++)
+                  TenantModel(
+                    id: 'tenant-$i',
+                    name: 'Center $i',
+                    slug: 'center-$i',
+                    isActive: true,
+                  ),
+              ],
+            ),
+            currentTenantProvider.overrideWith((ref) async => null),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: TenantSelectorWidget()),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Seleccionar centro'), findsOneWidget);
     });
   });
 }

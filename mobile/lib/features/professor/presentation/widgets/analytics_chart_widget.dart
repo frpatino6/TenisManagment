@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import '../../domain/models/analytics_chart_data.dart';
+import 'status_tone.dart';
 
 class AnalyticsChartWidget extends StatelessWidget {
   final AnalyticsChartData chartData;
@@ -18,7 +19,6 @@ class AnalyticsChartWidget extends StatelessWidget {
     final colorScheme = theme.colorScheme;
 
     return Card(
-      elevation: 2,
       margin: const EdgeInsets.all(4),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -164,7 +164,6 @@ class AnalyticsChartWidget extends StatelessWidget {
 
   Widget _buildPieChart(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
 
     if (chartData.data.isEmpty) {
       return _buildEmptyChart(context, 'No hay datos para mostrar');
@@ -177,13 +176,7 @@ class AnalyticsChartWidget extends StatelessWidget {
           child: CustomPaint(
             painter: PieChartPainter(
               data: chartData.data,
-              colors: [
-                colorScheme.primary,
-                colorScheme.secondary,
-                colorScheme.tertiary,
-                colorScheme.primaryContainer,
-                colorScheme.secondaryContainer,
-              ],
+              colors: _seriesColors(context),
             ),
             child: Container(),
           ),
@@ -196,13 +189,7 @@ class AnalyticsChartWidget extends StatelessWidget {
             children: chartData.data.asMap().entries.map((entry) {
               final index = entry.key;
               final point = entry.value;
-              final colors = [
-                colorScheme.primary,
-                colorScheme.secondary,
-                colorScheme.tertiary,
-                colorScheme.primaryContainer,
-                colorScheme.secondaryContainer,
-              ];
+              final colors = _seriesColors(context);
 
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),
@@ -234,6 +221,16 @@ class AnalyticsChartWidget extends StatelessWidget {
     );
   }
 
+  List<Color> _seriesColors(BuildContext context) {
+    return [
+      Colors.blue,
+      Colors.green,
+      Colors.orange,
+      Colors.purple,
+      Colors.red,
+    ].map((color) => statusTone(context, color)).toList();
+  }
+
   Widget _buildAreaChart(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
@@ -262,7 +259,7 @@ class AnalyticsChartWidget extends StatelessWidget {
           Icon(
             Icons.bar_chart_outlined,
             size: 48,
-            color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+            color: colorScheme.onSurfaceVariant,
           ),
           const Gap(8),
           Text(

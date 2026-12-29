@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../domain/models/analytics_metric.dart';
 import '../../domain/models/analytics_error.dart';
 import '../../domain/repositories/analytics_repository.dart';
 import '../providers/analytics_provider.dart';
 import 'analytics_error_widget.dart';
 import 'interactive_chart_widget.dart';
+import 'status_tone.dart';
 
 class MetricDetailWidget extends ConsumerStatefulWidget {
   final AnalyticsMetric metric;
@@ -260,59 +262,70 @@ class _MetricDetailWidgetState extends ConsumerState<MetricDetailWidget> {
     final colorScheme = theme.colorScheme;
 
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          CircularProgressIndicator(color: colorScheme.primary, strokeWidth: 3),
-          const Gap(16),
-          Text(
-            'Cargando datos de ${widget.metric.title}...',
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: colorScheme.onSurface.withValues(alpha: 0.7),
+      child: FrostedSurface(
+        margin: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(
+              color: colorScheme.primary,
+              strokeWidth: 3,
             ),
-          ),
-          const Gap(8),
-          Text(
-            'Obteniendo información detallada',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurface.withValues(alpha: 0.5),
+            const Gap(16),
+            Text(
+              'Cargando datos de ${widget.metric.title}...',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: colorScheme.onSurface,
+              ),
             ),
-          ),
-        ],
+            const Gap(8),
+            Text(
+              'Obteniendo información detallada',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurface,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildErrorWidget(String error) {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.error_outline,
-            size: 64,
-            color: Colors.red.withValues(alpha: 0.7),
-          ),
-          const Gap(16),
-          Text(
-            'Error al cargar datos',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const Gap(8),
-          Text(
-            error,
-            textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: Colors.red),
-          ),
-          const Gap(16),
-          ElevatedButton.icon(
-            onPressed: _loadDetailData,
-            icon: const Icon(Icons.refresh),
-            label: const Text('Reintentar'),
-          ),
-        ],
+      child: FrostedSurface(
+        margin: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.error_outline,
+              size: 64,
+              color: Theme.of(context).colorScheme.error,
+            ),
+            const Gap(16),
+            Text(
+              'Error al cargar datos',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const Gap(8),
+            Text(
+              error,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+            const Gap(16),
+            ElevatedButton.icon(
+              onPressed: _loadDetailData,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Reintentar'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -426,7 +439,7 @@ class _MetricDetailWidgetState extends ConsumerState<MetricDetailWidget> {
               width: 60,
               height: 8,
               decoration: BoxDecoration(
-                color: colorScheme.surface,
+                color: colorScheme.outlineVariant,
                 borderRadius: BorderRadius.circular(4),
               ),
               child: FractionallySizedBox(
@@ -464,7 +477,10 @@ class _MetricDetailWidgetState extends ConsumerState<MetricDetailWidget> {
               '${item['occupancy']}%',
               style: theme.textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.w600,
-                color: _getOccupancyColor(item['occupancy']),
+                color: statusTone(
+                  context,
+                  _getOccupancyColor(item['occupancy']),
+                ),
               ),
             ),
           ],
@@ -512,6 +528,10 @@ class _MetricDetailWidgetState extends ConsumerState<MetricDetailWidget> {
   Widget _buildStudentItem(Map<String, dynamic> student) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final statusColor = statusTone(
+      context,
+      (student['status'] ?? 'Inactivo') == 'Activo' ? Colors.green : Colors.red,
+    );
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -542,7 +562,7 @@ class _MetricDetailWidgetState extends ConsumerState<MetricDetailWidget> {
                 Text(
                   'Última clase: ${student['lastClass'] ?? 'N/A'}',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurface.withValues(alpha: 0.7),
+                    color: colorScheme.onSurface,
                   ),
                 ),
               ],
@@ -551,17 +571,13 @@ class _MetricDetailWidgetState extends ConsumerState<MetricDetailWidget> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: (student['status'] ?? 'Inactivo') == 'Activo'
-                  ? Colors.green.withValues(alpha: 0.1)
-                  : Colors.red.withValues(alpha: 0.1),
+              color: statusColor.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
               student['status'] ?? 'Inactivo',
               style: theme.textTheme.bodySmall?.copyWith(
-                color: (student['status'] ?? 'Inactivo') == 'Activo'
-                    ? Colors.green
-                    : Colors.red,
+                color: statusColor,
                 fontWeight: FontWeight.w600,
               ),
             ),

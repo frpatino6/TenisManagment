@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tennis_management/core/providers/tenant_provider.dart';
+import 'package:tennis_management/core/widgets/frosted_palette_provider.dart';
+import 'package:tennis_management/core/widgets/frosted_scaffold.dart';
 import 'package:tennis_management/features/booking/domain/models/schedule_model.dart';
 import 'package:tennis_management/features/booking/presentation/providers/booking_provider.dart';
 import 'package:tennis_management/features/booking/presentation/screens/confirm_booking_screen.dart';
@@ -37,6 +39,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          frostedPaletteProvider.overrideWithValue(FrostedPalette.student),
           currentTenantProvider.overrideWith((ref) async => testTenant),
           studentInfoProvider.overrideWith(
             (ref) async => {
@@ -120,6 +123,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          frostedPaletteProvider.overrideWithValue(FrostedPalette.student),
           currentTenantProvider.overrideWith((ref) async => testTenant),
           studentInfoProvider.overrideWith(
             (ref) async => {

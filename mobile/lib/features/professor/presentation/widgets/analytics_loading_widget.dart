@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import '../../../../core/constants/timeouts.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 
 /// Enhanced loading widget for analytics with specific indicators and better UX
 class AnalyticsLoadingWidget extends StatefulWidget {
@@ -88,23 +89,28 @@ class _AnalyticsLoadingWidgetState extends State<AnalyticsLoadingWidget>
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.all(32),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          _buildLoadingIndicator(theme, colorScheme),
-          const Gap(24),
-          _buildLoadingText(theme, colorScheme),
-          if (widget.steps != null && widget.steps!.isNotEmpty) ...[
-            const Gap(24),
-            _buildStepsIndicator(theme, colorScheme),
-          ],
-          if (widget.progress != null) ...[
-            const Gap(24),
-            _buildProgressIndicator(theme, colorScheme),
-          ],
-        ],
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: FrostedSurface(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildLoadingIndicator(theme, colorScheme),
+              const Gap(24),
+              _buildLoadingText(theme, colorScheme),
+              if (widget.steps != null && widget.steps!.isNotEmpty) ...[
+                const Gap(24),
+                _buildStepsIndicator(theme, colorScheme),
+              ],
+              if (widget.progress != null) ...[
+                const Gap(24),
+                _buildProgressIndicator(theme, colorScheme),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -244,7 +250,7 @@ class _AnalyticsLoadingWidgetState extends State<AnalyticsLoadingWidget>
           Text(
             widget.subtitle!,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: colorScheme.onSurface.withValues(alpha: 0.7),
+              color: colorScheme.onSurface,
             ),
             textAlign: TextAlign.center,
           ),
@@ -259,7 +265,7 @@ class _AnalyticsLoadingWidgetState extends State<AnalyticsLoadingWidget>
         Text(
           'Procesando datos...',
           style: theme.textTheme.bodySmall?.copyWith(
-            color: colorScheme.onSurface.withValues(alpha: 0.6),
+            color: colorScheme.onSurface,
           ),
         ),
         const Gap(12),
@@ -337,7 +343,7 @@ class _AnalyticsLoadingWidgetState extends State<AnalyticsLoadingWidget>
         Text(
           'Progreso: ${((widget.progress ?? 0) * 100).toInt()}%',
           style: theme.textTheme.bodySmall?.copyWith(
-            color: colorScheme.onSurface.withValues(alpha: 0.7),
+            color: colorScheme.onSurface,
           ),
         ),
         const Gap(8),
@@ -445,7 +451,7 @@ class _AnalyticsLoadingCompactState extends State<AnalyticsLoadingCompact>
           Text(
             widget.message ?? 'Cargando...',
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: colorScheme.onSurface.withValues(alpha: 0.7),
+              color: colorScheme.onSurface,
             ),
           ),
         ],

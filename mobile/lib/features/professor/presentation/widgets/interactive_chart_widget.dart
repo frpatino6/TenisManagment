@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
+import 'status_tone.dart';
 
 /// Interactive chart widget with tooltips and better visualization
 class InteractiveChartWidget extends StatefulWidget {
@@ -36,7 +37,6 @@ class _InteractiveChartWidgetState extends State<InteractiveChartWidget> {
     final colorScheme = theme.colorScheme;
 
     return Card(
-      elevation: 2,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -79,7 +79,7 @@ class _InteractiveChartWidgetState extends State<InteractiveChartWidget> {
                 Text(
                   widget.description!,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurface.withValues(alpha: 0.7),
+                    color: colorScheme.onSurface,
                   ),
                 ),
               ],
@@ -129,6 +129,7 @@ class _InteractiveChartWidgetState extends State<InteractiveChartWidget> {
       painter: LineChartPainter(
         data: widget.data,
         color: colorScheme.primary,
+        holeColor: colorScheme.surface,
         touchedIndex: _touchedIndex,
         showTooltip: _showTooltip,
       ),
@@ -152,6 +153,10 @@ class _InteractiveChartWidgetState extends State<InteractiveChartWidget> {
       size: Size(double.infinity, widget.height),
       painter: PieChartPainter(
         data: widget.data,
+        colors: List.generate(
+          widget.data.length,
+          (index) => statusTone(context, _getColorForIndex(index)),
+        ),
         touchedIndex: _touchedIndex,
         showTooltip: _showTooltip,
       ),
@@ -172,14 +177,14 @@ class _InteractiveChartWidgetState extends State<InteractiveChartWidget> {
           Text(
             'No hay datos para mostrar',
             style: theme.textTheme.bodyLarge?.copyWith(
-              color: colorScheme.onSurface.withValues(alpha: 0.7),
+              color: colorScheme.onSurface,
             ),
           ),
           const Gap(8),
           Text(
             'Los gráficos aparecerán cuando tengas datos disponibles',
             style: theme.textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurface.withValues(alpha: 0.5),
+              color: colorScheme.onSurface,
             ),
             textAlign: TextAlign.center,
           ),
@@ -203,7 +208,7 @@ class _InteractiveChartWidgetState extends State<InteractiveChartWidget> {
                 width: 12,
                 height: 12,
                 decoration: BoxDecoration(
-                  color: _getColorForIndex(index),
+                  color: statusTone(context, _getColorForIndex(index)),
                   shape: BoxShape.circle,
                 ),
               ),
@@ -211,7 +216,7 @@ class _InteractiveChartWidgetState extends State<InteractiveChartWidget> {
               Text(
                 dataPoint.label,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurface.withValues(alpha: 0.8),
+                  color: colorScheme.onSurface,
                 ),
               ),
             ],
@@ -222,17 +227,13 @@ class _InteractiveChartWidgetState extends State<InteractiveChartWidget> {
 
     return Row(
       children: [
-        Icon(
-          Icons.info_outline,
-          size: 16,
-          color: colorScheme.onSurface.withValues(alpha: 0.6),
-        ),
+        Icon(Icons.info_outline, size: 16, color: colorScheme.onSurface),
         const Gap(8),
         Expanded(
           child: Text(
             'Toca los puntos para ver detalles',
             style: theme.textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurface.withValues(alpha: 0.6),
+              color: colorScheme.onSurface,
             ),
           ),
         ),
@@ -319,12 +320,14 @@ class ChartDataPoint {
 class LineChartPainter extends CustomPainter {
   final List<ChartDataPoint> data;
   final Color color;
+  final Color holeColor;
   final int? touchedIndex;
   final bool showTooltip;
 
   LineChartPainter({
     required this.data,
     required this.color,
+    required this.holeColor,
     this.touchedIndex,
     this.showTooltip = false,
   });
@@ -391,7 +394,7 @@ class LineChartPainter extends CustomPainter {
 
       canvas.drawCircle(point, radius, pointPaint);
 
-      canvas.drawCircle(point, radius - 2, Paint()..color = Colors.white);
+      canvas.drawCircle(point, radius - 2, Paint()..color = holeColor);
     }
   }
 
@@ -454,8 +457,11 @@ class PieChartPainter extends CustomPainter {
   final int? touchedIndex;
   final bool showTooltip;
 
+  final List<Color> colors;
+
   PieChartPainter({
     required this.data,
+    required this.colors,
     this.touchedIndex,
     this.showTooltip = false,
   });
@@ -474,7 +480,7 @@ class PieChartPainter extends CustomPainter {
     for (int i = 0; i < data.length; i++) {
       final sweepAngle = (data[i].value / total) * 2 * 3.14159;
       final paint = Paint()
-        ..color = _getColorForIndex(i)
+        ..color = colors[i]
         ..style = PaintingStyle.fill;
 
       final rect = Rect.fromCircle(center: center, radius: radius);
@@ -482,20 +488,6 @@ class PieChartPainter extends CustomPainter {
 
       startAngle += sweepAngle;
     }
-  }
-
-  Color _getColorForIndex(int index) {
-    final colors = [
-      Colors.blue,
-      Colors.green,
-      Colors.orange,
-      Colors.purple,
-      Colors.red,
-      Colors.teal,
-      Colors.pink,
-      Colors.indigo,
-    ];
-    return colors[index % colors.length];
   }
 
   @override

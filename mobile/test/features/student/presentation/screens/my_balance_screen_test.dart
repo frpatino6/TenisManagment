@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tennis_management/core/widgets/frosted_palette_provider.dart';
+import 'package:tennis_management/core/widgets/frosted_scaffold.dart';
 import 'package:tennis_management/core/config/app_config.dart';
 import 'package:tennis_management/core/providers/tenant_provider.dart';
 import 'package:tennis_management/core/utils/currency_utils.dart';
@@ -45,6 +47,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          frostedPaletteProvider.overrideWithValue(FrostedPalette.student),
           studentInfoProvider.overrideWith(
             (ref) async => {
               'balance': 10000,
@@ -93,6 +96,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          frostedPaletteProvider.overrideWithValue(FrostedPalette.student),
           studentInfoProvider.overrideWith(
             (ref) async => {
               'balance': 10000,
@@ -145,6 +149,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          frostedPaletteProvider.overrideWithValue(FrostedPalette.student),
           studentInfoProvider.overrideWith(
             (ref) async => {
               'balance': 10000,
@@ -207,6 +212,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          frostedPaletteProvider.overrideWithValue(FrostedPalette.student),
           studentInfoProvider.overrideWith(
             (ref) async => {
               'balance': 10000,
@@ -262,6 +268,7 @@ void main() {
       const largeSpent = 9876543210.0;
       final container = ProviderContainer(
         overrides: [
+          frostedPaletteProvider.overrideWithValue(FrostedPalette.student),
           studentInfoProvider.overrideWith(
             (ref) async => {
               'balance': largeBalance,
@@ -311,6 +318,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          frostedPaletteProvider.overrideWithValue(FrostedPalette.student),
           studentInfoProvider.overrideWith(
             (ref) async => {
               'balance': 10000,
@@ -334,6 +342,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1));
 
       expect(find.text('club suspendido'), findsOneWidget);
+      expect(find.byType(FrostedScaffold), findsOneWidget);
       expect(find.text('Recargar Saldo'), findsNothing);
       expect(find.text('Reservar Nueva Clase'), findsNothing);
       expect(find.text('Ver Mis Reservas'), findsOneWidget);

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:tennis_management/core/widgets/frosted_palette_provider.dart';
+import 'package:tennis_management/core/widgets/frosted_scaffold.dart';
 import 'package:tennis_management/features/balance/domain/models/balance_movement_model.dart';
 import 'package:tennis_management/features/balance/presentation/screens/balance_movements_screen.dart';
 import 'package:tennis_management/features/student/domain/repositories/student_repository.dart';
@@ -52,6 +54,7 @@ void main() {
       tester.pumpWidget(
         ProviderScope(
           overrides: [
+            frostedPaletteProvider.overrideWithValue(FrostedPalette.student),
             studentRepositoryProvider.overrideWithValue(studentRepository),
             tenantAdminRepositoryProvider.overrideWithValue(adminRepository),
           ],
@@ -71,6 +74,7 @@ void main() {
 
     await tester.pumpAndSettle();
     expect(find.text('Sin movimientos'), findsOneWidget);
+    expect(find.byType(FrostedScaffold), findsOneWidget);
   });
 
   testWidgets('admin view shows the author and loads the next page', (

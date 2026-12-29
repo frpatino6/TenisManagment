@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import '../../domain/models/student_model.dart';
+import 'status_tone.dart';
 
 class StudentCard extends StatelessWidget {
   final StudentModel student;
@@ -13,9 +14,15 @@ class StudentCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
+    final membershipColor = statusTone(
+      context,
+      student.membershipType == MembershipType.premium
+          ? Colors.amber
+          : Colors.blue,
+    );
+
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      elevation: 2,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
@@ -76,17 +83,13 @@ class StudentCard extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: student.membershipType == MembershipType.premium
-                          ? Colors.amber.withValues(alpha: 0.2)
-                          : Colors.blue.withValues(alpha: 0.2),
+                      color: membershipColor.withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       student.membershipTypeDisplayName,
                       style: TextStyle(
-                        color: student.membershipType == MembershipType.premium
-                            ? Colors.amber.shade800
-                            : Colors.blue.shade800,
+                        color: membershipColor,
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                       ),

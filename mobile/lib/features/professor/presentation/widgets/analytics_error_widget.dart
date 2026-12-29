@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../domain/models/analytics_error.dart';
 
 /// Widget for displaying analytics errors with detailed information and retry options
@@ -20,17 +21,9 @@ class AnalyticsErrorWidget extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Container(
+    return FrostedSurface(
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: colorScheme.errorContainer.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: colorScheme.error.withValues(alpha: 0.3),
-          width: 1,
-        ),
-      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -64,7 +57,7 @@ class AnalyticsErrorWidget extends StatelessWidget {
                     Text(
                       error.userMessage,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurface.withValues(alpha: 0.7),
+                        color: colorScheme.onSurface,
                       ),
                     ),
                   ],
@@ -89,14 +82,14 @@ class AnalyticsErrorWidget extends StatelessWidget {
                     'Detalles técnicos:',
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: colorScheme.onSurface.withValues(alpha: 0.8),
+                      color: colorScheme.onSurface,
                     ),
                   ),
                   const Gap(4),
                   Text(
                     error.details!,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurface.withValues(alpha: 0.6),
+                      color: colorScheme.onSurface,
                       fontFamily: 'monospace',
                     ),
                   ),
@@ -105,7 +98,7 @@ class AnalyticsErrorWidget extends StatelessWidget {
                     Text(
                       'Endpoint: ${error.endpoint}',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurface.withValues(alpha: 0.5),
+                        color: colorScheme.onSurface,
                         fontFamily: 'monospace',
                       ),
                     ),
@@ -114,7 +107,7 @@ class AnalyticsErrorWidget extends StatelessWidget {
                     Text(
                       'Código: ${error.statusCode}',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurface.withValues(alpha: 0.5),
+                        color: colorScheme.onSurface,
                         fontFamily: 'monospace',
                       ),
                     ),
@@ -277,7 +270,7 @@ class AnalyticsErrorCompact extends StatelessWidget {
             child: Text(
               error.userMessage,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurface.withValues(alpha: 0.8),
+                color: colorScheme.onSurface,
               ),
             ),
           ),

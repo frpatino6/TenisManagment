@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/widgets/error_widget.dart';
@@ -71,66 +72,68 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
   Widget build(BuildContext context) {
     final isSuspended = ref.watch(currentTenantSuspendedProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          AppStrings.myBookings,
-          style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
+    return FrostedScaffold(
+      title: Text(
+        AppStrings.myBookings,
+        style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+      ),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.refresh),
+          onPressed: () {
+            ref.invalidate(
+              upcomingBookingsProvider(
+                _serviceTypeFilter == 'classes' ? null : _serviceTypeFilter,
+              ),
+            );
+            if (_tabController.index == 1) {
               ref.invalidate(
-                upcomingBookingsProvider(
+                bookingHistoryProvider(
                   _serviceTypeFilter == 'classes' ? null : _serviceTypeFilter,
                 ),
               );
-              if (_tabController.index == 1) {
-                ref.invalidate(
-                  bookingHistoryProvider(
-                    _serviceTypeFilter == 'classes' ? null : _serviceTypeFilter,
-                  ),
-                );
-              }
-            },
-          ),
-        ],
-        bottom: TabBar(
-          controller: _tabController,
-          labelStyle: GoogleFonts.inter(fontWeight: FontWeight.w600),
-          unselectedLabelStyle: GoogleFonts.inter(),
-          onTap: (index) {
-            if (index == 1 && _tabController.previousIndex == 0) {
-              ref.read(bookingHistoryProvider(_serviceTypeFilter));
             }
           },
-          tabs: const [
-            Tab(icon: Icon(Icons.calendar_today, size: 20), text: 'Próximas'),
-            Tab(icon: Icon(Icons.history, size: 20), text: 'Historial'),
+        ),
+      ],
+      bottom: TabBar(
+        controller: _tabController,
+        labelStyle: GoogleFonts.inter(fontWeight: FontWeight.w600),
+        unselectedLabelStyle: GoogleFonts.inter(),
+        onTap: (index) {
+          if (index == 1 && _tabController.previousIndex == 0) {
+            ref.read(bookingHistoryProvider(_serviceTypeFilter));
+          }
+        },
+        tabs: const [
+          Tab(icon: Icon(Icons.calendar_today, size: 20), text: 'Próximas'),
+          Tab(icon: Icon(Icons.history, size: 20), text: 'Historial'),
+        ],
+      ),
+      body: Builder(
+        builder: (context) => Column(
+          children: [
+            if (isSuspended)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: TenantSuspendedBanner(),
+              ),
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildUpcomingTab(context, isSuspended),
+                  _buildHistoryTab(context),
+                ],
+              ),
+            ),
           ],
         ),
-      ),
-      body: Column(
-        children: [
-          if (isSuspended)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: TenantSuspendedBanner(),
-            ),
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [_buildUpcomingTab(isSuspended), _buildHistoryTab()],
-            ),
-          ),
-        ],
       ),
     );
   }
 
-  Widget _buildUpcomingTab(bool isSuspended) {
+  Widget _buildUpcomingTab(BuildContext context, bool isSuspended) {
     return Column(
       children: [
         _buildFilterChips(),
@@ -148,35 +151,42 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
                     _serviceTypeFilter,
                   );
                   if (filteredBookings.isEmpty) {
-                    return EmptyStateWidget.booking(
-                      action: isSuspended
-                          ? null
-                          : ElevatedButton.icon(
-                              onPressed: () => context.push('/book-class'),
-                              icon: const Icon(Icons.book_online),
-                              label: Text(AppStrings.bookClass),
-                              style: ElevatedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 24,
-                                  vertical: 12,
+                    return FrostedSurface(
+                      margin: const EdgeInsets.all(16),
+                      child: EmptyStateWidget.booking(
+                        action: isSuspended
+                            ? null
+                            : ElevatedButton.icon(
+                                onPressed: () => context.push('/book-class'),
+                                icon: const Icon(Icons.book_online),
+                                label: Text(AppStrings.bookClass),
+                                style: ElevatedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 24,
+                                    vertical: 12,
+                                  ),
                                 ),
                               ),
-                            ),
+                      ),
                     );
                   }
                   return _buildUpcomingList(
+                    context,
                     filteredBookings,
                     isSuspended: isSuspended,
                   );
                 },
                 loading: () => const LoadingWidget(),
-                error: (error, stack) => AppErrorWidget.fromError(
-                  error,
-                  onRetry: () => ref.invalidate(
-                    upcomingBookingsProvider(
-                      _serviceTypeFilter == 'classes'
-                          ? null
-                          : _serviceTypeFilter,
+                error: (error, stack) => FrostedSurface(
+                  margin: const EdgeInsets.all(16),
+                  child: AppErrorWidget.fromError(
+                    error,
+                    onRetry: () => ref.invalidate(
+                      upcomingBookingsProvider(
+                        _serviceTypeFilter == 'classes'
+                            ? null
+                            : _serviceTypeFilter,
+                      ),
                     ),
                   ),
                 ),
@@ -186,7 +196,7 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
     );
   }
 
-  Widget _buildHistoryTab() {
+  Widget _buildHistoryTab(BuildContext context) {
     return Column(
       children: [
         _buildFilterChips(),
@@ -205,16 +215,23 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
                   );
                   if (filteredBookings.isEmpty) {
                     return const Center(
-                      child: Text('No hay reservas en el historial'),
+                      child: FrostedSurface(
+                        margin: EdgeInsets.all(16),
+                        padding: EdgeInsets.all(24),
+                        child: Text('No hay reservas en el historial'),
+                      ),
                     );
                   }
-                  return _buildHistoryList(filteredBookings);
+                  return _buildHistoryList(context, filteredBookings);
                 },
                 loading: () => const LoadingWidget(),
-                error: (error, stack) => AppErrorWidget.fromError(
-                  error,
-                  onRetry: () => ref.invalidate(
-                    bookingHistoryProvider(_serviceTypeFilter),
+                error: (error, stack) => FrostedSurface(
+                  margin: const EdgeInsets.all(16),
+                  child: AppErrorWidget.fromError(
+                    error,
+                    onRetry: () => ref.invalidate(
+                      bookingHistoryProvider(_serviceTypeFilter),
+                    ),
                   ),
                 ),
               ),
@@ -255,8 +272,6 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
           ref.invalidate(bookingHistoryProvider(_serviceTypeFilter));
         }
       },
-      selectedColor: Theme.of(context).colorScheme.primaryContainer,
-      checkmarkColor: Theme.of(context).colorScheme.onPrimaryContainer,
     );
   }
 
@@ -280,6 +295,7 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
   }
 
   Widget _buildUpcomingList(
+    BuildContext context,
     List<BookingModel> bookings, {
     required bool isSuspended,
   }) {
@@ -367,7 +383,7 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
     );
   }
 
-  Widget _buildHistoryList(List<BookingModel> bookings) {
+  Widget _buildHistoryList(BuildContext context, List<BookingModel> bookings) {
     final sortedBookings = List<BookingModel>.from(bookings)
       ..sort((a, b) {
         final dateA = DateTime.parse(a.schedule.startTime);
@@ -385,30 +401,36 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
   }
 
   Widget _buildSectionHeader(BuildContext context, String title, int count) {
-    return Row(
-      children: [
-        Text(
-          title,
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
-        ),
-        const Gap(8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.primary,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Text(
-            count.toString(),
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onPrimary,
-              fontWeight: FontWeight.w600,
+    return FrostedSurface(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Builder(
+        builder: (context) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              title,
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
             ),
-          ),
+            const Gap(8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primary,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                count.toString(),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -445,7 +467,7 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
                 const Gap(8),
                 Expanded(
                   child: Text(
-                    booking.professor.name,
+                    _getBookingTitle(booking),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
@@ -458,13 +480,13 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.orange,
+                      color: Theme.of(context).colorScheme.primary,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       'HOY',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.onPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -609,16 +631,13 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
                         Text(
                           statusLabel,
                           style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: statusColor,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              ?.copyWith(fontWeight: FontWeight.w600),
                         ),
                       ],
                     ),
                     const Gap(4),
                     Text(
-                      booking.professor.name,
+                      _getBookingTitle(booking),
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -694,6 +713,17 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
         ),
       ),
     );
+  }
+
+  String _getBookingTitle(BookingModel booking) {
+    final professor = booking.professor;
+    final isRentalWithoutProfessor =
+        booking.serviceType == 'court_rental' && professor.id.isEmpty;
+    if (!isRentalWithoutProfessor && professor.name.trim().isNotEmpty) {
+      return professor.name;
+    }
+    final courtName = booking.court?.name.trim() ?? '';
+    return courtName.isEmpty ? 'Cancha' : courtName;
   }
 
   IconData _getStatusIcon(String status) {
@@ -775,7 +805,8 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildDetailRow('Profesor', booking.professor.name),
+            if (booking.professor.name.trim().isNotEmpty)
+              _buildDetailRow('Profesor', booking.professor.name),
             _buildDetailRow(
               'Servicio',
               _getServiceTypeText(booking.serviceType),

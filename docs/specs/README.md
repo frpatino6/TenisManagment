@@ -15,7 +15,7 @@ Solo el dueño cambia una spec a `Status: Approved`. Los agentes no empiezan una
 | 007 | Gestión de canchas (fase A mínima, fase B calendario) | 3 | Done | Piloto (fase A) | M |
 | 008 | Cobros online de autoservicio (Wompi) | 3 | Done | Pospuesta | M |
 | 009 | Confianza en ranking y torneos | 3 | Approved | Pospuesta | M |
-| 010 | Resumen y reportes del club | 3 | Approved | Pospuesta | M |
+| 010 | Resumen y reportes del club | 3 | Done | Pospuesta | M |
 | 011 | Panel del dueño | 4 | Done | Pospuesta | M |
 | 012 | Planes y suscripción | 4 | Draft | Pospuesta (hasta 3 clubes pagando) | M |
 | 013 | Alta guiada de club | 4 | Approved | Piloto | M |

@@ -546,3 +546,38 @@ Siguiente: pantallas del admin con `FrostedScaffold`/`FrostedSurface` (ejemplo: 
 Delegar en agentes Sonnet con brief corto y archivos sin solaparse; anunciar tokens. Verificar: `cd mobile && flutter test && flutter analyze lib test`.
 
 ---
+
+---
+
+## Handoff: 2026-12-29 (login en vidrio y revisión de accesibilidad)
+
+### Current Task State
+- Fusionado en `main`: estilo vidrio en reservas, alumno, profesor, ranking y admin (PR #219) y login (PR del branch `feature/diseno-vidrio-login`).
+- Login: paleta del alumno, sin barra superior, 9 puntos de accesibilidad/uso arreglados. 820 tests Flutter en verde, analyze sin errores. Visto por el usuario en emulador (oscuro) y aprobado.
+- Versiones: backend 3.10.0, app 3.4.0+7. No se desplegó Firebase web.
+
+### Key Decisions
+- Se quitó la casilla "Recordar contraseña" (no hacía nada).
+- Logo de Google oficial en `mobile/assets/google_g.svg`.
+- `FrostedScaffold(showAppBar: false)` para pantallas sin barra.
+- Al usar la skill `ui-ux-pro-max`, recorrer su lista completa (contraste, letra grande, horizontal, lector) y decir qué no se revisó.
+
+### Next Steps
+1. Restyle pendiente: registro, elegir rol, invitación pendiente, "Verificando", selección de club, ajustes, torneos, reportar partido, cuenta del dueño, pago.
+2. Marcar la spec 009 como Done (ya fusionada).
+3. Desplegar web solo si el usuario lo pide.
+
+### Blockers / Open Questions
+- Sin probar: gestor de contraseñas, lector de pantalla real, login en claro tras los arreglos, iOS.
+- Sin decidir: filtros de analytics en varias líneas o desplazables.
+- El borde de botones secundarios y el campo de texto (usado en registro) cambiaron para toda la app; no vistos en esas pantallas.
+
+### Critical Context
+- Emulador compartido con otro agente (opencode): comprobar `pgrep -fl "flutter_tools.* (run|test)"` antes.
+- Quedaron corriendo `flutter run` (emulator-5554) y backend local :3000.
+
+### Handoff Context (paste into next session)
+Lee `AGENTS.md` y esta entrada. Responder en español, corto y sencillo. Nunca trabajar en `main`; no commit/push/deploy sin pedirlo.
+Siguiente: restyle de las pantallas pendientes con `FrostedScaffold`/`FrostedSurface`, delegando en agentes Sonnet y anunciando tokens.
+
+---

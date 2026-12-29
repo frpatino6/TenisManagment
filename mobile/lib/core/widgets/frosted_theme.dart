@@ -139,7 +139,7 @@ ThemeData frostedTheme(ThemeData base, FrostedPalette palette) {
       style: OutlinedButton.styleFrom(
         foregroundColor: ink.accent,
         backgroundColor: softFill,
-        side: BorderSide(color: ink.accent.withValues(alpha: 0.55)),
+        side: BorderSide(color: ink.accent.withValues(alpha: 0.7)),
         minimumSize: const Size(48, 48),
         shape: rounded(14),
       ).merge(base.outlinedButtonTheme.style),

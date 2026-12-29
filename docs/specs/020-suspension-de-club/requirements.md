@@ -1,6 +1,6 @@
 # 020 Suspensión de club
 
-Status: Approved
+Status: Done
 Ola: Hallazgos. Prioridad: Piloto. Esfuerzo: M.
 
 ## Problema

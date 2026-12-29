@@ -180,9 +180,12 @@ void main() {
     await pumpHome(tester, classCount: 0);
     expect(find.text('No tienes clases programadas para hoy'), findsOneWidget);
 
-    await tester.ensureVisible(find.byTooltip('Día siguiente'));
+    final tomorrow = find.byKey(
+      ValueKey(DateTime(today.year, today.month, today.day + 1)),
+    );
+    await tester.ensureVisible(tomorrow);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Día siguiente'));
+    await tester.tap(tomorrow);
     await tester.pumpAndSettle();
 
     expect(
@@ -211,8 +214,7 @@ void main() {
 
     for (final tooltip in [
       'Mi cuenta',
-      'Día anterior',
-      'Día siguiente',
+      'Elegir fecha',
       'Seleccionar centro',
       'Completar clase',
       'Cancelar reserva',

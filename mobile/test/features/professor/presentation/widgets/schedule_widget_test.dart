@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
 import 'package:tennis_management/features/professor/presentation/widgets/schedule_widget.dart';
 import 'package:tennis_management/features/professor/presentation/providers/professor_provider.dart';
 import 'package:tennis_management/features/professor/domain/models/class_schedule_model.dart';
@@ -173,6 +175,111 @@ void main() {
       expect(find.textContaining('Clase completada'), findsNothing);
       expect(find.byType(SnackBar), findsOneWidget);
       expect(find.text('Procesando...'), findsNothing);
+    });
+  });
+
+  group('ScheduleWidget day strip', () {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    DateTime day(int offset) =>
+        DateTime(today.year, today.month, today.day + offset);
+    String label(DateTime date) =>
+        DateFormat("EEEE d 'de' MMMM", 'es').format(date);
+
+    Future<void> pump(WidgetTester tester, {double scale = 1}) async {
+      tester.view.physicalSize = const Size(320, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            scheduleByDateProvider.overrideWith(
+              (ref, date) async => <ClassScheduleModel>[],
+            ),
+            currentTenantProvider.overrideWith((ref) async => null),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            supportedLocales: const [Locale('en'), Locale('es')],
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+            home: const Scaffold(
+              body: SingleChildScrollView(child: ScheduleWidget()),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('starts at yesterday with today selected', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pump(tester);
+
+      final yesterday = tester.getTopLeft(find.byKey(ValueKey(day(-1))));
+      expect(yesterday.dx, inInclusiveRange(0, 24));
+      expect(
+        tester.getSemantics(find.byKey(ValueKey(today))),
+        isSemantics(
+          label: 'hoy, ${label(today)}',
+          isButton: true,
+          isSelected: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('selects the tapped day', (tester) async {
+      await pump(tester);
+
+      await tester.tap(find.byKey(ValueKey(day(1))));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('No tienes clases programadas para mañana'),
+        findsOneWidget,
+      );
+      expect(find.text('0 clases'), findsOneWidget);
+    });
+
+    testWidgets('re-centres on a picked date outside the strip', (
+      tester,
+    ) async {
+      await pump(tester);
+      final picked = DateTime(today.year, today.month + 3, 15);
+
+      await tester.tap(find.byTooltip('Elegir fecha'));
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.byTooltip('Mes siguiente'));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(
+        find.descendant(
+          of: find.byType(DatePickerDialog),
+          matching: find.text('15'),
+        ),
+      );
+      await tester.tap(find.text('ACEPTAR'));
+      await tester.pumpAndSettle();
+
+      final chip = tester.getRect(find.byKey(ValueKey(picked)));
+      expect(chip.left, greaterThanOrEqualTo(0));
+      expect(chip.right, lessThanOrEqualTo(320));
+      expect(find.byKey(ValueKey(today)), findsNothing);
+    });
+
+    testWidgets('does not overflow at 320px with text scale 2', (tester) async {
+      await pump(tester, scale: 2);
+
+      expect(tester.takeException(), isNull);
+      final size = tester.getSize(find.byKey(ValueKey(today)));
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(48));
     });
   });
 }

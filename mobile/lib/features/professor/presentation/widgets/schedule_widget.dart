@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
@@ -7,10 +9,10 @@ import '../../../../core/utils/friendly_error_message.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/providers/tenant_provider.dart';
 import '../../../../core/widgets/tenant_suspended_banner.dart';
+import '../../domain/models/class_schedule_model.dart';
 import '../providers/professor_provider.dart';
 import '../../../../core/widgets/frosted_panel.dart';
 import '../../../../core/widgets/frosted_group_panel.dart';
-import 'large_text.dart';
 
 class ScheduleWidget extends ConsumerStatefulWidget {
   const ScheduleWidget({super.key});
@@ -20,30 +22,82 @@ class ScheduleWidget extends ConsumerStatefulWidget {
 }
 
 class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
+  static const int _daysBefore = 7;
+  static const int _daysAfter = 21;
+  static const double _chipGap = 8;
+
   late DateTime _selectedDate;
+  late DateTime _stripAnchor;
+  ScrollController? _stripController;
   bool _showAll = false;
 
   @override
   void initState() {
     super.initState();
-
-    final now = DateTime.now();
-    _selectedDate = DateTime(now.year, now.month, now.day);
+    _selectedDate = _today();
+    _stripAnchor = _selectedDate;
   }
 
-  void _previousDay() {
+  @override
+  void dispose() {
+    _stripController?.dispose();
+    super.dispose();
+  }
+
+  DateTime _today() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  DateTime _addDays(DateTime date, int days) =>
+      DateTime(date.year, date.month, date.day + days);
+
+  List<DateTime> _stripDays() => [
+    for (var i = -_daysBefore; i <= _daysAfter; i++) _addDays(_stripAnchor, i),
+  ];
+
+  double _chipWidth(BuildContext context) =>
+      math.max(56, MediaQuery.textScalerOf(context).scale(14) * 3.5);
+
+  double _stripOffset(BuildContext context) {
+    final index = math.max(
+      0,
+      _stripDays().indexOf(_addDays(_selectedDate, -1)),
+    );
+    return index * (_chipWidth(context) + _chipGap) + _chipGap;
+  }
+
+  void _selectDate(DateTime date) {
     setState(() {
-      final newDate = _selectedDate.subtract(const Duration(days: 1));
-      _selectedDate = DateTime(newDate.year, newDate.month, newDate.day);
-      _showAll = false; // Reset when changing date
+      _selectedDate = date;
+      _showAll = false;
     });
   }
 
-  void _nextDay() {
-    setState(() {
-      final newDate = _selectedDate.add(const Duration(days: 1));
-      _selectedDate = DateTime(newDate.year, newDate.month, newDate.day);
-      _showAll = false; // Reset when changing date
+  Future<void> _pickDate() async {
+    final today = _today();
+    final picked = await showDatePicker(
+      context: context,
+      locale: const Locale('es'),
+      initialDate: _selectedDate,
+      firstDate: DateTime(today.year - 2),
+      lastDate: DateTime(today.year + 2, 12, 31),
+    );
+    if (picked == null || !mounted) return;
+
+    final date = DateTime(picked.year, picked.month, picked.day);
+    final isNearToday =
+        !date.isBefore(_addDays(today, -_daysBefore)) &&
+        !date.isAfter(_addDays(today, _daysAfter));
+    _stripAnchor = isNearToday ? today : date;
+    _selectDate(date);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final controller = _stripController;
+      if (!mounted || controller == null || !controller.hasClients) return;
+      controller.jumpTo(
+        math.min(_stripOffset(context), controller.position.maxScrollExtent),
+      );
     });
   }
 
@@ -82,204 +136,236 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
     };
   }
 
-  Widget _buildHeader(BuildContext context, int count) {
-    final ink = FrostedInk.of(context);
+  @override
+  Widget build(BuildContext context) {
+    final scheduleAsync = ref.watch(scheduleByDateProvider(_selectedDate));
+    final count = scheduleAsync.value?.length;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Icon(Icons.schedule_outlined, color: ink.accent, size: 20),
-              const Gap(8),
-              Expanded(
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  spacing: 8,
-                  children: [
-                    Text(
-                      'Horarios',
-                      style: GoogleFonts.inter(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: ink.ink,
-                      ),
-                    ),
-                    Text(
-                      count == 1 ? '1 clase' : '$count clases',
-                      style: GoogleFonts.inter(fontSize: 14, color: ink.ink),
-                    ),
-                  ],
-                ),
+    return FrostedGroupPanel(
+      title: 'Clases',
+      detail: count == null
+          ? null
+          : count == 1
+          ? '1 clase'
+          : '$count clases',
+      trailing: Builder(
+        builder: (context) => IconButton(
+          onPressed: _pickDate,
+          icon: const Icon(Icons.calendar_month_outlined),
+          color: FrostedInk.of(context).accent,
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          tooltip: 'Elegir fecha',
+        ),
+      ),
+      children: [
+        Builder(builder: _buildDayStrip),
+        ...scheduleAsync.when(
+          data: _buildClasses,
+          loading: () => const [
+            Center(
+              child: Padding(
+                padding: EdgeInsets.all(32),
+                child: CircularProgressIndicator(),
               ),
-            ],
-          ),
-          const Gap(4),
-          Row(
-            children: [
-              IconButton(
-                onPressed: _previousDay,
-                icon: const Icon(Icons.chevron_left, size: 20),
-                style: FrostedPanel.buttonStyle(context),
-                tooltip: 'Día anterior',
-              ),
-              const Gap(8),
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    _getDateLabel(),
-                    softWrap: false,
+            ),
+          ],
+          error: (error, stackTrace) => [
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Builder(
+                  builder: (context) => Text(
+                    'No pudimos cargar los horarios. '
+                    '${FriendlyErrorMessage.from(error)}',
+                    textAlign: TextAlign.center,
                     style: GoogleFonts.inter(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: ink.ink,
+                      color: FrostedInk.of(context).danger,
                     ),
                   ),
                 ),
               ),
-              const Gap(8),
-              IconButton(
-                onPressed: _nextDay,
-                icon: const Icon(Icons.chevron_right, size: 20),
-                style: FrostedPanel.buttonStyle(context),
-                tooltip: 'Día siguiente',
-              ),
-            ],
-          ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDayStrip(BuildContext context) {
+    _stripController ??= ScrollController(
+      initialScrollOffset: _stripOffset(context),
+    );
+    final width = _chipWidth(context);
+    final days = _stripDays();
+
+    return SingleChildScrollView(
+      controller: _stripController,
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          for (final (index, day) in days.indexed) ...[
+            if (index > 0) const Gap(_chipGap),
+            _buildDayChip(context, day, width),
+          ],
         ],
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final scheduleAsync = ref.watch(scheduleByDateProvider(_selectedDate));
+  Widget _buildDayChip(BuildContext context, DateTime day, double width) {
+    final ink = FrostedInk.of(context);
+    final colors = Theme.of(context).colorScheme;
+    final isSelected = day == _selectedDate;
+    final isToday = day == _today();
+    final foreground = isSelected ? colors.onPrimary : ink.ink;
+    final fullDate = DateFormat("EEEE d 'de' MMMM", 'es').format(day);
+    final radius = BorderRadius.circular(14);
 
-    return scheduleAsync.when(
-      data: (todayClasses) {
-        if (todayClasses.isEmpty) {
-          return _buildPanel([
-            Builder(builder: (context) => _buildHeader(context, 0)),
-
-            Builder(
-              builder: (context) => Container(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.event_available_outlined,
-                      size: 48,
-                      color: FrostedInk.of(context).ink,
-                    ),
-                    const Gap(16),
-                    Text(
-                      _getEmptyMessage(),
-                      style: GoogleFonts.inter(
-                        fontSize: 16,
-                        color: FrostedInk.of(context).ink,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
+    return Semantics(
+      key: ValueKey(day),
+      container: true,
+      button: true,
+      selected: isSelected,
+      label: isToday ? 'hoy, $fullDate' : fullDate,
+      excludeSemantics: true,
+      onTap: () => _selectDate(day),
+      child: Material(
+        color: isSelected ? colors.primary : ink.well,
+        borderRadius: radius,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: () => _selectDate(day),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: width,
+              maxWidth: width,
+              minHeight: 56,
             ),
-          ]);
-        }
-
-        return _buildPanel([
-          if (ref.watch(currentTenantSuspendedProvider))
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: TenantSuspendedBanner(
-                message: AppStrings.clubSuspendedScheduleReadOnly,
-              ),
-            ),
-          Builder(
-            builder: (context) => _buildHeader(context, todayClasses.length),
-          ),
-
-          ...(_showAll ? todayClasses : todayClasses.take(3).toList())
-              .asMap()
-              .entries
-              .map((entry) {
-                final index = entry.key;
-                final classData = entry.value;
-                final isLast = _showAll
-                    ? index == todayClasses.length - 1
-                    : index == 2 || index == todayClasses.length - 1;
-
-                return Builder(
-                  builder: (context) =>
-                      _buildClassItem(context, classData, isLast: isLast),
-                );
-              }),
-
-          if (todayClasses.length > 3)
-            Builder(
-              builder: (context) => Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  border: Border(
-                    top: BorderSide(
-                      color: FrostedInk.of(context).ink.withValues(alpha: 0.15),
-                      width: 1,
-                    ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    DateFormat('EEE', 'es').format(day),
+                    softWrap: false,
+                    style: GoogleFonts.inter(fontSize: 12, color: foreground),
                   ),
-                ),
-                child: OutlinedButton.icon(
-                  onPressed: _toggleShowAll,
-                  style: FrostedPanel.buttonStyle(context),
-                  icon: Icon(
-                    _showAll ? Icons.expand_less : Icons.expand_more,
-                    size: 20,
-                  ),
-                  label: Text(
-                    _showAll
-                        ? 'Ver menos'
-                        : 'Ver ${todayClasses.length - 3} más',
+                  Text(
+                    '${day.day}',
                     style: GoogleFonts.inter(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: foreground,
                     ),
                   ),
-                ),
-              ),
-            ),
-        ]);
-      },
-      loading: () => _buildPanel(const [
-        Center(
-          child: Padding(
-            padding: EdgeInsets.all(32),
-            child: CircularProgressIndicator(),
-          ),
-        ),
-      ]),
-      error: (error, stackTrace) => _buildPanel([
-        Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Builder(
-              builder: (context) => Text(
-                'No pudimos cargar los horarios. '
-                '${FriendlyErrorMessage.from(error)}',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.inter(color: FrostedInk.of(context).danger),
+                  const Gap(2),
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isToday && !isSelected
+                          ? ink.accent
+                          : Colors.transparent,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
         ),
-      ]),
+      ),
     );
   }
 
-  Widget _buildPanel(List<Widget> children) =>
-      FrostedGroupPanel(title: 'Clases', children: children);
+  List<Widget> _buildClasses(List<ClassScheduleModel> todayClasses) {
+    if (todayClasses.isEmpty) {
+      return [
+        Builder(
+          builder: (context) => Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Column(
+              children: [
+                Icon(
+                  Icons.event_available_outlined,
+                  size: 28,
+                  color: FrostedInk.of(context).ink,
+                ),
+                const Gap(8),
+                Text(
+                  _getEmptyMessage(),
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    color: FrostedInk.of(context).ink,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ];
+    }
+
+    return [
+      if (ref.watch(currentTenantSuspendedProvider))
+        const Padding(
+          padding: EdgeInsets.all(12),
+          child: TenantSuspendedBanner(
+            message: AppStrings.clubSuspendedScheduleReadOnly,
+          ),
+        ),
+      ...(_showAll ? todayClasses : todayClasses.take(3).toList())
+          .asMap()
+          .entries
+          .map((entry) {
+            final index = entry.key;
+            final classData = entry.value;
+            final isLast = _showAll
+                ? index == todayClasses.length - 1
+                : index == 2 || index == todayClasses.length - 1;
+
+            return Builder(
+              builder: (context) =>
+                  _buildClassItem(context, classData, isLast: isLast),
+            );
+          }),
+
+      if (todayClasses.length > 3)
+        Builder(
+          builder: (context) => Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(
+                  color: FrostedInk.of(context).ink.withValues(alpha: 0.15),
+                  width: 1,
+                ),
+              ),
+            ),
+            child: OutlinedButton.icon(
+              onPressed: _toggleShowAll,
+              style: FrostedPanel.buttonStyle(context),
+              icon: Icon(
+                _showAll ? Icons.expand_less : Icons.expand_more,
+                size: 20,
+              ),
+              label: Text(
+                _showAll ? 'Ver menos' : 'Ver ${todayClasses.length - 3} más',
+                style: GoogleFonts.inter(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ),
+    ];
+  }
 
   Widget _buildClassItem(
     BuildContext context,
@@ -288,26 +374,30 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
   }) {
     final isSuspended = ref.watch(currentTenantSuspendedProvider);
 
-    final large = isLargeText(context);
     final actions = isSuspended
         ? null
-        : Row(
-            mainAxisSize: MainAxisSize.min,
+        : Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              IconButton(
-                onPressed: () => _showCompleteDialog(context, classData),
-                icon: const Icon(Icons.check_circle),
-                style: FrostedPanel.buttonStyle(context, emphasized: true),
-                tooltip: 'Completar clase',
-              ),
-              IconButton(
-                onPressed: () => _showCancelDialog(context, classData),
-                icon: const Icon(Icons.cancel),
-                style: FrostedPanel.buttonStyle(
-                  context,
-                  foreground: FrostedInk.of(context).danger,
+              Tooltip(
+                message: 'Completar clase',
+                child: OutlinedButton(
+                  onPressed: () => _showCompleteDialog(context, classData),
+                  style: FrostedPanel.buttonStyle(context, emphasized: true),
+                  child: const Text('Completar'),
                 ),
-                tooltip: 'Cancelar reserva',
+              ),
+              Tooltip(
+                message: 'Cancelar reserva',
+                child: OutlinedButton(
+                  onPressed: () => _showCancelDialog(context, classData),
+                  style: FrostedPanel.buttonStyle(
+                    context,
+                    foreground: FrostedInk.of(context).danger,
+                  ),
+                  child: const Text('Cancelar'),
+                ),
               ),
             ],
           );
@@ -440,12 +530,10 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                       ),
                   ],
                 ),
-                if (actions != null && large) actions,
+                if (actions != null) ...[const Gap(8), actions],
               ],
             ),
           ),
-
-          if (actions != null && !large) actions,
         ],
       ),
     );

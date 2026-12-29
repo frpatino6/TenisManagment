@@ -1,11 +1,13 @@
 import { Tournament } from '../../domain/entities/Tournament';
 import { ITournamentRepository } from '../../domain/repositories/ITournamentRepository';
+import { assertTournamentAdmin, TournamentError } from './TournamentError';
 
 export class CreateTournamentUseCase {
     constructor(private tournamentRepository: ITournamentRepository) { }
 
     async execute(data: {
         tenantId: string;
+        actorRole?: string;
         name: string;
         description: string;
         startDate: Date;
@@ -26,9 +28,11 @@ export class CreateTournamentUseCase {
             maxElo?: number;
         }>;
     }): Promise<Tournament> {
+        assertTournamentAdmin(data.actorRole);
+
         // Validaciones básicas
         if (data.startDate >= data.endDate) {
-            throw new Error('La fecha de inicio debe ser anterior a la fecha de fin');
+            throw new TournamentError('La fecha de inicio debe ser anterior a la fecha de fin', 400);
         }
 
         const tournament: Tournament = {

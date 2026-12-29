@@ -4,6 +4,7 @@ import { BracketGenerationService } from '../../domain/services/BracketGeneratio
 import { Bracket } from '../../domain/entities/Bracket';
 import { AuthUserModel } from '../../infrastructure/database/models/AuthUserModel';
 import { Types } from 'mongoose';
+import { assertTournamentAdmin, assertTournamentInTenant, TournamentActor } from './TournamentError';
 
 export class GenerateBracketUseCase {
     constructor(
@@ -20,12 +21,12 @@ export class GenerateBracketUseCase {
      * @returns El bracket generado
      * @throws Error si el torneo no existe, no está en DRAFT, o la categoría no existe
      */
-    async execute(tournamentId: string, categoryId: string): Promise<Bracket> {
-        // 1. Validar que el torneo exista
+    async execute(tournamentId: string, categoryId: string, actor: TournamentActor): Promise<Bracket> {
+        assertTournamentAdmin(actor.role);
+
+        // 1. Validar que el torneo exista y pertenezca al club
         const tournament = await this.tournamentRepository.findById(tournamentId);
-        if (!tournament) {
-            throw new Error('Torneo no encontrado');
-        }
+        assertTournamentInTenant(tournament, actor.tenantId);
 
         // 2. Validar que el torneo esté en estado DRAFT o IN_PROGRESS
         const allowedStatuses = ['DRAFT', 'IN_PROGRESS'];

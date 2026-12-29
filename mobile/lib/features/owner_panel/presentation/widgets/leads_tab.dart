@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/widgets/frosted_panel.dart';
 import '../../domain/models/owner_models.dart';
 import '../providers/owner_panel_providers.dart';
 import 'panel_states.dart';
@@ -26,27 +27,49 @@ class LeadsTab extends ConsumerWidget {
     final filter = ref.watch(leadStatusFilterProvider);
     final theme = Theme.of(context);
 
+    final ink = FrostedInk.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final textStyle = theme.textTheme.bodySmall?.copyWith(color: ink.ink);
+
     return Column(
       children: [
-        SizedBox(
-          height: 56,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            children: [
-              for (final option in <LeadStatus?>[null, ...LeadStatus.values])
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    key: Key('lead_filter_${option?.value ?? 'todos'}'),
-                    label: Text(option?.label ?? 'Todos'),
-                    selected: filter == option,
-                    onSelected: (_) => ref
-                        .read(leadStatusFilterProvider.notifier)
-                        .select(option),
+        FrostedPanel(
+          margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: SizedBox(
+            height: 64,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              children: [
+                for (final option in <LeadStatus?>[null, ...LeadStatus.values])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      key: Key('lead_filter_${option?.value ?? 'todos'}'),
+                      label: Text(option?.label ?? 'Todos'),
+                      labelStyle: theme.textTheme.labelLarge?.copyWith(
+                        color: filter == option ? ink.accent : ink.ink,
+                      ),
+                      backgroundColor: ink.well,
+                      selectedColor: ink.accent.withValues(
+                        alpha: isDark
+                            ? FrostedPanel.darkButtonTintAlpha
+                            : FrostedPanel.buttonTintAlpha,
+                      ),
+                      checkmarkColor: ink.accent,
+                      side: BorderSide(
+                        color: ink.accent.withValues(
+                          alpha: filter == option ? 0.55 : 0.25,
+                        ),
+                      ),
+                      selected: filter == option,
+                      onSelected: (_) => ref
+                          .read(leadStatusFilterProvider.notifier)
+                          .select(option),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
         Expanded(
@@ -69,10 +92,7 @@ class LeadsTab extends ConsumerWidget {
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
                   if (index == page.items.length) {
-                    return TextButton(
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(48, 48),
-                      ),
+                    return PanelLoadMore(
                       onPressed: () async {
                         try {
                           await ref
@@ -82,12 +102,10 @@ class LeadsTab extends ConsumerWidget {
                           if (context.mounted) showPanelError(context, error);
                         }
                       },
-                      child: const Text('Cargar más'),
                     );
                   }
                   final lead = page.items[index];
-                  return Card(
-                    margin: EdgeInsets.zero,
+                  return FrostedPanel(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Row(
@@ -98,16 +116,18 @@ class LeadsTab extends ConsumerWidget {
                               children: [
                                 Text(
                                   lead.clubName,
-                                  style: theme.textTheme.titleMedium,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    color: ink.ink,
+                                  ),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
                                   '${lead.contactName} · ${lead.email}',
-                                  style: theme.textTheme.bodySmall,
+                                  style: textStyle,
                                 ),
                                 Text(
                                   '${lead.phone} · ${formatPanelDate(lead.createdAt)}',
-                                  style: theme.textTheme.bodySmall,
+                                  style: textStyle,
                                 ),
                               ],
                             ),
@@ -125,7 +145,16 @@ class LeadsTab extends ConsumerWidget {
                                   child: Text(status.label),
                                 ),
                             ],
-                            child: Chip(label: Text(lead.status.label)),
+                            child: Chip(
+                              label: Text(lead.status.label),
+                              labelStyle: theme.textTheme.labelLarge?.copyWith(
+                                color: ink.accent,
+                              ),
+                              backgroundColor: ink.well,
+                              side: BorderSide(
+                                color: ink.accent.withValues(alpha: 0.25),
+                              ),
+                            ),
                           ),
                         ],
                       ),

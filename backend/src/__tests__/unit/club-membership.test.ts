@@ -94,7 +94,7 @@ describe('club membership per route', () => {
 
     const res = await request(app).patch(`/tournaments/${ID}`).set('X-Tenant-ID', CLUB);
 
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(404);
   });
 
   it('never serializes payment secrets', () => {

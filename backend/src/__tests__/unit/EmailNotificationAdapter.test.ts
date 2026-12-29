@@ -6,21 +6,30 @@ import { describe, it, beforeEach, expect, jest } from '@jest/globals';
 import { StudentModel } from '../../infrastructure/database/models/StudentModel';
 import { ProfessorModel } from '../../infrastructure/database/models/ProfessorModel';
 import { CourtModel } from '../../infrastructure/database/models/CourtModel';
+import { TenantModel } from '../../infrastructure/database/models/TenantModel';
+import { AuthUserModel } from '../../infrastructure/database/models/AuthUserModel';
 import { EmailService } from '../../infrastructure/services/EmailService';
 import { EmailNotificationAdapter } from '../../infrastructure/services/EmailNotificationAdapter';
 import {
   BookingCancellationNotice,
   BookingReminderNotice,
+  MatchPendingExpiredNotice,
 } from '../../domain/services/NotificationPort';
 
 jest.mock('../../infrastructure/database/models/StudentModel', () => ({
-  StudentModel: { findById: jest.fn() },
+  StudentModel: { findById: jest.fn(), findOne: jest.fn() },
 }));
 jest.mock('../../infrastructure/database/models/ProfessorModel', () => ({
   ProfessorModel: { findById: jest.fn() },
 }));
 jest.mock('../../infrastructure/database/models/CourtModel', () => ({
   CourtModel: { findById: jest.fn() },
+}));
+jest.mock('../../infrastructure/database/models/TenantModel', () => ({
+  TenantModel: { findById: jest.fn() },
+}));
+jest.mock('../../infrastructure/database/models/AuthUserModel', () => ({
+  AuthUserModel: { findById: jest.fn() },
 }));
 jest.mock('../../infrastructure/services/EmailService');
 
@@ -60,22 +69,45 @@ const configureFindById = (mock: jest.Mock, doc: unknown): void => {
   });
 };
 
+const WINNER_ID = 'aaaaaaaaaaaaaaaaaaaaaaaa';
+const LOSER_ID = 'bbbbbbbbbbbbbbbbbbbbbbbb';
+const TENANT_ID = 'cccccccccccccccccccccccc';
+
+const buildExpiredNotice = (
+  overrides: Partial<MatchPendingExpiredNotice> = {},
+): MatchPendingExpiredNotice => ({
+  matchId: 'match-1',
+  tenantId: TENANT_ID,
+  winnerId: WINNER_ID,
+  loserId: LOSER_ID,
+  score: '6-2, 6-4',
+  reportedAt: STARTS_AT,
+  ...overrides,
+});
+
 describe('EmailNotificationAdapter', () => {
   let adapter: EmailNotificationAdapter;
   let emailService: jest.Mocked<EmailService>;
   const studentFindById = StudentModel.findById as unknown as jest.Mock;
+  const studentFindOne = StudentModel.findOne as unknown as jest.Mock;
   const professorFindById = ProfessorModel.findById as unknown as jest.Mock;
   const courtFindById = CourtModel.findById as unknown as jest.Mock;
+  const tenantFindById = TenantModel.findById as unknown as jest.Mock;
+  const authUserFindById = AuthUserModel.findById as unknown as jest.Mock;
 
   beforeEach(() => {
     emailService = new EmailService() as unknown as jest.Mocked<EmailService>;
     emailService.sendBookingCancelledEmail = jest.fn().mockResolvedValue(true);
     emailService.sendBookingCancelledProfessorEmail = jest.fn().mockResolvedValue(true);
     emailService.sendBookingReminderEmail = jest.fn().mockResolvedValue(true);
+    emailService.sendMatchPendingExpiredAdminEmail = jest.fn().mockResolvedValue(true);
     adapter = new EmailNotificationAdapter(emailService);
     configureFindById(studentFindById, { name: 'Ana', email: 'ana@test.com' });
+    configureFindById(studentFindOne, { name: 'Ana' });
     configureFindById(professorFindById, { name: 'Profe Leo', email: 'profe@test.com' });
     configureFindById(courtFindById, { name: 'Cancha Central' });
+    configureFindById(tenantFindById, { adminUserId: 'admin-1' });
+    configureFindById(authUserFindById, { email: 'admin@test.com', name: 'Admin Club' });
   });
 
   describe('sendBookingCancelled', () => {
@@ -226,6 +258,55 @@ describe('EmailNotificationAdapter', () => {
 
       await expect(adapter.sendBookingReminder(buildReminder())).rejects.toThrow(
         'Fallo del envío del recordatorio de reserva',
+      );
+    });
+  });
+
+  describe('sendMatchPendingExpired', () => {
+    it('envía el aviso al administrador del club con nombres y marcador', async () => {
+      const result = await adapter.sendMatchPendingExpired(buildExpiredNotice());
+
+      expect(result).toBe('sent');
+      expect(tenantFindById).toHaveBeenCalledWith(TENANT_ID);
+      expect(emailService.sendMatchPendingExpiredAdminEmail).toHaveBeenCalledWith({
+        to: 'admin@test.com',
+        adminName: 'Admin Club',
+        winnerName: 'Ana',
+        loserName: 'Ana',
+        score: '6-2, 6-4',
+        reportedAt: STARTS_AT,
+      });
+    });
+
+    it('usa Jugador como fallback cuando no encuentra el nombre del jugador', async () => {
+      configureFindById(studentFindOne, null);
+
+      await adapter.sendMatchPendingExpired(buildExpiredNotice());
+
+      expect(emailService.sendMatchPendingExpiredAdminEmail).toHaveBeenCalledWith(
+        expect.objectContaining({ winnerName: 'Jugador', loserName: 'Jugador' }),
+      );
+    });
+
+    it('omite el envío cuando el club no tiene administrador o correo válido', async () => {
+      configureFindById(authUserFindById, null);
+
+      await expect(adapter.sendMatchPendingExpired(buildExpiredNotice())).resolves.toBe('skipped');
+      expect(emailService.sendMatchPendingExpiredAdminEmail).not.toHaveBeenCalled();
+    });
+
+    it('omite el envío cuando el correo del administrador es inválido', async () => {
+      configureFindById(authUserFindById, { email: 'admin-sin-arroba', name: 'Admin' });
+
+      await expect(adapter.sendMatchPendingExpired(buildExpiredNotice())).resolves.toBe('skipped');
+      expect(emailService.sendMatchPendingExpiredAdminEmail).not.toHaveBeenCalled();
+    });
+
+    it('lanza cuando el envío del correo falla', async () => {
+      emailService.sendMatchPendingExpiredAdminEmail = jest.fn().mockResolvedValue(false);
+
+      await expect(adapter.sendMatchPendingExpired(buildExpiredNotice())).rejects.toThrow(
+        'Fallo del envío del aviso de partido vencido al administrador',
       );
     });
   });

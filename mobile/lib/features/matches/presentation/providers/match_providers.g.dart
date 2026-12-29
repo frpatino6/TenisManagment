@@ -131,6 +131,48 @@ final class PendingMatchesProvider
 
 String _$pendingMatchesHash() => r'7af0a0c54090be13b795678a73dd8155bcdd00e8';
 
+@ProviderFor(clubPendingMatches)
+const clubPendingMatchesProvider = ClubPendingMatchesProvider._();
+
+final class ClubPendingMatchesProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<ClubPendingMatch>>,
+          List<ClubPendingMatch>,
+          FutureOr<List<ClubPendingMatch>>
+        >
+    with
+        $FutureModifier<List<ClubPendingMatch>>,
+        $FutureProvider<List<ClubPendingMatch>> {
+  const ClubPendingMatchesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'clubPendingMatchesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$clubPendingMatchesHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<ClubPendingMatch>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<ClubPendingMatch>> create(Ref ref) {
+    return clubPendingMatches(ref);
+  }
+}
+
+String _$clubPendingMatchesHash() =>
+    r'9ebd8344aefd01ad10c8654d9d5de14a8d31a3ec';
+
 @ProviderFor(RecordMatchAction)
 const recordMatchActionProvider = RecordMatchActionProvider._();
 
@@ -163,7 +205,7 @@ final class RecordMatchActionProvider
   }
 }
 
-String _$recordMatchActionHash() => r'c16109a80f3f8e974b0fd4f53317d760b82e4606';
+String _$recordMatchActionHash() => r'46e99d5c26b087cbd7ee08c4eee3f85e41e9b016';
 
 abstract class _$RecordMatchAction extends $Notifier<AsyncValue<void>> {
   AsyncValue<void> build();

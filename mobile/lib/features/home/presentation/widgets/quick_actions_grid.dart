@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/widgets/frosted_panel.dart';
 import '../../../auth/domain/models/user_model.dart';
 
 class QuickActionsGrid extends StatelessWidget {
@@ -19,6 +20,7 @@ class QuickActionsGrid extends StatelessWidget {
       padding: EdgeInsets.zero,
       primary: false,
       shrinkWrap: true,
+      clipBehavior: Clip.none,
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
@@ -36,82 +38,79 @@ class QuickActionsGrid extends StatelessWidget {
 
   Widget _buildActionCard(BuildContext context, QuickAction action, int index) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
 
     return Card(
       margin: EdgeInsets.zero,
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: InkWell(
-        onTap: action.onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                action.color.withValues(alpha: 0.1),
-                action.color.withValues(alpha: 0.05),
+      elevation: 0,
+      color: Colors.transparent,
+      child: FrostedPanel(
+        child: InkWell(
+          onTap: action.onTap,
+          borderRadius: BorderRadius.circular(24),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: action.color.withValues(alpha: 0.3),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        action.icon,
+                        size: 18,
+                        color: FrostedInk.of(context).ink,
+                      ),
+                    )
+                    .animate()
+                    .scale(
+                      duration: 400.ms,
+                      curve: Curves.easeOut,
+                      delay: (index * 50).ms,
+                    )
+                    .fadeIn(duration: 300.ms, delay: (index * 50).ms),
+
+                const Gap(6),
+
+                Flexible(
+                  child:
+                      Text(
+                            action.title,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: FrostedInk.of(context).ink,
+                            ),
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          )
+                          .animate()
+                          .fadeIn(
+                            duration: 300.ms,
+                            delay: (index * 50 + 100).ms,
+                          )
+                          .slideY(begin: 0.1, end: 0),
+                ),
+
+                const Gap(4),
+
+                Text(
+                      action.subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: FrostedInk.of(context).ink,
+                      ),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    )
+                    .animate()
+                    .fadeIn(duration: 300.ms, delay: (index * 50 + 150).ms)
+                    .slideY(begin: 0.1, end: 0),
               ],
             ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: action.color,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(action.icon, size: 18, color: Colors.white),
-                  )
-                  .animate()
-                  .scale(
-                    duration: 400.ms,
-                    curve: Curves.easeOut,
-                    delay: (index * 50).ms,
-                  )
-                  .fadeIn(duration: 300.ms, delay: (index * 50).ms),
-
-              const Gap(6),
-
-              Flexible(
-                child:
-                    Text(
-                          action.title,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: colorScheme.onSurface,
-                          ),
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        )
-                        .animate()
-                        .fadeIn(duration: 300.ms, delay: (index * 50 + 100).ms)
-                        .slideY(begin: 0.1, end: 0),
-              ),
-
-              const Gap(4),
-
-              Text(
-                    action.subtitle,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  )
-                  .animate()
-                  .fadeIn(duration: 300.ms, delay: (index * 50 + 150).ms)
-                  .slideY(begin: 0.1, end: 0),
-            ],
           ),
         ),
       ),

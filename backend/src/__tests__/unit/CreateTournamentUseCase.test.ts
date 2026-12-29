@@ -13,6 +13,7 @@ describe('CreateTournamentUseCase', () => {
         mockTournamentRepo = {
             create: jest.fn(),
             findById: jest.fn(),
+            findByIdAndTenant: jest.fn(),
             findAllByTenant: jest.fn(),
             update: jest.fn(),
             delete: jest.fn(),
@@ -29,6 +30,7 @@ describe('CreateTournamentUseCase', () => {
 
         const input = {
             tenantId,
+            actorRole: 'tenant_admin',
             name: 'Torneo de Verano',
             description: 'Torneo anual de tenis',
             startDate,
@@ -77,6 +79,7 @@ describe('CreateTournamentUseCase', () => {
 
         const input = {
             tenantId,
+            actorRole: 'tenant_admin',
             name: 'Torneo Inválido',
             description: 'Fechas incorrectas',
             startDate,
@@ -85,5 +88,20 @@ describe('CreateTournamentUseCase', () => {
         };
 
         await expect(useCase.execute(input)).rejects.toThrow('La fecha de inicio debe ser anterior a la fecha de fin');
+    });
+
+    it.each(['student', 'professor'])('rejects creation for role %s with 403', async (role) => {
+        const input = {
+            tenantId,
+            actorRole: role,
+            name: 'Torneo',
+            description: 'desc',
+            startDate: new Date('2026-02-01'),
+            endDate: new Date('2026-02-15'),
+            categories: []
+        };
+
+        await expect(useCase.execute(input)).rejects.toMatchObject({ status: 403 });
+        expect(mockTournamentRepo.create).not.toHaveBeenCalled();
     });
 });

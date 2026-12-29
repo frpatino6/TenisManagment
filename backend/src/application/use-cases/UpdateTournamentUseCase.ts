@@ -2,10 +2,12 @@ import { ITournamentRepository } from '../../domain/repositories/ITournamentRepo
 import { UpdateTournamentDto } from '../dtos/UpdateTournamentDto';
 import { Logger } from '../../infrastructure/services/Logger';
 import { Tournament } from '../../domain/entities/Tournament';
+import { assertTournamentAdmin, assertTournamentInTenant } from './TournamentError';
 
 interface UpdateTournamentInput {
     tournamentId: string;
     tenantId: string;
+    actorRole?: string;
     updateData: UpdateTournamentDto;
 }
 
@@ -20,19 +22,13 @@ export class UpdateTournamentUseCase {
 
     async execute(input: UpdateTournamentInput): Promise<Tournament> {
         const { tournamentId, tenantId, updateData } = input;
+        assertTournamentAdmin(input.actorRole);
 
         this.logger.info('Actualizando torneo', { tournamentId, tenantId });
 
-        // Obtener torneo existente
+        // Obtener torneo existente y verificar que pertenece al tenant
         const tournament = await this.tournamentRepository.findById(tournamentId);
-        if (!tournament) {
-            throw new Error('Torneo no encontrado');
-        }
-
-        // Verificar que pertenece al tenant
-        if (tournament.tenantId !== tenantId) {
-            throw new Error('No tiene permisos para actualizar este torneo');
-        }
+        assertTournamentInTenant(tournament, tenantId);
 
         // Validar cambios y sincronizar categorías
         if (updateData.categories) {

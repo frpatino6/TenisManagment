@@ -19,6 +19,7 @@ Ejecutar un test de integración en el emulador Android (AVD `Pixel_8_API_35`, e
 Antes: backend local `cd backend && PORT=3012 RATE_LIMIT_MAX=1000000 RATE_LIMIT_AUTH_MAX=1000000 npm run dev`.
 
 ## Siguiente
+- **009 implementada en rama `feature/009-confianza-ranking-torneos`, sin commit; integration test escrito pero NO ejecutado (esperando autorización del usuario). Ver último handoff al final del archivo (2026-12-29T04:32:33Z).**
 - Implementar specs Approved en orden recomendado: 009 → 010 → 013 → 015 → 017 → 019 → 021.
 - Una tarea pequeña por agente, anunciando el costo.
 - Specs 012, 014, 016, 018 pospuestas con decisiones registradas; no implementar.
@@ -383,3 +384,74 @@ f2650403 Merge pull request #209 from frpatino6/feature/006-avisos-y-recordatori
 - Tests de integración 006 requieren backend local con `JOBS_SECRET`.
 - Versión backend: 3.8.5 (PR #213/#214).
 - No commitear ni desplegar sin pedirlo.
+
+---
+
+## Handoff: 2026-12-29T04:32:33Z (spec 009 implementada, integration test sin ejecutar)
+
+### Current Task State
+- Spec 009 (confianza en ranking y torneos) implementada en rama `feature/009-confianza-ranking-torneos` (desde `main` 133cd6eb), **sin commit, push ni PR**. Versiones sin tocar (backend 3.9.0 / app 3.3.0+6).
+- Backend partidos: `expiresAt` a 48 h; estados `pending|confirmed|disputed` (documentos sin estado o con `status: null` se tratan como `confirmed`); alumno participante reporta `pending` (otro alumno ajeno 403); solo `tenant_admin`/`professor` registran resultados al instante (cualquier otro rol 403); el rival confirma (`confirmed`, suma ranking una vez) o rechaza (`disputed`, sin ranking) mientras siga `pending`, aunque haya vencido; `tenant_admin` solo resuelve pendientes vencidos (`expiresAt <= now`); transiciones atómicas separadas rival/admin; si falla el ranking se reabre a `pending`. `hasOpenBetween` cuenta cualquier `pending` entre los mismos jugadores. `GET /api/matches/pending?scope=club` (solo `tenant_admin`; otro rol 403) devuelve `{ id, winnerName, loserName, score, reportedByName, reportedAt, hoursWaiting }`; sin `scope`, el alumno ve sus pendientes sin corte por vencimiento y profesor/admin sin scope reciben `[]`. Migración `backend/scripts/migrate-match-status.ts` (`rejected→disputed`, ausentes/null→`confirmed`, soporta `--dry-run`), **no ejecutada**.
+- Backend aviso al admin: `NotifyExpiredMatchesUseCase` + `POST /internal/jobs/notify-expired-matches` (header `x-jobs-secret`, mismo patrón que 006), reclama `adminNotifiedAt` de forma atómica y envía correo al admin del club (`Tenant.adminUserId` → `AuthUserModel.email`); destinatario resuelto solo por admin principal; sin admin/correo inválido devuelve `skipped`; si el envío falla no se reintenta (entrega como máximo una vez; la bandeja sigue mostrando el partido).
+- Backend torneos: mutaciones solo `tenant_admin` (403 para alumno/profesor, en middleware y en los 12 casos de uso con `TournamentError`); `enroll` solo verifica club; `requireTournamentInTenant` y los casos de uso responden 404 para torneo de otro club o inexistente; `GetTournamentUseCase(id, tenantId)` usa `findByIdAndTenant`; `TournamentController` mapea 403/404/409 correctamente. `club-membership.test.ts` ahora espera 404 para torneo de otro club.
+- Mobile: bandeja "Partidos por validar" en `tenant_admin_home_screen.dart` (`ClubPendingMatchesPanel`, visible solo si hay pendientes vencidos; Confirmar/Rechazar con SnackBar), modelo `ClubPendingMatch`, `MatchRepository.getClubPendingMatches()` (`/matches/pending?scope=club`), provider `clubPendingMatches` en `match_providers.dart`/`.g.dart`, tests del modelo, panel y home admin. La bandeja del alumno en Ranking sigue igual.
+- Docs 009 (`requirements.md`, `design.md`) actualizadas con las decisiones del PO del 2026-12-28 (criterio 9 corregido a solo `tenant_admin`, 48 h, `disputed`, bandeja admin, rival puede resolver siempre).
+- Code review de solo lectura: **sin bloqueantes, aprobado**. No bloqueantes anotados: aviso sin reintento si falla el correo, destinatario solo `Tenant.adminUserId`, `reportedAt` usa `match.date`, script no migra vencimientos de 7 días, atomicidad del ranking ante fallo parcial (preexistente), faltan tests explícitos de 404 admin de otro club y 403 alumno no participante.
+- Tests backend: focalizados verdes (tsc y lint OK). Suite completa `npx jest --runInBand`: 1286/1288, con 2 fallos **preexistentes y ajenos a la 009**: `e2e/student-dashboard.test.ts` ("socket hang up" de carga) y `unit/professor-schedule-ownership.test.ts` ("owner deleting in an active club" espera borrar sin `X-Tenant-ID`, que 020 ya prohíbe).
+- Mobile: tests de matches y home admin verdes; no se corrió la suite completa.
+- Integration test 009: creados `mobile/integration_test/009_ranking_trust_test.dart` y `mobile/integration_test/tools/e2e_009_db.js` (modos `expire`: vence el pendiente con marcador `'9-7, 7-5'` retrocediendo `date` 49 h; `cleanup`: borra torneos `^E2E 009`). **NO ejecutado completo**: el usuario pidió no correrlo hasta que avise porque otro agente está corriendo tests. Antes del aviso hubo una corrida parcial en un AVD clon temporal `E2E009_API_35`: pasaron A (`pending` antes de 48 h no visible/404/`disputed` sin ELO) y la parte API+B del watcher (`EXPIRED`, `hoursWaiting=49`); falló el tap de "Confirmar" porque el botón quedaba bajo el AppBar tras `ensureVisible`; se ajustó el test para arrastrar el scroll 300 px antes del tap, **sin reejecutar**; los bloques C (torneos) y D no se ejecutaron. Limpieza hecha: AVD clon borrado, watcher y backend local detenidos, 2 partidos de prueba eliminados de `matches`; no se creó ningún torneo `E2E 009`.
+
+### Key Decisions
+- PO 2026-12-28 (aplicadas): solo `tenant_admin` valida pendientes vencidos y recibe el aviso (el profesor no arbitra en v1); antes de 48 h solo resuelve el rival; desde 48 h el admin puede validar y el rival puede seguir resolviendo mientras siga `pending`; gana la primera acción atómica; `disputed` sustituye a `rejected`; mutaciones de torneos solo `tenant_admin`; bandeja "Partidos por validar" en el inicio del admin, no en Ranking.
+- Al mergear la spec, marcarla `Done`; antes de decir qué sigue, revisar PR mergeados. No commitear, pushear, mergear ni desplegar sin que el dueño lo pida. Tras mergear: bump de versiones (backend y app), `/health` y `flutter build web`/deploy solo si lo piden.
+
+### Blockers / Open Questions
+- **Integration test 009 pendiente de ejecutar; esperar autorización del usuario.** El otro agente reinstalaba la app `--flavor dev` en `emulator-5554` con la misma applicationId: usar un AVD clon temporal (p. ej. `E2E009_API_35`) o coordinarlo antes de correrlo.
+- **Hay otro agente editando UI en paralelo en el mismo worktree**: `mobile/lib/features/home/**`, `mobile/lib/features/owner_panel/**`, `mobile/lib/features/professor/**`, `mobile/lib/core/widgets/glass_panel.dart` y su test, y cambios de UI dentro de `tenant_admin_home_screen.dart` y `tenant_admin_home_screen_test.dart` (ahí también están nuestras 2 líneas del panel y su test). **No revertir ni commitear esos cambios ajenos**: al preparar el commit seleccionar solo archivos de la 009; en `tenant_admin_home_screen.dart` y su test, solo las líneas de la 009. Al terminar esta tarea no dejarlos incluidos en el PR.
+
+### Next Steps
+1. Cuando el usuario autorice, correr el integration test 009: backend local `cd backend && PORT=3012 RATE_LIMIT_MAX=1000000 RATE_LIMIT_AUTH_MAX=1000000 JOBS_SECRET=<secreto> npm run dev`; en otra terminal `node mobile/integration_test/tools/e2e_009_db.js expire` (desde la raíz); luego `cd mobile && flutter test integration_test/009_ranking_trust_test.dart --flavor prod -d <avd-clon> --dart-define=API_BASE_URL=http://10.0.2.2:3012/api --dart-define=TEST_USER_PASSWORD='Test123!'` con timeout largo/background; al terminar `node mobile/integration_test/tools/e2e_009_db.js cleanup`. Si falla el tap de "Confirmar", revisar el `drag` de 300 px del bloque B. Opcional: reejecutar `ranking_flow_test.dart`.
+2. Corregir lo que falle y volver a correr solo lo afectado; apagar backend local y watcher al terminar.
+3. Commit/push/PR/merge solo cuando el dueño lo pida (excluyendo cambios ajenos de UI); después bump de versiones, `/health`, marcar 009 `Done` en `docs/specs/009-confianza-ranking-torneos/` y `docs/specs/README.md`, y actualizar este handoff.
+
+### Critical Context
+- Entorno local: `cd backend && npm run dev` (Atlas `tennis_mgmt`, lee `backend/.env`); emulador Android API 35 (`Pixel_8_API_35`, binario en `~/development/android-sdk/emulator/emulator`); usuarios de prueba `est1/prof1/admin1` (biosalud) y `est2/prof2/admin2` (hacienda-el-carmen), `super`, todos `@tennis.test` con `Test123!`; `est1` está en ambos clubes.
+- En Atlas tocar solo `tennis_mgmt`. `backend/scripts/migrate-match-status.ts` no se ha ejecutado; no correrlo sin pedirlo.
+- El integration test 009 crea un torneo `E2E 009 <timestamp>` (no hay DELETE de torneo por API; se borra con `cleanup`) y deja partidos de prueba con líneas `DATA:` (como `ranking_flow_test`).
+- `ranking_flow_test.dart` ya cubre reportar/confirmar/rechazar del alumno y registro por profesor/admin; el test 009 cubre lo nuevo (48 h/admin, `disputed`, permisos de torneos). El rechazo por API se llama con `POST /matches/:id/reject` y guarda `disputed`.
+- En macOS no existe `timeout`: usar `perl -e 'alarm N; exec @ARGV' <cmd>`; tests en background; si un integration test falla dentro de `captureAppErrors` se cuelga (matarlo y limpiar). `flutter analyze` muestra errores de `mobile/build/ios` y avisos previos; ignorar.
+- `build_runner` puede tocar hashes de otros `.g.dart` (p. ej. `tournaments_provider.g.dart`): revertir solo esos cambios ajenos.
+- Responder en español, corto y sencillo; una tarea pequeña por agente, anunciando el costo; subagentes `general` con `opencode-go/deepseek-v4.1-flash`.
+
+---
+
+## Handoff: 2026-12-29T04:40:06Z (diseño de vidrio en las homes; se suma a la entrada de la 009, no la sustituye)
+
+### Current Task State
+- Rediseño "vidrio flotante" de las 4 homes hecho y **sin commit**, mezclado en el worktree de `feature/009-confianza-ranking-torneos`. Vistas en el emulador en modo claro; la del alumno también en oscuro. El usuario aprobó el estilo del alumno.
+- Cabecera y bienvenida/perfil ya unidas en un solo panel desplazable (admin, profesor, alumno); format, analyze y 62 tests pasan. En admin el título puede ocupar 2 líneas en pantallas estrechas.
+
+### Key Decisions
+- Fondo: degradado suave sin figuras (rechazó la cancha dibujada). Tono por perfil: alumno verde, profesor azul petróleo, admin arcilla, dueño grafito azulado. Oscuro: vidrio oscuro con texto claro.
+- Tras las homes, **pausar**. Fase aparte: llevar el estilo a todas las pantallas (propuesto, sin confirmar: menos desenfoque en listas y formularios, componente base común, commit propio antes).
+
+### Modified Files (de este trabajo)
+- `mobile/lib/core/widgets/{frosted_panel,frosted_palette}.dart` (nuevos) y `glass_panel.dart` (versión anterior; verificar si aún se usa antes de commitear), con sus tests.
+- `mobile/lib/features/{home,professor,owner_panel}/**` y UI de `tenant_admin_home_screen.dart`, `directory_listing_switch.dart`.
+- También cambia el estilo de `mobile/lib/features/matches/presentation/widgets/club_pending_matches_panel.dart`, que es archivo **de la 009**: al separar commits, ese cambio depende de `frosted_panel.dart`.
+
+### Pendientes
+- Modo oscuro de profesor, admin y dueño sin ver en pantalla.
+- Sin vidrio: diálogos de completar/cancelar clase (profesor) y "Código del club"; `VersionBadge` quizá bajo contraste en oscuro.
+- Login: "Recordar contraseña" se parte letra por letra en `Pixel_8_API_35` (no se tocó).
+- "Vista Canchas" en oscuro: título y fecha casi invisibles (visto en emulador; no se modificó).
+- El panel unido no se vio en pantalla (el usuario estaba usando el emulador).
+- Separar este trabajo de la 009 antes de commitear (`tenant_admin_home_screen.dart` y su test tienen líneas de ambos).
+
+### Critical Context
+- El emulador se comparte entre sesiones con la misma applicationId: comprobar `pgrep -fl "flutter (run|test)"` antes de abrir la app.
+- `flutter run` añade dos líneas a `mobile/android/gradle.properties`: `git restore` después.
+- App dev: backend local `npm run dev` (puerto 3000); `flutter run -d emulator-5554 --flavor dev -t lib/main_dev.dart`.
+
+### Handoff Context (paste into next session)
+Lee `AGENTS.md` y las dos últimas entradas de este archivo (009 y diseño). Responder en español, corto y sencillo; no commitear, push ni desplegar sin pedirlo; no revertir el trabajo del otro.

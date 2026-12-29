@@ -4,6 +4,7 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/exceptions/exceptions.dart';
 import '../../../../core/services/http_client.dart';
 import '../../../auth/domain/models/user_model.dart';
+import '../../domain/models/club_pending_match.dart';
 import '../../domain/models/club_player.dart';
 import '../../domain/models/match_model.dart';
 import '../../domain/models/pending_match.dart';
@@ -64,6 +65,12 @@ class HttpMatchRepository implements MatchRepository {
   @override
   Future<List<PendingMatch>> getPendingMatches() async =>
       (await _getList('/matches/pending')).map(PendingMatch.fromJson).toList();
+
+  @override
+  Future<List<ClubPendingMatch>> getClubPendingMatches() async =>
+      (await _getList(
+        '/matches/pending?scope=club',
+      )).map(ClubPendingMatch.fromJson).toList();
 
   @override
   Future<void> resolveMatch(String matchId, {required bool confirm}) async {

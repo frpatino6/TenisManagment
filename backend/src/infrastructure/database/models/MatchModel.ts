@@ -10,9 +10,10 @@ export interface MatchDocument extends Document {
     isOffPeak: boolean;
     isMatchmakingChallenge: boolean;
     metadata?: Record<string, any>;
-    status: 'pending' | 'confirmed' | 'rejected';
+    status: 'pending' | 'confirmed' | 'disputed';
     reportedBy?: Types.ObjectId;
     expiresAt?: Date;
+    adminNotifiedAt?: Date;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -28,9 +29,10 @@ const MatchSchema = new Schema<MatchDocument>(
         isOffPeak: { type: Boolean, default: false },
         isMatchmakingChallenge: { type: Boolean, default: false },
         metadata: { type: Schema.Types.Mixed },
-        status: { type: String, enum: ['pending', 'confirmed', 'rejected'], default: 'confirmed' },
+        status: { type: String, enum: ['pending', 'confirmed', 'disputed'], default: 'confirmed' },
         reportedBy: { type: Schema.Types.ObjectId, ref: 'AuthUser' },
         expiresAt: { type: Date },
+        adminNotifiedAt: { type: Date },
     },
     {
         timestamps: true,

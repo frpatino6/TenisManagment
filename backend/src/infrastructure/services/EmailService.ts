@@ -447,6 +447,54 @@ export class EmailService {
             return false;
         }
     }
+
+    /**
+     * Avisa al administrador del club que un partido pendiente venció sin
+     * respuesta del rival y requiere su validación.
+     */
+    async sendMatchPendingExpiredAdminEmail(data: {
+        to: string;
+        adminName: string;
+        winnerName: string;
+        loserName: string;
+        score: string;
+        reportedAt: Date;
+    }): Promise<boolean> {
+        try {
+            const subject = 'Partidos por validar - CourtHub';
+            const when = formatClubDateTime(data.reportedAt);
+            const html = `
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
+                    <h2 style="color: #2D3748;">Hola ${escapeHtml(data.adminName)}, tienes un partido por validar</h2>
+                    <p>El rival no respondió en las 48 horas siguientes al reporte del resultado en <strong>CourtHub</strong>:</p>
+                    <div style="background-color: #F7FAFC; padding: 20px; border-radius: 8px; border: 1px solid #E2E8F0;">
+                        <p style="margin:0 0 4px;"><strong>Jugadores:</strong> ${escapeHtml(data.winnerName)} vs ${escapeHtml(data.loserName)}</p>
+                        <p style="margin:0 0 4px;"><strong>Marcador:</strong> ${escapeHtml(data.score)}</p>
+                        <p style="margin:0 0 4px;"><strong>Reportado:</strong> ${when}</p>
+                    </div>
+                    <p>Entra al panel de administración para confirmar o rechazar este partido.</p>
+                    <br>
+                    <hr style="border: 0; border-top: 1px solid #EEE;">
+                    <p style="font-size: 12px; color: #777; text-align: center;">&copy; ${new Date().getFullYear()} CourtHub - Gestión Inteligente de Tenis y Pádel</p>
+                </div>
+            `;
+
+            await this.transporter.sendMail({
+                from: config.email.from,
+                to: data.to,
+                subject,
+                html,
+            });
+
+            this.logger.info('Aviso de partido vencido enviado al administrador', {});
+            return true;
+        } catch (error) {
+            this.logger.error('Error enviando aviso de partido vencido al administrador', {
+                errorName: (error as Error).name,
+            });
+            return false;
+        }
+    }
 }
 
 function escapeHtml(value: string): string {

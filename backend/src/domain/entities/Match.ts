@@ -1,4 +1,4 @@
-export type MatchStatus = 'pending' | 'confirmed' | 'rejected';
+export type MatchStatus = 'pending' | 'confirmed' | 'disputed';
 
 export interface Match {
     id?: string;
@@ -14,4 +14,5 @@ export interface Match {
     status?: MatchStatus;
     reportedBy?: string;
     expiresAt?: Date;
+    adminNotifiedAt?: Date;
 }

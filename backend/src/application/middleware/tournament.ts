@@ -16,8 +16,8 @@ export async function requireTournamentInTenant(req: Request, res: Response, nex
 
     if (!belongs) {
       return res
-        .status(403)
-        .json({ success: false, message: 'El torneo no pertenece a este club' });
+        .status(404)
+        .json({ success: false, message: 'Torneo no encontrado' });
     }
 
     next();

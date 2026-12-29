@@ -1,10 +1,14 @@
 import { GroupStageRepository } from '../../domain/repositories/GroupStageRepository';
 import { GroupStageGenerationService } from '../../domain/services/GroupStageGenerationService';
 import { GroupStage } from '../../domain/entities/GroupStage';
+import { ITournamentRepository } from '../../domain/repositories/ITournamentRepository';
+import { assertTournamentAdmin, assertTournamentInTenant } from './TournamentError';
 
 interface LockGroupsInput {
     tournamentId: string;
     categoryId: string;
+    tenantId: string;
+    actorRole?: string;
 }
 
 /**
@@ -19,11 +23,16 @@ interface LockGroupsInput {
 export class LockGroupsAndGenerateFixturesUseCase {
     constructor(
         private readonly groupStageRepository: GroupStageRepository,
+        private readonly tournamentRepository: ITournamentRepository,
         private readonly groupStageService: GroupStageGenerationService
     ) { }
 
     async execute(input: LockGroupsInput): Promise<GroupStage> {
-        const { tournamentId, categoryId } = input;
+        const { tournamentId, categoryId, tenantId } = input;
+        assertTournamentAdmin(input.actorRole);
+
+        const tournament = await this.tournamentRepository.findById(tournamentId);
+        assertTournamentInTenant(tournament, tenantId);
 
         // 1. Obtener GroupStage
         const groupStage = await this.groupStageRepository.findByTournamentAndCategory(

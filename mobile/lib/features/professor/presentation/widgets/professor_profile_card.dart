@@ -2,38 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/professor_provider.dart';
+import '../../../../core/widgets/frosted_panel.dart';
 
 class ProfessorProfileCard extends ConsumerWidget {
   const ProfessorProfileCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final professorInfo = ref.watch(professorInfoProvider);
 
     return professorInfo.when(
       data: (professor) {
-        return Container(
-          width: double.infinity,
+        final ink = FrostedInk.of(context);
+        return FrostedPanel(
           padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: colorScheme.outline.withValues(alpha: 0.2),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
           child: Column(
             children: [
               Row(
@@ -43,13 +27,10 @@ class ProfessorProfileCard extends ConsumerWidget {
                     height: 60,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        colors: [colorScheme.primary, colorScheme.secondary],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
+                      color: ink.accent.withValues(alpha: 0.1),
+                      border: Border.all(color: ink.accent, width: 2),
                     ),
-                    child: Icon(Icons.person, color: Colors.white, size: 30),
+                    child: Icon(Icons.person, color: ink.accent, size: 30),
                   ).animate().scale(duration: 400.ms, curve: Curves.easeOut),
                   const Gap(16),
 
@@ -59,18 +40,18 @@ class ProfessorProfileCard extends ConsumerWidget {
                       children: [
                         Text(
                           professor.name,
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
-                            color: colorScheme.onSurface,
+                            color: FrostedInk.of(context).ink,
                           ),
                         ).animate().fadeIn(duration: 400.ms, delay: 200.ms),
                         const Gap(4),
                         Text(
                           professor.email,
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
                             fontSize: 14,
-                            color: colorScheme.onSurfaceVariant,
+                            color: FrostedInk.of(context).ink,
                           ),
                         ).animate().fadeIn(duration: 400.ms, delay: 300.ms),
                         const Gap(8),
@@ -80,15 +61,15 @@ class ProfessorProfileCard extends ConsumerWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: colorScheme.primary.withValues(alpha: 0.1),
+                            color: ink.accent.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
                             'Profesor',
-                            style: GoogleFonts.inter(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
-                              color: colorScheme.primary,
+                              color: ink.accent,
                             ),
                           ),
                         ).animate().fadeIn(duration: 400.ms, delay: 400.ms),
@@ -97,13 +78,11 @@ class ProfessorProfileCard extends ConsumerWidget {
                   ),
 
                   IconButton(
+                    style: FrostedPanel.buttonStyle(context),
                     onPressed: () {
                       context.push('/edit-profile');
                     },
-                    icon: Icon(
-                      Icons.edit_outlined,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
+                    icon: const Icon(Icons.edit_outlined),
                   ),
                 ],
               ),
@@ -123,7 +102,7 @@ class ProfessorProfileCard extends ConsumerWidget {
                   Container(
                     width: 1,
                     height: 40,
-                    color: colorScheme.outline.withValues(alpha: 0.2),
+                    color: ink.ink.withValues(alpha: 0.2),
                   ),
                   Expanded(
                     child: _buildStatItem(
@@ -136,7 +115,7 @@ class ProfessorProfileCard extends ConsumerWidget {
                   Container(
                     width: 1,
                     height: 40,
-                    color: colorScheme.outline.withValues(alpha: 0.2),
+                    color: ink.ink.withValues(alpha: 0.2),
                   ),
                 ],
               ).animate().fadeIn(duration: 400.ms, delay: 500.ms),
@@ -144,28 +123,16 @@ class ProfessorProfileCard extends ConsumerWidget {
           ),
         );
       },
-      loading: () => Container(
-        width: double.infinity,
+      loading: () => FrostedPanel(
         padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: colorScheme.outline.withValues(alpha: 0.2)),
-        ),
         child: const Center(child: CircularProgressIndicator()),
       ),
-      error: (error, stackTrace) => Container(
-        width: double.infinity,
+      error: (error, stackTrace) => FrostedPanel(
         padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: colorScheme.outline.withValues(alpha: 0.2)),
-        ),
         child: Center(
           child: Text(
             'Error al cargar perfil: $error',
-            style: GoogleFonts.inter(color: colorScheme.error),
+            style: TextStyle(color: FrostedInk.of(context).danger),
           ),
         ),
       ),
@@ -178,27 +145,21 @@ class ProfessorProfileCard extends ConsumerWidget {
     String value,
     IconData icon,
   ) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     return Column(
       children: [
-        Icon(icon, color: colorScheme.primary, size: 20),
+        Icon(icon, color: FrostedInk.of(context).accent, size: 20),
         const Gap(4),
         Text(
           value,
-          style: GoogleFonts.inter(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,
-            color: colorScheme.onSurface,
+            color: FrostedInk.of(context).ink,
           ),
         ),
         Text(
           label,
-          style: GoogleFonts.inter(
-            fontSize: 12,
-            color: colorScheme.onSurfaceVariant,
-          ),
+          style: TextStyle(fontSize: 12, color: FrostedInk.of(context).ink),
           textAlign: TextAlign.center,
         ),
       ],

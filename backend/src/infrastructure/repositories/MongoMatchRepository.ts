@@ -41,12 +41,11 @@ export class MongoMatchRepository implements IMatchRepository {
         return docs.map(doc => this.mapToEntity(doc as any));
     }
 
-    async findOpenByParticipant(tenantId: string, userId: string, now: Date): Promise<Match[]> {
+    async findOpenByParticipant(tenantId: string, userId: string): Promise<Match[]> {
         const user = new Types.ObjectId(userId);
         const docs = await MatchModel.find({
             tenantId: new Types.ObjectId(tenantId),
             status: 'pending',
-            expiresAt: { $gt: now },
             $or: [{ winnerId: user }, { loserId: user }]
         })
             .sort({ date: -1 })
@@ -54,13 +53,23 @@ export class MongoMatchRepository implements IMatchRepository {
         return docs.map(doc => this.mapToEntity(doc as any));
     }
 
-    async hasOpenBetween(tenantId: string, firstId: string, secondId: string, now: Date): Promise<boolean> {
+    async findExpiredPendingByTenant(tenantId: string, now: Date): Promise<Match[]> {
+        const docs = await MatchModel.find({
+            tenantId: new Types.ObjectId(tenantId),
+            status: 'pending',
+            expiresAt: { $lte: now }
+        })
+            .sort({ date: 1 })
+            .lean();
+        return docs.map(doc => this.mapToEntity(doc as any));
+    }
+
+    async hasOpenBetween(tenantId: string, firstId: string, secondId: string): Promise<boolean> {
         const first = new Types.ObjectId(firstId);
         const second = new Types.ObjectId(secondId);
         const found = await MatchModel.exists({
             tenantId: new Types.ObjectId(tenantId),
             status: 'pending',
-            expiresAt: { $gt: now },
             $or: [
                 { winnerId: first, loserId: second },
                 { winnerId: second, loserId: first }
@@ -73,8 +82,7 @@ export class MongoMatchRepository implements IMatchRepository {
         id: string,
         tenantId: string,
         rivalId: string,
-        status: 'confirmed' | 'rejected',
-        now: Date
+        status: 'confirmed' | 'disputed'
     ): Promise<Match | null> {
         const rival = new Types.ObjectId(rivalId);
         const doc = await MatchModel.findOneAndUpdate(
@@ -82,7 +90,6 @@ export class MongoMatchRepository implements IMatchRepository {
                 _id: new Types.ObjectId(id),
                 tenantId: new Types.ObjectId(tenantId),
                 status: 'pending',
-                expiresAt: { $gt: now },
                 reportedBy: { $ne: rival },
                 $or: [{ winnerId: rival }, { loserId: rival }]
             },
@@ -92,8 +99,53 @@ export class MongoMatchRepository implements IMatchRepository {
         return doc ? this.mapToEntity(doc as any) : null;
     }
 
+    async resolveExpiredPendingByAdmin(
+        id: string,
+        tenantId: string,
+        status: 'confirmed' | 'disputed',
+        now: Date
+    ): Promise<Match | null> {
+        const doc = await MatchModel.findOneAndUpdate(
+            {
+                _id: new Types.ObjectId(id),
+                tenantId: new Types.ObjectId(tenantId),
+                status: 'pending',
+                expiresAt: { $lte: now }
+            },
+            { $set: { status } },
+            { new: true }
+        ).lean();
+        return doc ? this.mapToEntity(doc as any) : null;
+    }
+
     async reopen(id: string): Promise<void> {
         await MatchModel.updateOne({ _id: new Types.ObjectId(id) }, { $set: { status: 'pending' } });
+    }
+
+    async findDueForAdminNotice(now: Date, limit: number): Promise<Match[]> {
+        const docs = await MatchModel.find({
+            status: 'pending',
+            expiresAt: { $lte: now },
+            adminNotifiedAt: { $exists: false }
+        })
+            .sort({ expiresAt: 1 })
+            .limit(limit)
+            .lean();
+        return docs.map(doc => this.mapToEntity(doc as any));
+    }
+
+    async claimAdminNotice(id: string, now: Date): Promise<boolean> {
+        const doc = await MatchModel.findOneAndUpdate(
+            {
+                _id: new Types.ObjectId(id),
+                status: 'pending',
+                expiresAt: { $lte: now },
+                adminNotifiedAt: { $exists: false }
+            },
+            { $set: { adminNotifiedAt: now } },
+            { new: true }
+        ).lean();
+        return doc !== null;
     }
 
     private mapToEntity(doc: MatchDocument): Match {
@@ -108,9 +160,10 @@ export class MongoMatchRepository implements IMatchRepository {
             isOffPeak: doc.isOffPeak,
             isMatchmakingChallenge: doc.isMatchmakingChallenge,
             metadata: doc.metadata,
-            status: doc.status,
+            status: doc.status ?? 'confirmed',
             reportedBy: doc.reportedBy?.toString(),
-            expiresAt: doc.expiresAt
+            expiresAt: doc.expiresAt,
+            adminNotifiedAt: doc.adminNotifiedAt
         };
     }
 }

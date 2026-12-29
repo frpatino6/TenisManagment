@@ -35,6 +35,7 @@ describe('UpdateTournamentUseCase', () => {
     beforeEach(() => {
         mockRepository = {
             findById: jest.fn(),
+            findByIdAndTenant: jest.fn(),
             update: jest.fn(),
             create: jest.fn(),
             findAllByTenant: jest.fn(),
@@ -60,6 +61,7 @@ describe('UpdateTournamentUseCase', () => {
             const result = await useCase.execute({
                 tournamentId: 'tournament-123',
                 tenantId: 'tenant-456',
+                actorRole: 'tenant_admin',
                 updateData: {
                     name: 'Torneo Actualizado',
                     description: 'Nueva descripción',
@@ -92,6 +94,7 @@ describe('UpdateTournamentUseCase', () => {
             const result = await useCase.execute({
                 tournamentId: 'tournament-123',
                 tenantId: 'tenant-456',
+                actorRole: 'tenant_admin',
                 updateData: {
                     startDate: newStartDate,
                     endDate: newEndDate,
@@ -117,6 +120,7 @@ describe('UpdateTournamentUseCase', () => {
             const result = await useCase.execute({
                 tournamentId: 'tournament-123',
                 tenantId: 'tenant-456',
+                actorRole: 'tenant_admin',
                 updateData: {
                     categories: [
                         {
@@ -142,6 +146,7 @@ describe('UpdateTournamentUseCase', () => {
                 useCase.execute({
                     tournamentId: 'inexistente',
                     tenantId: 'tenant-456',
+                    actorRole: 'tenant_admin',
                     updateData: { name: 'Nuevo nombre' },
                 })
             ).rejects.toThrow('Torneo no encontrado');
@@ -154,9 +159,24 @@ describe('UpdateTournamentUseCase', () => {
                 useCase.execute({
                     tournamentId: 'tournament-123',
                     tenantId: 'otro-tenant',
+                    actorRole: 'tenant_admin',
                     updateData: { name: 'Nuevo nombre' },
                 })
-            ).rejects.toThrow('No tiene permisos para actualizar este torneo');
+            ).rejects.toMatchObject({ status: 404, message: 'Torneo no encontrado' });
+        });
+
+        it.each(['student', 'professor'])('debe rechazar edición para rol %s con 403', async (role) => {
+            mockRepository.findById.mockResolvedValue(mockTournament);
+
+            await expect(
+                useCase.execute({
+                    tournamentId: 'tournament-123',
+                    tenantId: 'tenant-456',
+                    actorRole: role,
+                    updateData: { name: 'Nuevo nombre' },
+                })
+            ).rejects.toMatchObject({ status: 403 });
+            expect(mockRepository.findById).not.toHaveBeenCalled();
         });
 
         it('debe rechazar cambio de formato con participantes inscritos', async () => {
@@ -166,6 +186,7 @@ describe('UpdateTournamentUseCase', () => {
                 useCase.execute({
                     tournamentId: 'tournament-123',
                     tenantId: 'tenant-456',
+                    actorRole: 'tenant_admin',
                     updateData: {
                         categories: [
                             {
@@ -188,6 +209,7 @@ describe('UpdateTournamentUseCase', () => {
                 useCase.execute({
                     tournamentId: 'tournament-123',
                     tenantId: 'tenant-456',
+                    actorRole: 'tenant_admin',
                     updateData: {
                         categories: [
                             {
@@ -214,6 +236,7 @@ describe('UpdateTournamentUseCase', () => {
                 useCase.execute({
                     tournamentId: 'tournament-123',
                     tenantId: 'tenant-456',
+                    actorRole: 'tenant_admin',
                     updateData: { name: 'Nuevo nombre' },
                 })
             ).rejects.toThrow('Error al actualizar el torneo');
@@ -236,6 +259,7 @@ describe('UpdateTournamentUseCase', () => {
             const result = await useCase.execute({
                 tournamentId: 'tournament-123',
                 tenantId: 'tenant-456',
+                actorRole: 'tenant_admin',
                 updateData: {
                     categories: [
                         {
@@ -267,6 +291,7 @@ describe('UpdateTournamentUseCase', () => {
             const result = await useCase.execute({
                 tournamentId: 'tournament-123',
                 tenantId: 'tenant-456',
+                actorRole: 'tenant_admin',
                 updateData: {
                     categories: [
                         {
@@ -290,6 +315,7 @@ describe('UpdateTournamentUseCase', () => {
             const result = await useCase.execute({
                 tournamentId: 'tournament-123',
                 tenantId: 'tenant-456',
+                actorRole: 'tenant_admin',
                 updateData: {
                     categories: [
                         { id: 'cat-1' },
@@ -310,6 +336,7 @@ describe('UpdateTournamentUseCase', () => {
             const result = await useCase.execute({
                 tournamentId: 'tournament-123',
                 tenantId: 'tenant-456',
+                actorRole: 'tenant_admin',
                 updateData: {
                     categories: [
                         { id: 'cat-2' } // Eliminamos cat-1
@@ -328,6 +355,7 @@ describe('UpdateTournamentUseCase', () => {
                 useCase.execute({
                     tournamentId: 'tournament-123',
                     tenantId: 'tenant-456',
+                    actorRole: 'tenant_admin',
                     updateData: {
                         categories: [
                             { id: 'cat-1' } // Intentamos eliminar cat-2 (que tiene participantes)

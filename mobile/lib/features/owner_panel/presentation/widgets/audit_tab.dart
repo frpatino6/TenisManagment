@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/widgets/frosted_panel.dart';
 import '../providers/owner_panel_providers.dart';
 import 'panel_states.dart';
 
@@ -30,8 +31,7 @@ class AuditTab extends ConsumerWidget {
           separatorBuilder: (_, _) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
             if (index == page.items.length) {
-              return TextButton(
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              return PanelLoadMore(
                 onPressed: () async {
                   try {
                     await ref.read(ownerAuditProvider.notifier).loadMore();
@@ -39,18 +39,18 @@ class AuditTab extends ConsumerWidget {
                     if (context.mounted) showPanelError(context, error);
                   }
                 },
-                child: const Text('Cargar más'),
               );
             }
             final entry = page.items[index];
-            return Card(
-              margin: EdgeInsets.zero,
+            return FrostedPanel(
               child: ListTile(
                 title: Text(
                   entry.targetName == null
                       ? entry.actionLabel
                       : '${entry.actionLabel}: ${entry.targetName}',
-                  style: theme.textTheme.titleSmall,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: FrostedInk.of(context).ink,
+                  ),
                 ),
                 subtitle: Text(formatPanelDateTime(entry.createdAt)),
               ),

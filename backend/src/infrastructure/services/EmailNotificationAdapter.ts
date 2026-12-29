@@ -1,9 +1,13 @@
+import { Types } from 'mongoose';
+import { AuthUserDocument, AuthUserModel } from '../database/models/AuthUserModel';
 import { CourtDocument, CourtModel } from '../database/models/CourtModel';
 import { ProfessorDocument, ProfessorModel } from '../database/models/ProfessorModel';
 import { StudentDocument, StudentModel } from '../database/models/StudentModel';
+import { TenantDocument, TenantModel } from '../database/models/TenantModel';
 import {
   BookingCancellationNotice,
   BookingReminderNotice,
+  MatchPendingExpiredNotice,
   NotificationPort,
   ReminderDelivery,
 } from '../../domain/services/NotificationPort';
@@ -107,6 +111,55 @@ export class EmailNotificationAdapter implements NotificationPort {
       throw new Error('Fallo del envío del recordatorio de reserva');
     }
     return 'sent';
+  }
+
+  async sendMatchPendingExpired(notice: MatchPendingExpiredNotice): Promise<ReminderDelivery> {
+    const [admin, winnerName, loserName] = await Promise.all([
+      this.resolveClubAdmin(notice.tenantId),
+      this.resolvePlayerName(notice.winnerId),
+      this.resolvePlayerName(notice.loserId),
+    ]);
+    const adminEmail = admin?.email;
+
+    if (!isValidEmail(adminEmail)) {
+      this.logger.warn('Aviso de partido vencido omitido: administrador del club sin correo válido', {
+        matchId: notice.matchId,
+        tenantId: notice.tenantId,
+      });
+      return 'skipped';
+    }
+
+    const delivered = await this.emailService.sendMatchPendingExpiredAdminEmail({
+      to: adminEmail.trim(),
+      adminName: admin?.name?.trim() || 'Administrador',
+      winnerName,
+      loserName,
+      score: notice.score,
+      reportedAt: notice.reportedAt,
+    });
+    if (!delivered) {
+      throw new Error('Fallo del envío del aviso de partido vencido al administrador');
+    }
+    return 'sent';
+  }
+
+  private async resolveClubAdmin(tenantId: string): Promise<AuthUserDocument | null> {
+    if (!Types.ObjectId.isValid(tenantId)) return null;
+    const tenant = await TenantModel.findById(tenantId)
+      .select('adminUserId')
+      .lean<TenantDocument>();
+    if (!tenant?.adminUserId) return null;
+    return AuthUserModel.findById(tenant.adminUserId)
+      .select('email name')
+      .lean<AuthUserDocument>();
+  }
+
+  private async resolvePlayerName(userId: string): Promise<string> {
+    if (!Types.ObjectId.isValid(userId)) return 'Jugador';
+    const student = await StudentModel.findOne({ authUserId: new Types.ObjectId(userId) })
+      .select('name')
+      .lean<StudentDocument>();
+    return student?.name?.trim() || 'Jugador';
   }
 
   private async resolveProfessor(notice: BookingCancellationNotice): Promise<ProfessorDocument | null> {

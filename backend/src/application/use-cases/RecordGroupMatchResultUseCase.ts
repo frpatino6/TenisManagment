@@ -1,10 +1,14 @@
 import { GroupStageRepository } from '../../domain/repositories/GroupStageRepository';
 import { GroupStageGenerationService } from '../../domain/services/GroupStageGenerationService';
 import { GroupStage } from '../../domain/entities/GroupStage';
+import { ITournamentRepository } from '../../domain/repositories/ITournamentRepository';
+import { assertTournamentAdmin, assertTournamentInTenant } from './TournamentError';
 
 interface RecordGroupMatchResultInput {
     tournamentId: string;
     categoryId: string;
+    tenantId: string;
+    actorRole?: string;
     matchId: string;
     winnerId: string;
     score: string; // Formato: "6-4, 6-3"
@@ -22,11 +26,16 @@ interface RecordGroupMatchResultInput {
 export class RecordGroupMatchResultUseCase {
     constructor(
         private readonly groupStageRepository: GroupStageRepository,
+        private readonly tournamentRepository: ITournamentRepository,
         private readonly groupStageService: GroupStageGenerationService
     ) { }
 
     async execute(input: RecordGroupMatchResultInput): Promise<GroupStage> {
-        const { tournamentId, categoryId, matchId, winnerId, score } = input;
+        const { tournamentId, categoryId, tenantId, matchId, winnerId, score } = input;
+        assertTournamentAdmin(input.actorRole);
+
+        const tournament = await this.tournamentRepository.findById(tournamentId);
+        assertTournamentInTenant(tournament, tenantId);
 
         // 1. Obtener GroupStage
         const groupStage = await this.groupStageRepository.findByTournamentAndCategory(

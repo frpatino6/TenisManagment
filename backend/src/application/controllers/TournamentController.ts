@@ -21,6 +21,7 @@ import { AuthUserModel } from '../../infrastructure/database/models/AuthUserMode
 import { StudentModel } from '../../infrastructure/database/models/StudentModel';
 import { TournamentCreateSchema } from '../dtos/tournament';
 import { TournamentUpdateSchema } from '../dtos/tournament';
+import { TournamentError } from '../use-cases/TournamentError';
 
 export class TournamentController {
     private readonly logger = new Logger({ service: 'TournamentController' });
@@ -51,7 +52,7 @@ export class TournamentController {
     getById = async (req: Request, res: Response) => {
         try {
             const { id } = req.params;
-            const tournament = await this.getTournamentUseCase.execute(id);
+            const tournament = await this.getTournamentUseCase.execute(id, req.tenantId ?? '');
 
             if (!tournament) {
                 return res.status(404).json({ error: 'Torneo no encontrado' });
@@ -83,8 +84,9 @@ export class TournamentController {
             }
 
             const result = await this.createTournamentUseCase.execute({
+                ...body.data,
                 tenantId,
-                ...body.data
+                actorRole: req.user?.role,
             });
 
             return res.status(201).json(result);
@@ -93,6 +95,9 @@ export class TournamentController {
                 error: (error as Error).message,
                 tenantId: req.tenantId
             });
+            if (error instanceof TournamentError) {
+                return res.status(error.status).json({ error: error.message });
+            }
             return res.status(500).json({ error: 'Error interno del servidor' });
         }
     };
@@ -138,6 +143,7 @@ export class TournamentController {
             const tournament = await this.updateTournamentUseCase.execute({
                 tournamentId: id,
                 tenantId,
+                actorRole: req.user?.role,
                 updateData: body.data,
             });
 
@@ -148,6 +154,10 @@ export class TournamentController {
                 tournamentId: req.params.id,
                 tenantId: req.tenantId
             });
+
+            if (error instanceof TournamentError) {
+                return res.status(error.status).json({ error: error.message });
+            }
 
             // Errores de validación
             if ((error as Error).message.includes('No se puede cambiar el formato') ||
@@ -167,7 +177,10 @@ export class TournamentController {
         try {
             const { id: tournamentId, categoryId } = req.params;
 
-            const bracket = await this.generateBracketUseCase.execute(tournamentId, categoryId);
+            const bracket = await this.generateBracketUseCase.execute(tournamentId, categoryId, {
+                tenantId: req.tenantId ?? '',
+                role: req.user?.role ?? '',
+            });
             return res.status(201).json(bracket);
         } catch (error) {
             this.logger.error('Error al generar bracket', {
@@ -175,6 +188,10 @@ export class TournamentController {
                 tournamentId: req.params.id,
                 categoryId: req.params.categoryId
             });
+
+            if (error instanceof TournamentError) {
+                return res.status(error.status).json({ error: error.message });
+            }
 
             const message = (error as Error).message;
             if (message.includes('no encontrado') || message.includes('no existe')) {
@@ -229,6 +246,8 @@ export class TournamentController {
 
             const bracket = await this.recordMatchResultUseCase.execute({
                 tournamentId,
+                tenantId: req.tenantId ?? '',
+                actorRole: req.user?.role,
                 matchId,
                 winnerId,
                 score
@@ -241,6 +260,10 @@ export class TournamentController {
                 tournamentId: req.params.id,
                 matchId: req.params.matchId
             });
+
+            if (error instanceof TournamentError) {
+                return res.status(error.status).json({ error: error.message });
+            }
 
             const message = (error as Error).message;
             if (message.includes('no encontrado')) {
@@ -277,7 +300,7 @@ export class TournamentController {
                 return res.status(404).json({ error: 'Perfil de estudiante no encontrado' });
             }
 
-            await this.enrollPlayerUseCase.execute(tournamentId, categoryId, authUser._id.toString());
+            await this.enrollPlayerUseCase.execute(tournamentId, categoryId, authUser._id.toString(), req.tenantId ?? '');
             return res.status(200).json({ message: 'Inscripción exitosa' });
         } catch (error) {
             this.logger.error('Error al inscribir jugador', {
@@ -285,6 +308,10 @@ export class TournamentController {
                 tournamentId: req.params.id,
                 categoryId: req.params.categoryId
             });
+
+            if (error instanceof TournamentError) {
+                return res.status(error.status).json({ error: error.message });
+            }
 
             const message = (error as Error).message;
             if (message.includes('no encontrado') || message.includes('no existe')) {
@@ -310,6 +337,8 @@ export class TournamentController {
             const groupStage = await this.generateGroupsUseCase.execute({
                 tournamentId,
                 categoryId,
+                tenantId: req.tenantId ?? '',
+                actorRole: req.user?.role,
                 config: Object.keys(config).length > 0 ? config : undefined
             });
 
@@ -320,6 +349,10 @@ export class TournamentController {
                 tournamentId: req.params.id,
                 categoryId: req.params.categoryId,
             });
+
+            if (error instanceof TournamentError) {
+                return res.status(error.status).json({ error: error.message });
+            }
 
             const message = (error as Error).message;
             if (message.includes('no encontrado')) {
@@ -351,6 +384,8 @@ export class TournamentController {
             const groupStage = await this.moveParticipantBetweenGroupsUseCase.execute({
                 tournamentId,
                 categoryId,
+                tenantId: req.tenantId ?? '',
+                actorRole: req.user?.role,
                 participantId,
                 fromGroupId,
                 toGroupId,
@@ -363,6 +398,10 @@ export class TournamentController {
                 tournamentId: req.params.id,
                 categoryId: req.params.categoryId,
             });
+
+            if (error instanceof TournamentError) {
+                return res.status(error.status).json({ error: error.message });
+            }
 
             const message = (error as Error).message;
             if (message.includes('no encontrado')) {
@@ -394,6 +433,8 @@ export class TournamentController {
             const groupStage = await this.swapParticipantsBetweenGroupsUseCase.execute({
                 tournamentId,
                 categoryId,
+                tenantId: req.tenantId ?? '',
+                actorRole: req.user?.role,
                 participant1Id,
                 group1Id,
                 participant2Id,
@@ -407,6 +448,10 @@ export class TournamentController {
                 tournamentId: req.params.id,
                 categoryId: req.params.categoryId,
             });
+
+            if (error instanceof TournamentError) {
+                return res.status(error.status).json({ error: error.message });
+            }
 
             const message = (error as Error).message;
             if (message.includes('no encontrado')) {
@@ -431,6 +476,8 @@ export class TournamentController {
             const groupStage = await this.lockGroupsAndGenerateFixturesUseCase.execute({
                 tournamentId,
                 categoryId,
+                tenantId: req.tenantId ?? '',
+                actorRole: req.user?.role,
             });
 
             return res.json(groupStage);
@@ -440,6 +487,10 @@ export class TournamentController {
                 tournamentId: req.params.id,
                 categoryId: req.params.categoryId,
             });
+
+            if (error instanceof TournamentError) {
+                return res.status(error.status).json({ error: error.message });
+            }
 
             const message = (error as Error).message;
             if (message.includes('no encontrado')) {
@@ -471,6 +522,8 @@ export class TournamentController {
             const groupStage = await this.recordGroupMatchResultUseCase.execute({
                 tournamentId,
                 categoryId,
+                tenantId: req.tenantId ?? '',
+                actorRole: req.user?.role,
                 matchId,
                 winnerId,
                 score,
@@ -484,6 +537,10 @@ export class TournamentController {
                 categoryId: req.params.categoryId,
                 matchId: req.params.matchId,
             });
+
+            if (error instanceof TournamentError) {
+                return res.status(error.status).json({ error: error.message });
+            }
 
             const message = (error as Error).message;
             if (message.includes('no encontrado')) {
@@ -505,6 +562,8 @@ export class TournamentController {
             const bracket = await this.advanceToKnockoutPhaseUseCase.execute({
                 tournamentId,
                 categoryId,
+                tenantId: req.tenantId ?? '',
+                actorRole: req.user?.role,
             });
 
             return res.status(201).json(bracket);
@@ -514,6 +573,10 @@ export class TournamentController {
                 tournamentId: req.params.id,
                 categoryId: req.params.categoryId,
             });
+
+            if (error instanceof TournamentError) {
+                return res.status(error.status).json({ error: error.message });
+            }
 
             const message = (error as Error).message;
             if (message.includes('no encontrado')) {
@@ -562,7 +625,10 @@ export class TournamentController {
     deleteBracket = async (req: Request, res: Response) => {
         try {
             const { id: tournamentId, categoryId } = req.params;
-            await this.deleteBracketUseCase.execute(tournamentId, categoryId);
+            await this.deleteBracketUseCase.execute(tournamentId, categoryId, {
+                tenantId: req.tenantId ?? '',
+                role: req.user?.role ?? '',
+            });
             return res.status(204).send();
         } catch (error) {
             this.logger.error('Error al eliminar bracket', {
@@ -570,6 +636,10 @@ export class TournamentController {
                 tournamentId: req.params.id,
                 categoryId: req.params.categoryId
             });
+
+            if (error instanceof TournamentError) {
+                return res.status(error.status).json({ error: error.message });
+            }
 
             const message = (error as Error).message;
             if (message.includes('No se puede eliminar')) {
@@ -589,7 +659,10 @@ export class TournamentController {
     deleteGroupStage = async (req: Request, res: Response) => {
         try {
             const { id: tournamentId, categoryId } = req.params;
-            await this.deleteGroupStageUseCase.execute(tournamentId, categoryId);
+            await this.deleteGroupStageUseCase.execute(tournamentId, categoryId, {
+                tenantId: req.tenantId ?? '',
+                role: req.user?.role ?? '',
+            });
             return res.status(204).send();
         } catch (error) {
             this.logger.error('Error al eliminar fase de grupos', {
@@ -597,6 +670,10 @@ export class TournamentController {
                 tournamentId: req.params.id,
                 categoryId: req.params.categoryId
             });
+
+            if (error instanceof TournamentError) {
+                return res.status(error.status).json({ error: error.message });
+            }
 
             const message = (error as Error).message;
             if (message.includes('No se puede eliminar')) {

@@ -3,9 +3,12 @@ import { ITournamentRepository } from '../../domain/repositories/ITournamentRepo
 import { RankingService } from '../services/RankingService';
 import { Bracket, BracketMatch } from '../../domain/entities/Bracket';
 import { Logger } from '../../infrastructure/services/Logger';
+import { assertTournamentAdmin, assertTournamentInTenant } from './TournamentError';
 
 interface RecordMatchResultInput {
     tournamentId: string;
+    tenantId: string;
+    actorRole?: string;
     matchId: string;
     winnerId: string;
     score: string;
@@ -28,13 +31,12 @@ export class RecordTournamentMatchResultUseCase {
      * @throws Error si las validaciones fallan
      */
     async execute(input: RecordMatchResultInput): Promise<Bracket> {
-        const { tournamentId, matchId, winnerId, score } = input;
+        const { tournamentId, tenantId, matchId, winnerId, score } = input;
+        assertTournamentAdmin(input.actorRole);
 
-        // 1. Buscar el bracket del torneo
+        // 1. Buscar el torneo y validar que pertenezca al club
         const tournament = await this.tournamentRepository.findById(tournamentId);
-        if (!tournament) {
-            throw new Error('Torneo no encontrado');
-        }
+        assertTournamentInTenant(tournament, tenantId);
 
         // Buscar el bracket en todas las categorías
         let bracket: Bracket | null = null;

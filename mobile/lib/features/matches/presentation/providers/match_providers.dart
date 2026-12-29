@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../../core/services/http_client.dart';
+import '../../domain/models/club_pending_match.dart';
 import '../../domain/models/club_player.dart';
 import '../../domain/models/pending_match.dart';
 import '../../domain/repositories/match_repository.dart';
@@ -24,6 +25,10 @@ Future<List<ClubPlayer>> opponents(Ref ref) =>
 @riverpod
 Future<List<PendingMatch>> pendingMatches(Ref ref) =>
     ref.watch(matchRepositoryProvider).getPendingMatches();
+
+@riverpod
+Future<List<ClubPendingMatch>> clubPendingMatches(Ref ref) =>
+    ref.watch(matchRepositoryProvider).getClubPendingMatches();
 
 @riverpod
 class RecordMatchAction extends _$RecordMatchAction {
@@ -55,6 +60,7 @@ class RecordMatchAction extends _$RecordMatchAction {
       ref.invalidate(eloRankingProvider);
       ref.invalidate(raceRankingProvider);
       ref.invalidate(pendingMatchesProvider);
+      ref.invalidate(clubPendingMatchesProvider);
     }
   }
 
@@ -68,5 +74,6 @@ class RecordMatchAction extends _$RecordMatchAction {
     ref.invalidate(eloRankingProvider);
     ref.invalidate(raceRankingProvider);
     ref.invalidate(pendingMatchesProvider);
+    ref.invalidate(clubPendingMatchesProvider);
   }
 }

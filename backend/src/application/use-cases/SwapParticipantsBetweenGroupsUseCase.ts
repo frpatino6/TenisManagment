@@ -1,10 +1,14 @@
 import { GroupStageRepository } from '../../domain/repositories/GroupStageRepository';
 import { GroupStage } from '../../domain/entities/GroupStage';
 import { Logger } from '../../infrastructure/services/Logger';
+import { ITournamentRepository } from '../../domain/repositories/ITournamentRepository';
+import { assertTournamentAdmin, assertTournamentInTenant } from './TournamentError';
 
 interface SwapParticipantsInput {
     tournamentId: string;
     categoryId: string;
+    tenantId: string;
+    actorRole?: string;
     participant1Id: string;
     group1Id: string;
     participant2Id: string;
@@ -26,11 +30,16 @@ export class SwapParticipantsBetweenGroupsUseCase {
     private readonly logger = new Logger({ service: 'SwapParticipantsBetweenGroupsUseCase' });
 
     constructor(
-        private readonly groupStageRepository: GroupStageRepository
+        private readonly groupStageRepository: GroupStageRepository,
+        private readonly tournamentRepository: ITournamentRepository
     ) { }
 
     async execute(input: SwapParticipantsInput): Promise<GroupStage> {
-        const { tournamentId, categoryId, participant1Id, group1Id, participant2Id, group2Id } = input;
+        const { tournamentId, categoryId, tenantId, participant1Id, group1Id, participant2Id, group2Id } = input;
+        assertTournamentAdmin(input.actorRole);
+
+        const tournament = await this.tournamentRepository.findById(tournamentId);
+        assertTournamentInTenant(tournament, tenantId);
 
         this.logger.info('Iniciando intercambio de participantes', {
             tournamentId,

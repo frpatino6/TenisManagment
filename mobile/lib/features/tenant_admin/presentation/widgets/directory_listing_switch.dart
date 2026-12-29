@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/widgets/frosted_panel.dart';
 import '../providers/tenant_admin_provider.dart';
 
 class DirectoryListingSwitch extends ConsumerWidget {
@@ -20,9 +21,7 @@ class DirectoryListingSwitch extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final listed = ref.watch(directoryListingProvider);
 
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    return FrostedPanel(
       child: SwitchListTile(
         title: const Text('Visible en el directorio de clubes'),
         subtitle: Text(

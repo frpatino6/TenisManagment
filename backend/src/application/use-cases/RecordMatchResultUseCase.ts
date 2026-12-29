@@ -6,7 +6,7 @@ import { MatchProcessResponse } from './ProcessMatchResultUseCase';
 import { MatchError } from './MatchError';
 import { Logger } from '../../infrastructure/services/Logger';
 
-export const MATCH_CONFIRMATION_DAYS = 7;
+export const MATCH_CONFIRMATION_HOURS = 48;
 
 export interface RecordMatchInput {
     tenantId: string;
@@ -40,12 +40,16 @@ export class RecordMatchResultUseCase {
     public async execute(input: RecordMatchInput): Promise<RecordMatchResultResponse> {
         const { tenantId, reporterId, reporterRole, winnerId, loserId, score } = input;
         const isStudent = reporterRole === 'student';
+        const isStaff = reporterRole === 'tenant_admin' || reporterRole === 'professor';
 
         if (winnerId === loserId) {
             throw new MatchError('El ganador y el perdedor deben ser distintos', 400);
         }
         if (isStudent && reporterId !== winnerId && reporterId !== loserId) {
             throw new MatchError('Solo puedes reportar partidos que hayas jugado', 403);
+        }
+        if (!isStudent && !isStaff) {
+            throw new MatchError('No tienes permiso para registrar resultados', 403);
         }
 
         const clubPlayers = new Set((await this.players.findActivePlayers(tenantId)).map(p => p.userId));
@@ -54,7 +58,7 @@ export class RecordMatchResultUseCase {
         }
 
         const now = new Date();
-        if (isStudent && await this.matchRepository.hasOpenBetween(tenantId, winnerId, loserId, now)) {
+        if (isStudent && await this.matchRepository.hasOpenBetween(tenantId, winnerId, loserId)) {
             throw new MatchError('Ya hay un resultado pendiente entre estos jugadores', 409);
         }
 
@@ -72,7 +76,7 @@ export class RecordMatchResultUseCase {
             reportedBy: reporterId,
             status: isStudent ? 'pending' : 'confirmed',
             expiresAt: isStudent
-                ? new Date(now.getTime() + MATCH_CONFIRMATION_DAYS * 24 * 60 * 60 * 1000)
+                ? new Date(now.getTime() + MATCH_CONFIRMATION_HOURS * 60 * 60 * 1000)
                 : undefined
         });
 

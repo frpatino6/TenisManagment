@@ -3,6 +3,7 @@ import { MatchController } from '../../application/controllers/MatchController';
 import { RecordMatchResultUseCase } from '../../application/use-cases/RecordMatchResultUseCase';
 import { ResolveMatchUseCase } from '../../application/use-cases/ResolveMatchUseCase';
 import { GetPendingMatchesUseCase } from '../../application/use-cases/GetPendingMatchesUseCase';
+import { GetClubPendingMatchesUseCase } from '../../application/use-cases/GetClubPendingMatchesUseCase';
 import { MongoClubPlayerRepository } from '../../infrastructure/repositories/MongoClubPlayerRepository';
 import { RankingService } from '../../application/services/RankingService';
 import { MongoMatchRepository } from '../../infrastructure/repositories/MongoMatchRepository';
@@ -23,6 +24,7 @@ const controller = new MatchController(
     new RecordMatchResultUseCase(matchRepository, rankingService, players),
     new ResolveMatchUseCase(matchRepository, rankingService),
     new GetPendingMatchesUseCase(matchRepository, players),
+    new GetClubPendingMatchesUseCase(matchRepository, players),
     players
 );
 const member = [firebaseAuthMiddleware, extractTenantId, requireClubMember];

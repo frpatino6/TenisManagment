@@ -1,7 +1,10 @@
 import { createHash, timingSafeEqual } from 'crypto';
 import { NextFunction, Request, RequestHandler, Response, Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { createSendRemindersUseCase } from '../../infrastructure/di/notificationsFactory';
+import {
+  createNotifyExpiredMatchesUseCase,
+  createSendRemindersUseCase,
+} from '../../infrastructure/di/notificationsFactory';
 import { config } from '../../infrastructure/config';
 import { Logger } from '../../infrastructure/services/Logger';
 
@@ -47,6 +50,26 @@ router.post('/jobs/send-reminders', requireJobsSecret, jobsLimiter, async (req, 
       errorName: error instanceof Error ? error.name : String(error),
     });
     res.status(500).json({ success: false, message: 'No se pudieron procesar los recordatorios' });
+  }
+});
+
+router.post('/jobs/notify-expired-matches', requireJobsSecret, jobsLimiter, async (req, res) => {
+  try {
+    const result = await createNotifyExpiredMatchesUseCase().execute();
+    res.status(200).json({
+      success: true,
+      data: result,
+      message: 'Avisos de partidos procesados',
+    });
+  } catch (error) {
+    logger.error('Fallo el job de avisos de partidos vencidos', {
+      requestId: req.requestId,
+      errorName: error instanceof Error ? error.name : String(error),
+    });
+    res.status(500).json({
+      success: false,
+      message: 'No se pudieron procesar los avisos de partidos',
+    });
   }
 });
 

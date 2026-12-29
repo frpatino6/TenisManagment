@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/exceptions/app_exception.dart';
 import '../providers/auth_provider.dart';
@@ -10,6 +12,7 @@ import '../widgets/custom_text_field.dart';
 import '../widgets/custom_button.dart';
 import '../../../../core/widgets/loading_screen.dart';
 import '../../../../core/providers/tenant_provider.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -22,14 +25,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
   bool _obscurePassword = true;
-  bool _rememberMe = false;
   bool _isSendingReset = false;
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
@@ -57,43 +63,62 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       return const LoadingScreen(message: AppStrings.verifyingAuth);
     }
 
-    return Scaffold(
-      body: SafeArea(
+    return FrostedScaffold(
+      palette: FrostedPalette.student,
+      showAppBar: false,
+      body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Gap(40),
+          child: SafeArea(
+            minimum: const EdgeInsets.all(16),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: FrostedSurface(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 24,
+                  ),
+                  child: Builder(
+                    builder: (context) => _buildEntrance(
+                      context,
+                      Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _buildHeader(context),
 
-                _buildHeader(context),
+                            const Gap(24),
 
-                const Gap(48),
+                            _buildLoginForm(context),
 
-                _buildLoginForm(context),
+                            const Gap(8),
 
-                const Gap(24),
+                            if (error != null) ...[
+                              _buildErrorWidget(context, error),
+                              const Gap(8),
+                            ],
 
-                _buildLoginButton(context, isLoading),
+                            _buildLoginButton(context, isLoading),
 
-                const Gap(16),
+                            const Gap(12),
 
-                _buildDivider(context),
+                            _buildDivider(context),
 
-                const Gap(16),
+                            const Gap(12),
 
-                _buildGoogleButton(context, isLoading),
+                            _buildGoogleButton(context, isLoading),
 
-                const Gap(24),
+                            const Gap(8),
 
-                _buildLinks(context),
-
-                const Gap(24),
-
-                if (error != null) _buildErrorWidget(context, error),
-              ],
+                            _buildLinks(context),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -101,150 +126,145 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
+  Widget _buildEntrance(BuildContext context, Widget child) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return child
+        .animate()
+        .fadeIn(duration: 300.ms)
+        .slideY(begin: 0.02, end: 0, duration: 300.ms);
+  }
+
   Widget _buildHeader(BuildContext context) {
     return Column(
       children: [
         Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Icon(
-                Icons.sports_tennis,
-                size: 40,
-                color: Theme.of(context).colorScheme.onPrimary,
-              ),
-            )
-            .animate()
-            .scale(duration: 400.ms, curve: Curves.easeOut)
-            .fadeIn(duration: 400.ms),
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.primary,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Icon(
+            Icons.sports_tennis,
+            size: 32,
+            color: Theme.of(context).colorScheme.onPrimary,
+          ),
+        ),
 
-        const Gap(24),
+        const Gap(16),
 
         Text(
-              'Bienvenido',
-              style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-            )
-            .animate()
-            .fadeIn(duration: 400.ms, delay: 200.ms)
-            .slideY(begin: 0.2, end: 0),
+          'Bienvenido',
+          style: Theme.of(context).textTheme.displaySmall?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
+        ),
 
-        const Gap(8),
+        const Gap(4),
 
         Text(
-              'Inicia sesión en tu cuenta',
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            )
-            .animate()
-            .fadeIn(duration: 400.ms, delay: 400.ms)
-            .slideY(begin: 0.2, end: 0),
+          'Inicia sesión en tu cuenta',
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
       ],
     );
   }
 
   Widget _buildLoginForm(BuildContext context) {
-    return Column(
-      children: [
-        CustomTextField(
-              controller: _emailController,
-              label: 'Email',
-              hint: 'Ingresa tu email',
-              keyboardType: TextInputType.emailAddress,
-              prefixIcon: Icons.email_outlined,
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Por favor ingresa tu email';
-                }
-                if (!RegExp(
-                  r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
-                ).hasMatch(value)) {
-                  return 'Por favor ingresa un email válido';
-                }
-                return null;
-              },
-            )
-            .animate()
-            .fadeIn(duration: 400.ms, delay: 600.ms)
-            .slideX(begin: -0.2, end: 0),
+    return AutofillGroup(
+      child: Column(
+        children: [
+          CustomTextField(
+            controller: _emailController,
+            focusNode: _emailFocus,
+            label: 'Email',
+            hint: 'Tu email',
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.email, AutofillHints.username],
+            prefixIcon: Icons.email_outlined,
+            validator: _validateEmail,
+          ),
 
-        const Gap(16),
+          const Gap(16),
 
-        CustomTextField(
-              controller: _passwordController,
-              label: 'Contraseña',
-              hint: 'Ingresa tu contraseña',
-              obscureText: _obscurePassword,
-              prefixIcon: Icons.lock_outlined,
-              suffixIcon: IconButton(
-                icon: Icon(
-                  _obscurePassword
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                ),
-                onPressed: () {
-                  setState(() {
-                    _obscurePassword = !_obscurePassword;
-                  });
-                },
+          CustomTextField(
+            controller: _passwordController,
+            focusNode: _passwordFocus,
+            scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 180),
+            label: 'Contraseña',
+            hint: 'Tu contraseña',
+            autofillHints: const [AutofillHints.password],
+            onSubmitted: (_) {
+              if (!ref.read(authLoadingProvider)) _handleEmailLogin();
+            },
+            obscureText: _obscurePassword,
+            prefixIcon: Icons.lock_outlined,
+            suffixIcon: IconButton(
+              tooltip: _obscurePassword
+                  ? 'Mostrar contraseña'
+                  : 'Ocultar contraseña',
+              icon: Icon(
+                _obscurePassword
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
               ),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Por favor ingresa tu contraseña';
-                }
-                if (value.length < 6) {
-                  return 'La contraseña debe tener al menos 6 caracteres';
-                }
-                return null;
-              },
-            )
-            .animate()
-            .fadeIn(duration: 400.ms, delay: 800.ms)
-            .slideX(begin: -0.2, end: 0),
-
-        const Gap(16),
-
-        Row(
-          children: [
-            Checkbox(
-              value: _rememberMe,
-              onChanged: (value) {
+              onPressed: () {
                 setState(() {
-                  _rememberMe = value ?? false;
+                  _obscurePassword = !_obscurePassword;
                 });
               },
             ),
-            Expanded(
-              child: Text(
-                'Recordar contraseña',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            ),
-            TextButton(
-              onPressed: _isSendingReset ? null : _handlePasswordReset,
+            validator: _validatePassword,
+          ),
+
+          const Gap(4),
+
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              onPressed: _isSendingReset
+                  ? null
+                  : () => _handlePasswordReset(context),
               child: const Text('¿Olvidaste tu contraseña?'),
             ),
-          ],
-        ).animate().fadeIn(duration: 400.ms, delay: 1000.ms),
-      ],
+          ),
+        ],
+      ),
     );
+  }
+
+  String? _validateEmail(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Por favor ingresa tu email';
+    }
+    if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+      return 'Por favor ingresa un email válido';
+    }
+    return null;
+  }
+
+  String? _validatePassword(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Por favor ingresa tu contraseña';
+    }
+    if (value.length < 6) {
+      return 'La contraseña debe tener al menos 6 caracteres';
+    }
+    return null;
   }
 
   Widget _buildLoginButton(BuildContext context, bool isLoading) {
     return CustomButton(
-          text: 'Iniciar Sesión',
-          onPressed: isLoading ? null : _handleEmailLogin,
-          isLoading: isLoading,
-        )
-        .animate()
-        .fadeIn(duration: 400.ms, delay: 1200.ms)
-        .slideY(begin: 0.2, end: 0);
+      text: 'Iniciar Sesión',
+      onPressed: isLoading ? null : _handleEmailLogin,
+      isLoading: isLoading,
+      textColor: isLoading ? Theme.of(context).colorScheme.onSurface : null,
+    );
   }
 
   Widget _buildDivider(BuildContext context) {
@@ -270,31 +290,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
         ),
       ],
-    ).animate().fadeIn(duration: 400.ms, delay: 1400.ms);
+    );
   }
 
   Widget _buildGoogleButton(BuildContext context, bool isLoading) {
     return OutlinedButton.icon(
-          onPressed: isLoading ? null : _handleGoogleLogin,
-          icon: Icon(
-            Icons.login,
-            size: 20,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          label: const Text('Continuar con Google'),
-          style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            side: BorderSide(color: Theme.of(context).colorScheme.outline),
-          ),
-        )
-        .animate()
-        .fadeIn(duration: 400.ms, delay: 1600.ms)
-        .slideY(begin: 0.2, end: 0);
+      onPressed: isLoading ? null : _handleGoogleLogin,
+      icon: SvgPicture.asset(
+        'assets/google_g.svg',
+        width: 20,
+        height: 20,
+        excludeFromSemantics: true,
+      ),
+      label: const Text('Continuar con Google'),
+      style: OutlinedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+      ),
+    );
   }
 
   Widget _buildLinks(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
           '¿No tienes una cuenta? ',
@@ -305,11 +323,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: const Text('Regístrate'),
         ),
       ],
-    ).animate().fadeIn(duration: 400.ms, delay: 1800.ms);
+    );
   }
 
   Widget _buildErrorWidget(BuildContext context, String error) {
-    return Container(
+    final content = Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.errorContainer,
@@ -331,6 +349,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
           IconButton(
+            tooltip: 'Cerrar',
             onPressed: () => ref.read(authErrorProvider.notifier).clearError(),
             icon: Icon(
               Icons.close,
@@ -339,11 +358,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
         ],
       ),
-    ).animate().fadeIn(duration: 300.ms).slideY(begin: -0.2, end: 0);
+    );
+    final banner = Semantics(container: true, liveRegion: true, child: content);
+    if (MediaQuery.disableAnimationsOf(context)) return banner;
+    return banner
+        .animate()
+        .fadeIn(duration: 300.ms)
+        .slideY(begin: -0.2, end: 0);
   }
 
   Future<void> _handleEmailLogin() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      final emailInvalid = _validateEmail(_emailController.text) != null;
+      (emailInvalid ? _emailFocus : _passwordFocus).requestFocus();
+      return;
+    }
 
     try {
       await ref
@@ -353,19 +382,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             _passwordController.text,
           );
 
-      if (mounted) {
-        // Load tenant from backend after login
-        // The router will automatically redirect based on auth state
-        // No need to manually load tenant, the provider listener handles it
-        // The router will automatically redirect based on auth state
-        // No need for manual navigation - router redirect handles it
-      }
+      TextInput.finishAutofillContext();
     } catch (_) {
       // Error handled by provider
     }
   }
 
-  Future<void> _handlePasswordReset() async {
+  Future<void> _handlePasswordReset(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final colorScheme = Theme.of(context).colorScheme;
     final email = _emailController.text.trim();

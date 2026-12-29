@@ -21,6 +21,7 @@ class FrostedScaffold extends ConsumerWidget {
   final Widget? floatingActionButton;
   final FloatingActionButtonLocation? floatingActionButtonLocation;
   final Widget? bottomNavigationBar;
+  final bool showAppBar;
 
   const FrostedScaffold({
     super.key,
@@ -33,6 +34,7 @@ class FrostedScaffold extends ConsumerWidget {
     this.floatingActionButton,
     this.floatingActionButtonLocation,
     this.bottomNavigationBar,
+    this.showAppBar = true,
   });
 
   @override
@@ -47,12 +49,14 @@ class FrostedScaffold extends ConsumerWidget {
         child: BackdropGroup(
           child: Scaffold(
             backgroundColor: Colors.transparent,
-            appBar: AppBar(
-              title: title,
-              leading: leading,
-              actions: actions,
-              bottom: bottom,
-            ),
+            appBar: showAppBar
+                ? AppBar(
+                    title: title,
+                    leading: leading,
+                    actions: actions,
+                    bottom: bottom,
+                  )
+                : null,
             body: body,
             floatingActionButton: floatingActionButton,
             floatingActionButtonLocation: floatingActionButtonLocation,

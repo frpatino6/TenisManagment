@@ -613,3 +613,57 @@ Delegar en agentes Sonnet con brief corto y archivos sin solaparse; anunciar tok
 - Responder en español, corto y sencillo; no commitear ni desplegar sin pedirlo.
 
 ---
+
+## Handoff: 2026-12-29 (login en vidrio y revisión de accesibilidad)
+
+### Current Task State
+- Fusionado en `main`: estilo vidrio en reservas, alumno, profesor, ranking y admin (PR #219) y login (PR del branch `feature/diseno-vidrio-login`).
+- Login: paleta del alumno, sin barra superior, 9 puntos de accesibilidad/uso arreglados. 820 tests Flutter en verde, analyze sin errores. Visto por el usuario en emulador (oscuro) y aprobado.
+- Versiones: backend 3.10.0, app 3.4.0+7. No se desplegó Firebase web.
+
+### Key Decisions
+- Se quitó la casilla "Recordar contraseña" (no hacía nada).
+- Logo de Google oficial en `mobile/assets/google_g.svg`.
+- `FrostedScaffold(showAppBar: false)` para pantallas sin barra.
+- Al usar la skill `ui-ux-pro-max`, recorrer su lista completa (contraste, letra grande, horizontal, lector) y decir qué no se revisó.
+
+### Next Steps
+1. Restyle pendiente: registro, elegir rol, invitación pendiente, "Verificando", selección de club, ajustes, torneos, reportar partido, cuenta del dueño, pago.
+2. Marcar la spec 009 como Done (ya fusionada).
+3. Desplegar web solo si el usuario lo pide.
+
+### Blockers / Open Questions
+- Sin probar: gestor de contraseñas, lector de pantalla real, login en claro tras los arreglos, iOS.
+- Sin decidir: filtros de analytics en varias líneas o desplazables.
+- El borde de botones secundarios y el campo de texto (usado en registro) cambiaron para toda la app; no vistos en esas pantallas.
+
+### Critical Context
+- Emulador compartido con otro agente (opencode): comprobar `pgrep -fl "flutter_tools.* (run|test)"` antes.
+- Quedaron corriendo `flutter run` (emulator-5554) y backend local :3000.
+
+### Handoff Context (paste into next session)
+Lee `AGENTS.md` y esta entrada. Responder en español, corto y sencillo. Nunca trabajar en `main`; no commit/push/deploy sin pedirlo.
+Siguiente: restyle de las pantallas pendientes con `FrostedScaffold`/`FrostedSurface`, delegando en agentes Sonnet y anunciando tokens.
+
+---
+
+## Handoff: 2026-12-29 (home del alumno: fallos y rediseño)
+
+### Current Task State
+- `feature/home-alumno-ux` integrada en `main`: sin campana ni "Perfil", letra grande, lector de pantalla, sin animaciones de entrada, mensaje de error claro, sin solaparse con la barra de estado.
+- Nuevo orden: cabecera compacta, próxima clase + "Reservar clase", acciones, favoritos, versión. Sin controles duplicados.
+- 831 tests Flutter en verde. Probado en emulador (claro, oscuro, letra al doble) con `est1@tennis.test`.
+
+### Next Steps
+1. Versión escrita a mano en `mobile/lib/core/widgets/version_widget.dart` (`v3.0.1 Build 1`); debe usar `package_info_plus`. Coordinar con los otros agentes antes.
+2. Restyle pendiente: registro, elegir rol, invitación pendiente, "Verificando", selección de club, ajustes, torneos, reportar partido, cuenta del dueño, pago.
+3. Marcar la spec 009 como Done.
+
+### Blockers / Open Questions
+- Sin probar: tarjeta de profesor favorito en dispositivo, lector de pantalla real, iOS.
+- El error al cerrar sesión todavía muestra la excepción.
+- PR #221 (spec 013) abierto, de otro agente.
+
+### Critical Context
+- Otros agentes (opencode) trabajan en worktrees aparte (spec 010 y 013); no tocar sus archivos.
+- La recarga en caliente no quedó fija en el emulador: instalar con `flutter build apk --debug --flavor dev -t lib/main_dev.dart` y `adb install -r`.

@@ -3,69 +3,43 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tennis_management/features/home/presentation/widgets/user_profile_card.dart';
 import 'package:tennis_management/features/auth/domain/models/user_model.dart';
 
+const _user = UserModel(
+  id: '1',
+  name: 'John Doe',
+  email: 'john@example.com',
+  role: 'student',
+);
+
 void main() {
   group('UserProfileCard', () {
-    testWidgets('should display user information', (WidgetTester tester) async {
-      final user = UserModel(
-        id: '1',
-        name: 'John Doe',
-        email: 'john@example.com',
-        role: 'student',
-      );
-
+    testWidgets('should greet by first name only', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(body: UserProfileCard(user: user)),
+          home: Scaffold(
+            body: UserProfileCard(user: _user, onAccountTap: () {}),
+          ),
         ),
       );
 
-      await tester.pumpAndSettle();
-
-      // Should display user name
-      expect(find.text('John Doe'), findsOneWidget);
+      expect(find.text('Hola, John'), findsOneWidget);
+      expect(find.text('John Doe'), findsNothing);
+      expect(find.text('john@example.com'), findsNothing);
+      expect(find.text('Estudiante'), findsNothing);
     });
 
-    testWidgets('should display user email', (WidgetTester tester) async {
-      final user = UserModel(
-        id: '1',
-        name: 'John Doe',
-        email: 'john@example.com',
-        role: 'student',
-      );
-
+    testWidgets('should notify account button taps', (tester) async {
+      var taps = 0;
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(body: UserProfileCard(user: user)),
+          home: Scaffold(
+            body: UserProfileCard(user: _user, onAccountTap: () => taps++),
+          ),
         ),
       );
 
-      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Cuenta'));
 
-      // Should display user email
-      expect(find.text('john@example.com'), findsOneWidget);
-    });
-
-    testWidgets('should display profile image when available', (
-      WidgetTester tester,
-    ) async {
-      final user = UserModel(
-        id: '1',
-        name: 'John Doe',
-        email: 'john@example.com',
-        role: 'student',
-        profileImageUrl: 'https://example.com/image.jpg',
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(body: UserProfileCard(user: user)),
-        ),
-      );
-
-      await tester.pumpAndSettle();
-
-      // Widget should be rendered
-      expect(find.byType(UserProfileCard), findsOneWidget);
+      expect(taps, 1);
     });
   });
 }

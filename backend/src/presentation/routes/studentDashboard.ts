@@ -3,12 +3,18 @@ import rateLimit from 'express-rate-limit';
 import { StudentDashboardController } from '../../application/controllers/StudentDashboardController';
 import { firebaseAuthMiddleware } from '../../application/middleware/firebaseAuth';
 import { requireRole } from '../../application/middleware/auth';
-import { extractTenantId, requireTenantAccessIfPresent } from '../../application/middleware/tenant';
+import {
+  extractTenantId,
+  requireActiveTenant,
+  requireTenantAccessIfPresent,
+} from '../../application/middleware/tenant';
 import { requireActiveClub } from '../../application/middleware/requireActiveClub';
 import { TenantService } from '../../application/services/TenantService';
 
 const router = Router();
-const requireClubMember = requireTenantAccessIfPresent(new TenantService());
+const tenantService = new TenantService();
+const requireClubMember = requireTenantAccessIfPresent(tenantService, { allowInactive: true });
+const requireActiveTenantStatus = requireActiveTenant(tenantService);
 const controller = new StudentDashboardController();
 const joinLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -56,11 +62,19 @@ router.get(
   requireRole('student'),
   requireClubMember,
   requireActiveClub,
+  requireActiveTenantStatus,
   controller.getCancellationPreview,
 );
-router.post('/bookings/:id/cancel', requireRole('student'), requireClubMember, requireActiveClub, controller.cancelBooking);
-router.post('/book-lesson', requireClubMember, controller.bookLesson);
-router.post('/book-court', requireClubMember, controller.bookCourt);
+router.post(
+  '/bookings/:id/cancel',
+  requireRole('student'),
+  requireClubMember,
+  requireActiveClub,
+  requireActiveTenantStatus,
+  controller.cancelBooking,
+);
+router.post('/book-lesson', requireClubMember, requireActiveTenantStatus, controller.bookLesson);
+router.post('/book-court', requireClubMember, requireActiveTenantStatus, controller.bookCourt);
 router.get('/payments/history', requireClubMember, controller.getPaymentHistory);
 router.get('/balance-movements', requireRole('student'), requireClubMember, controller.getBalanceMovements);
 

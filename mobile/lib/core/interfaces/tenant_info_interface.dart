@@ -6,4 +6,6 @@ abstract class ITenantInfo {
   String get slug;
   String? get logo;
   Map<String, dynamic>? get config;
+  bool get tenantActive;
+  bool get isSuspended => !tenantActive;
 }

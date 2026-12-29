@@ -8,6 +8,7 @@ import '../../domain/models/professor_schedule_model.dart';
 import '../providers/professor_provider.dart';
 import '../../../../core/providers/tenant_provider.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../../../booking/domain/models/court_model.dart';
 import '../../../booking/presentation/providers/booking_provider.dart';
 
@@ -59,6 +60,7 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
   Widget build(BuildContext context) {
     final schedulesAsync = ref.watch(professorSchedulesProvider);
     final currentTenant = ref.watch(currentTenantProvider);
+    final isSuspended = ref.watch(currentTenantSuspendedProvider);
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -87,85 +89,102 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
         ),
         centerTitle: true,
       ),
-      body: schedulesAsync.when(
-        data: (schedulesData) {
-          if (schedulesData.isEmpty) {
-            return _buildEmptyState(context);
-          }
-
-          final schedules = schedulesData;
-
-          final available = schedules
-              .where((s) => s.isAvailable && !s.isBlocked)
-              .toList();
-          final blocked = schedules.where((s) => s.isBlocked).toList();
-          final booked = schedules
-              .where(
-                (s) => !s.isAvailable && !s.isBlocked && s.studentName != null,
-              )
-              .toList();
-
-          List<ProfessorScheduleModel> filteredSchedules;
-          switch (_selectedFilter) {
-            case ScheduleFilter.available:
-              filteredSchedules = available;
-            case ScheduleFilter.blocked:
-              filteredSchedules = blocked;
-            case ScheduleFilter.booked:
-              filteredSchedules = booked;
-            case ScheduleFilter.all:
-              filteredSchedules = schedules;
-          }
-
-          final schedulesByDay = _groupSchedulesByDay(filteredSchedules);
-
-          return RefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(professorSchedulesProvider);
-            },
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildFilterButtons(
-                    context,
-                    available.length,
-                    blocked.length,
-                    booked.length,
-                    schedules.length,
-                  ),
-                  const Gap(24),
-
-                  if (filteredSchedules.isEmpty)
-                    _buildNoResultsState(context)
-                  else ...[
-                    _buildSectionHeader(
-                      context,
-                      _getFilterTitle(),
-                      _getFilterColor(),
-                      filteredSchedules.length,
-                    ),
-                    const Gap(16),
-                    ...schedulesByDay.entries.map((dayEntry) {
-                      final dayDate = dayEntry.key;
-                      final daySchedules = dayEntry.value;
-
-                      return _buildDayAccordion(
-                        context,
-                        ref,
-                        dayDate,
-                        daySchedules,
-                      );
-                    }),
-                  ],
-                ],
+      body: Column(
+        children: [
+          if (isSuspended)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: TenantSuspendedBanner(
+                message: AppStrings.clubSuspendedScheduleReadOnly,
               ),
             ),
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => _buildErrorState(context, error),
+          Expanded(
+            child: schedulesAsync.when(
+              data: (schedulesData) {
+                if (schedulesData.isEmpty) {
+                  return _buildEmptyState(context);
+                }
+
+                final schedules = schedulesData;
+
+                final available = schedules
+                    .where((s) => s.isAvailable && !s.isBlocked)
+                    .toList();
+                final blocked = schedules.where((s) => s.isBlocked).toList();
+                final booked = schedules
+                    .where(
+                      (s) =>
+                          !s.isAvailable &&
+                          !s.isBlocked &&
+                          s.studentName != null,
+                    )
+                    .toList();
+
+                List<ProfessorScheduleModel> filteredSchedules;
+                switch (_selectedFilter) {
+                  case ScheduleFilter.available:
+                    filteredSchedules = available;
+                  case ScheduleFilter.blocked:
+                    filteredSchedules = blocked;
+                  case ScheduleFilter.booked:
+                    filteredSchedules = booked;
+                  case ScheduleFilter.all:
+                    filteredSchedules = schedules;
+                }
+
+                final schedulesByDay = _groupSchedulesByDay(filteredSchedules);
+
+                return RefreshIndicator(
+                  onRefresh: () async {
+                    ref.invalidate(professorSchedulesProvider);
+                  },
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildFilterButtons(
+                          context,
+                          available.length,
+                          blocked.length,
+                          booked.length,
+                          schedules.length,
+                        ),
+                        const Gap(24),
+
+                        if (filteredSchedules.isEmpty)
+                          _buildNoResultsState(context)
+                        else ...[
+                          _buildSectionHeader(
+                            context,
+                            _getFilterTitle(),
+                            _getFilterColor(),
+                            filteredSchedules.length,
+                          ),
+                          const Gap(16),
+                          ...schedulesByDay.entries.map((dayEntry) {
+                            final dayDate = dayEntry.key;
+                            final daySchedules = dayEntry.value;
+
+                            return _buildDayAccordion(
+                              context,
+                              ref,
+                              dayDate,
+                              daySchedules,
+                              isSuspended: isSuspended,
+                            );
+                          }),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+              },
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, stackTrace) => _buildErrorState(context, error),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -373,8 +392,9 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
     WidgetRef ref,
     ProfessorScheduleModel schedule,
     int index,
-    String type,
-  ) {
+    String type, {
+    required bool isSuspended,
+  }) {
     final colorScheme = Theme.of(context).colorScheme;
 
     Color cardColor;
@@ -498,61 +518,63 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
                     ),
                   ],
                 ),
-                const Gap(12),
-                Row(
-                  children: [
-                    if (type == 'available') ...[
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () =>
-                              _showBlockDialog(context, ref, schedule),
-                          icon: const Icon(Icons.block, size: 16),
-                          label: Text(
-                            AppStrings.block,
-                            style: GoogleFonts.inter(fontSize: 12),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.orange,
-                          ),
-                        ),
-                      ),
-                      const Gap(8),
-                    ],
-                    if (type == 'blocked') ...[
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: () =>
-                              _unblockSchedule(context, ref, schedule.id),
-                          icon: const Icon(Icons.check_circle, size: 16),
-                          label: Text(
-                            'Desbloquear',
-                            style: GoogleFonts.inter(fontSize: 12),
-                          ),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: Colors.green,
+                if (!isSuspended) ...[
+                  const Gap(12),
+                  Row(
+                    children: [
+                      if (type == 'available') ...[
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () =>
+                                _showBlockDialog(context, ref, schedule),
+                            icon: const Icon(Icons.block, size: 16),
+                            label: Text(
+                              AppStrings.block,
+                              style: GoogleFonts.inter(fontSize: 12),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.orange,
+                            ),
                           ),
                         ),
-                      ),
-                      const Gap(8),
-                    ],
-                    if (type != 'booked') ...[
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () =>
-                              _deleteSchedule(context, ref, schedule.id),
-                          icon: const Icon(Icons.delete, size: 16),
-                          label: Text(
-                            'Eliminar',
-                            style: GoogleFonts.inter(fontSize: 12),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.red,
+                        const Gap(8),
+                      ],
+                      if (type == 'blocked') ...[
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: () =>
+                                _unblockSchedule(context, ref, schedule.id),
+                            icon: const Icon(Icons.check_circle, size: 16),
+                            label: Text(
+                              'Desbloquear',
+                              style: GoogleFonts.inter(fontSize: 12),
+                            ),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Colors.green,
+                            ),
                           ),
                         ),
-                      ),
+                        const Gap(8),
+                      ],
+                      if (type != 'booked') ...[
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () =>
+                                _deleteSchedule(context, ref, schedule.id),
+                            icon: const Icon(Icons.delete, size: 16),
+                            label: Text(
+                              'Eliminar',
+                              style: GoogleFonts.inter(fontSize: 12),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.red,
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
-                ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -580,6 +602,7 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
     WidgetRef ref,
     ProfessorScheduleModel schedule,
   ) async {
+    if (ref.read(currentTenantSuspendedProvider)) return;
     final reasonController = TextEditingController();
     String? selectedCourtId;
 
@@ -737,6 +760,7 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
     WidgetRef ref,
     String scheduleId,
   ) async {
+    if (ref.read(currentTenantSuspendedProvider)) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -798,6 +822,7 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
     WidgetRef ref,
     String scheduleId,
   ) async {
+    if (ref.read(currentTenantSuspendedProvider)) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -955,8 +980,9 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
     BuildContext context,
     WidgetRef ref,
     DateTime dayDate,
-    List<ProfessorScheduleModel> daySchedules,
-  ) {
+    List<ProfessorScheduleModel> daySchedules, {
+    required bool isSuspended,
+  }) {
     final colorScheme = Theme.of(context).colorScheme;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -1106,6 +1132,7 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
               schedule,
               entry.key,
               category,
+              isSuspended: isSuspended,
             );
           }),
         ],

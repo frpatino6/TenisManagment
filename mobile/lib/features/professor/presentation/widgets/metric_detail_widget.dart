@@ -1,23 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import '../../domain/models/analytics_metric.dart';
 import '../../domain/models/analytics_error.dart';
 import '../../domain/repositories/analytics_repository.dart';
-import '../../infrastructure/repositories/analytics_repository_impl.dart';
+import '../providers/analytics_provider.dart';
 import 'analytics_error_widget.dart';
 import 'interactive_chart_widget.dart';
 
-class MetricDetailWidget extends StatefulWidget {
+class MetricDetailWidget extends ConsumerStatefulWidget {
   final AnalyticsMetric metric;
 
   const MetricDetailWidget({super.key, required this.metric});
 
   @override
-  State<MetricDetailWidget> createState() => _MetricDetailWidgetState();
+  ConsumerState<MetricDetailWidget> createState() => _MetricDetailWidgetState();
 }
 
-class _MetricDetailWidgetState extends State<MetricDetailWidget> {
-  final AnalyticsRepository _analyticsRepository = AnalyticsRepositoryImpl();
+class _MetricDetailWidgetState extends ConsumerState<MetricDetailWidget> {
+  late final AnalyticsRepository _analyticsRepository;
   bool _isLoading = true;
   Map<String, dynamic>? _detailData;
   AnalyticsError? _error;
@@ -25,6 +26,7 @@ class _MetricDetailWidgetState extends State<MetricDetailWidget> {
   @override
   void initState() {
     super.initState();
+    _analyticsRepository = ref.read(analyticsRepositoryProvider);
     _loadDetailData();
   }
 

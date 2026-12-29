@@ -1,11 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/services/http_client.dart';
 import '../../domain/repositories/analytics_repository.dart';
 import '../../infrastructure/repositories/analytics_repository_impl.dart';
 import '../../domain/models/analytics_overview.dart';
 import '../../domain/models/analytics_chart_data.dart';
 
 final analyticsRepositoryProvider = Provider<AnalyticsRepository>((ref) {
-  return AnalyticsRepositoryImpl();
+  return AnalyticsRepositoryImpl(httpClient: ref.watch(appHttpClientProvider));
 });
 
 final analyticsOverviewProvider = FutureProvider.autoDispose

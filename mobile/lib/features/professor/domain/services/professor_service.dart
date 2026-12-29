@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/exceptions/exceptions.dart';
+import '../../../../core/services/http_client.dart';
 import '../../../../core/logging/logger.dart';
 import '../../../../core/constants/error_messages.dart';
 import '../../../../core/constants/timeouts.dart';
@@ -32,11 +32,13 @@ class ProfessorService {
 
   final FirebaseAuth _firebaseAuth;
   final _logger = AppLogger.tag('ProfessorService');
-  final http.Client _httpClient;
+  final AppHttpClient _httpClient;
 
-  ProfessorService({FirebaseAuth? firebaseAuth, http.Client? httpClient})
-    : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
-      _httpClient = httpClient ?? http.Client();
+  ProfessorService({
+    FirebaseAuth? firebaseAuth,
+    required AppHttpClient httpClient,
+  }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
+       _httpClient = httpClient;
 
   /// Retrieves professor information and dashboard data
   /// Returns [ProfessorModel] with complete professor details
@@ -159,7 +161,7 @@ class ProfessorService {
       }
 
       final idToken = await user.getIdToken(true); // Force refresh
-      final response = await http
+      final response = await _httpClient
           .get(
             Uri.parse('$_baseUrl/professor-dashboard/schedule/today'),
             headers: {
@@ -221,7 +223,7 @@ class ProfessorService {
       final dateStr =
           '${localDate.year}-${localDate.month.toString().padLeft(2, '0')}-${localDate.day.toString().padLeft(2, '0')}';
 
-      final response = await http
+      final response = await _httpClient
           .get(
             Uri.parse(
               '$_baseUrl/professor-dashboard/schedule/by-date?date=$dateStr',
@@ -278,7 +280,7 @@ class ProfessorService {
       }
 
       final idToken = await user.getIdToken(true); // Force refresh
-      final response = await http
+      final response = await _httpClient
           .get(
             Uri.parse('$_baseUrl/professor-dashboard/schedule/week'),
             headers: {

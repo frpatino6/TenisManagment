@@ -207,6 +207,7 @@ describe('ProfessorDashboardController', () => {
       const mockTenantId = '651dc68c6a58b548b8e6634c';
 
       mockRequest.user = { uid: 'firebase-uid' };
+      mockRequest.tenantId = mockTenantId;
       mockRequest.body = {
         tenantId: mockTenantId,
         schedules: [
@@ -256,6 +257,7 @@ describe('ProfessorDashboardController', () => {
       const { ScheduleModel } = require('../../infrastructure/database/models/ScheduleModel');
 
       mockRequest.user = { uid: 'firebase-uid' };
+      mockRequest.tenantId = '651dc68c6a58b548b8e6634c';
       mockRequest.body = {
         tenantId: '651dc68c6a58b548b8e6634c',
         schedules: [
@@ -296,6 +298,46 @@ describe('ProfessorDashboardController', () => {
         ])
       }));
     });
+
+    it('rejects a body tenantId that differs from the header club', async () => {
+      const { ScheduleModel } = require('../../infrastructure/database/models/ScheduleModel');
+      mockRequest.user = { uid: 'firebase-uid' };
+      mockRequest.tenantId = '651dc68c6a58b548b8e6634c';
+      mockRequest.body = {
+        tenantId: '651dc68c6a58b548b8e6634d',
+        schedules: [
+          {
+            date: '2026-01-25T00:00:00.000Z',
+            startTime: '2026-01-25T08:00:00.000Z',
+            endTime: '2026-01-25T09:00:00.000Z'
+          }
+        ]
+      };
+
+      await controller.createSchedulesBatch(mockRequest, mockResponse);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(ScheduleModel.insertMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects a request without X-Tenant-ID header', async () => {
+      mockRequest.user = { uid: 'firebase-uid' };
+      mockRequest.tenantId = undefined;
+      mockRequest.body = {
+        tenantId: '651dc68c6a58b548b8e6634c',
+        schedules: [
+          {
+            date: '2026-01-25T00:00:00.000Z',
+            startTime: '2026-01-25T08:00:00.000Z',
+            endTime: '2026-01-25T09:00:00.000Z'
+          }
+        ]
+      };
+
+      await controller.createSchedulesBatch(mockRequest, mockResponse);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+    });
   });
 
   describe('getEarningsStats', () => {
@@ -323,6 +365,70 @@ describe('ProfessorDashboardController', () => {
         })
       );
       expect(getReceivable).toHaveBeenCalledWith({ professorId, tenantId });
+    });
+  });
+
+  describe('getMyTenants', () => {
+    it('includes suspended clubs with tenantActive=false and keeps membership isActive', async () => {
+      const { AuthUserModel } = require('../../infrastructure/database/models/AuthUserModel');
+      const { ProfessorModel } = require('../../infrastructure/database/models/ProfessorModel');
+      const { ProfessorTenantModel } = require('../../infrastructure/database/models/ProfessorTenantModel');
+      const { ScheduleModel } = require('../../infrastructure/database/models/ScheduleModel');
+
+      mockRequest.user = { uid: 'firebase-uid' };
+      AuthUserModel.findOne.mockResolvedValue({ _id: 'auth-id' });
+      ProfessorModel.findOne.mockResolvedValue({ _id: 'prof-id' });
+
+      const links = [
+        {
+          tenantId: {
+            _id: 'tenant-active',
+            name: 'Club Activo',
+            slug: 'club-activo',
+            config: {},
+            isActive: true,
+          },
+          isActive: true,
+          joinedAt: new Date('2025-01-01'),
+          pricing: null,
+        },
+        {
+          tenantId: {
+            _id: 'tenant-suspended',
+            name: 'Club Suspendido',
+            slug: 'club-suspendido',
+            config: {},
+            isActive: false,
+          },
+          isActive: true,
+          joinedAt: new Date('2025-02-01'),
+          pricing: null,
+        },
+      ];
+      const lean = jest.fn().mockResolvedValue(null);
+      const limit = jest.fn().mockReturnValue({ lean });
+      const sort = jest.fn().mockReturnValue({ limit });
+      ScheduleModel.findOne.mockReturnValue({ sort });
+      ProfessorTenantModel.find.mockReturnValue({
+        populate: jest.fn().mockReturnValue({
+          sort: jest.fn().mockResolvedValue(links),
+        }),
+      });
+
+      await controller.getMyTenants(mockRequest, mockResponse);
+
+      const payload = mockResponse.json.mock.calls[0][0];
+      expect(payload.items).toHaveLength(2);
+      expect(payload.items[0]).toMatchObject({
+        id: 'tenant-active',
+        isActive: true,
+        tenantActive: true,
+      });
+      expect(payload.items[1]).toMatchObject({
+        id: 'tenant-suspended',
+        isActive: true,
+        tenantActive: false,
+      });
     });
   });
 });

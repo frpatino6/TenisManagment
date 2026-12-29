@@ -217,6 +217,52 @@ describe('TenantService', () => {
     });
   });
 
+  describe('getTenantStatus', () => {
+    it('should return active status if tenant exists and is active', async () => {
+      const adminUser = await AuthUserModel.create({
+        email: 'admin-status@test.com',
+        name: 'Admin',
+        role: 'tenant_admin',
+      });
+      const tenant = await TenantModel.create({
+        name: 'Active Tenant',
+        slug: 'active-tenant',
+        adminUserId: adminUser._id,
+        isActive: true,
+      });
+
+      const result = await tenantService.getTenantStatus(tenant._id.toString());
+
+      expect(result).toEqual({ id: tenant._id.toString(), isActive: true });
+    });
+
+    it('should return inactive status if tenant is inactive', async () => {
+      const adminUser = await AuthUserModel.create({
+        email: 'admin-inactive@test.com',
+        name: 'Admin',
+        role: 'tenant_admin',
+      });
+      const tenant = await TenantModel.create({
+        name: 'Inactive Tenant',
+        slug: 'inactive-tenant',
+        adminUserId: adminUser._id,
+        isActive: false,
+      });
+
+      const result = await tenantService.getTenantStatus(tenant._id.toString());
+
+      expect(result).toEqual({ id: tenant._id.toString(), isActive: false });
+    });
+
+    it('should return null if tenant does not exist', async () => {
+      const result = await tenantService.getTenantStatus(
+        new mongoose.Types.ObjectId().toString(),
+      );
+
+      expect(result).toBeNull();
+    });
+  });
+
   describe('updateTenant', () => {
     let tenant: any;
     let superAdmin: any;
@@ -398,6 +444,7 @@ describe('TenantService', () => {
       expect(result).toHaveLength(1);
       expect(result[0].tenantId).toBe(tenant._id.toString());
       expect(result[0].role).toBe('tenant_admin');
+      expect(result[0].tenantActive).toBe(true);
     });
 
     it('should return tenants for professor', async () => {
@@ -407,6 +454,7 @@ describe('TenantService', () => {
       expect(result).toHaveLength(1);
       expect(result[0].tenantId).toBe(tenant._id.toString());
       expect(result[0].role).toBe('professor');
+      expect(result[0].tenantActive).toBe(true);
     });
 
     it('should return tenants for student', async () => {
@@ -416,6 +464,28 @@ describe('TenantService', () => {
       expect(result).toHaveLength(1);
       expect(result[0].tenantId).toBe(tenant._id.toString());
       expect(result[0].role).toBe('student');
+      expect(result[0].tenantActive).toBe(true);
+    });
+
+    it('should include suspended tenants for student, professor and admin with tenantActive=false', async () => {
+      tenant.isActive = false;
+      await tenant.save();
+      const adminAuth = await AuthUserModel.findOne({ email: 'admin@test.com' });
+      const profAuth = await AuthUserModel.findOne({ email: 'professor@test.com' });
+      const studentAuth = await AuthUserModel.findOne({ email: 'student@test.com' });
+
+      const results = await Promise.all([
+        tenantService.getUserTenants(adminAuth!._id.toString(), 'tenant_admin'),
+        tenantService.getUserTenants(profAuth!._id.toString(), 'professor'),
+        tenantService.getUserTenants(studentAuth!._id.toString(), 'student'),
+      ]);
+
+      for (const result of results) {
+        expect(result).toHaveLength(1);
+        expect(result[0].tenantId).toBe(tenant._id.toString());
+        expect(result[0].isActive).toBe(true);
+        expect(result[0].tenantActive).toBe(false);
+      }
     });
 
     it('should return empty array if user has no tenants', async () => {
@@ -570,6 +640,61 @@ describe('TenantService', () => {
 
       expect(result.hasAccess).toBe(false);
       expect(result.reason).toBe('Tenant inactivo');
+      expect(result.tenantSuspended).toBe(true);
+    });
+
+    it('should allow an inactive tenant for a member when allowInactive is explicit', async () => {
+      tenant.isActive = false;
+      await tenant.save();
+      const studentAuth = await AuthUserModel.findOne({ email: 'student@test.com' });
+      const outsiderAuth = await AuthUserModel.create({
+        email: 'outsider-prof@test.com',
+        name: 'Outsider',
+        role: 'professor',
+      });
+
+      const memberResult = await tenantService.validateTenantAccess(
+        studentAuth!._id.toString(),
+        'student',
+        tenant._id.toString(),
+        { allowInactive: true },
+      );
+      const outsiderResult = await tenantService.validateTenantAccess(
+        outsiderAuth._id.toString(),
+        'professor',
+        tenant._id.toString(),
+        { allowInactive: true },
+      );
+
+      expect(memberResult.hasAccess).toBe(true);
+      expect(outsiderResult.hasAccess).toBe(false);
+    });
+
+    it('should expose suspension only to members and return generic error to outsiders', async () => {
+      tenant.isActive = false;
+      await tenant.save();
+      const outsiderAuth = await AuthUserModel.create({
+        email: 'outsider-student@test.com',
+        name: 'Outsider Student',
+        role: 'student',
+      });
+      const memberAuth = await AuthUserModel.findOne({ email: 'student@test.com' });
+
+      const memberResult = await tenantService.validateTenantAccess(
+        memberAuth!._id.toString(),
+        'student',
+        tenant._id.toString(),
+      );
+      const outsiderResult = await tenantService.validateTenantAccess(
+        outsiderAuth._id.toString(),
+        'student',
+        tenant._id.toString(),
+      );
+
+      expect(memberResult).toMatchObject({ hasAccess: false, tenantSuspended: true });
+      expect(outsiderResult.hasAccess).toBe(false);
+      expect(outsiderResult.tenantSuspended).toBeUndefined();
+      expect(outsiderResult.reason).toBe('No tienes relación con este tenant');
     });
 
     it('should deny access for professor not in tenant', async () => {

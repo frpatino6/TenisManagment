@@ -75,6 +75,14 @@ void main() {
       expect(message, 'No hay cupos disponibles');
     });
 
+    test('should show the suspended club message', () {
+      final message = FriendlyErrorMessage.from(
+        TenantSuspendedException.suspended(),
+      );
+
+      expect(message, 'Este club está suspendido temporalmente');
+    });
+
     test('should explain a 404 as not found', () {
       final message = FriendlyErrorMessage.from(
         NetworkException.serverError(statusCode: 404),

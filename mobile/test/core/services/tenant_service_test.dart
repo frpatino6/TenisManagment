@@ -1,53 +1,188 @@
-import 'package:flutter_test/flutter_test.dart';
+import 'dart:convert';
+
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:tennis_management/core/services/tenant_service.dart';
 
-// Simple mock for FirebaseAuth that doesn't require Firebase initialization
-class MockFirebaseAuth implements FirebaseAuth {
-  @override
-  User? get currentUser => null;
+class MockFirebaseAuth extends Mock implements FirebaseAuth {}
 
-  @override
-  Stream<User?> authStateChanges() => const Stream.empty();
+class MockUser extends Mock implements User {}
 
-  @override
-  Stream<User?> userChanges() => const Stream.empty();
-
-  @override
-  Future<UserCredential> signInWithCredential(AuthCredential credential) {
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<void> signOut() {
-    throw UnimplementedError();
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-// Note: These tests are simplified since TenantService is now stateless
-// and requires Firebase Auth and HTTP calls to the backend.
-// Full integration tests should be used to test loadTenant() and setTenant().
+class MockIdTokenResult extends Mock implements IdTokenResult {}
 
 void main() {
   group('TenantService', () {
     test('TenantService is stateless - no internal state', () {
-      // Service is stateless, so creating multiple instances should be fine
-      // We use a mock FirebaseAuth to avoid Firebase initialization issues
       final mockAuth = MockFirebaseAuth();
+      when(() => mockAuth.currentUser).thenReturn(null);
       final service1 = TenantService(auth: mockAuth);
       final service2 = TenantService(auth: mockAuth);
       expect(service1, isNotNull);
       expect(service2, isNotNull);
-      // Both instances should work independently (stateless)
       expect(service1, isA<TenantService>());
       expect(service2, isA<TenantService>());
     });
 
-    // Note: loadTenant() and setTenant() require Firebase Auth and HTTP calls
-    // These should be tested with integration tests or with proper mocks
-    // For now, we verify the service structure is correct
+    group('professor loadTenant', () {
+      late MockFirebaseAuth auth;
+      late MockUser user;
+      late MockIdTokenResult tokenResult;
+
+      setUp(() {
+        auth = MockFirebaseAuth();
+        user = MockUser();
+        tokenResult = MockIdTokenResult();
+        when(() => auth.currentUser).thenReturn(user);
+        when(
+          () => user.getIdTokenResult(true),
+        ).thenAnswer((_) async => tokenResult);
+        when(() => tokenResult.token).thenReturn('token');
+        when(
+          () => tokenResult.claims,
+        ).thenReturn(<String, dynamic>{'role': 'professor'});
+      });
+
+      test(
+        'falls back to first active club when professor has no favorite',
+        () async {
+          final requests = <http.Request>[];
+          final client = MockClient((request) async {
+            requests.add(request);
+            if (request.method == 'GET' &&
+                request.url.path.endsWith(
+                  '/professor-dashboard/active-tenant',
+                )) {
+              return http.Response(
+                jsonEncode({'error': 'No hay centro favorito configurado'}),
+                404,
+              );
+            }
+            if (request.method == 'GET' &&
+                request.url.path.endsWith('/professor-dashboard/tenants')) {
+              return http.Response(
+                jsonEncode({
+                  'items': [
+                    {
+                      'id': 'tenant-suspended',
+                      'name': 'Club suspendido',
+                      'isActive': true,
+                      'tenantActive': false,
+                    },
+                    {
+                      'id': 'tenant-membership-inactive',
+                      'name': 'Club sin membresía',
+                      'isActive': false,
+                      'tenantActive': true,
+                    },
+                    {
+                      'id': 'tenant-active',
+                      'name': 'Club activo',
+                      'isActive': true,
+                      'tenantActive': true,
+                    },
+                    {
+                      'id': 'tenant-other',
+                      'name': 'Otro activo',
+                      'isActive': true,
+                      'tenantActive': true,
+                    },
+                  ],
+                }),
+                200,
+              );
+            }
+            if (request.method == 'POST' &&
+                request.url.path.endsWith(
+                  '/professor-dashboard/active-tenant',
+                )) {
+              final body = json.decode(request.body) as Map<String, dynamic>;
+              if (body['tenantId'] == 'tenant-active') {
+                return http.Response(
+                  jsonEncode({'tenantId': 'tenant-active'}),
+                  200,
+                );
+              }
+              return http.Response('{}', 400);
+            }
+            return http.Response('Not found', 404);
+          });
+          final service = TenantService(auth: auth, httpClient: client);
+
+          final tenantId = await service.loadTenant();
+
+          expect(tenantId, equals('tenant-active'));
+          final postRequest = requests.singleWhere(
+            (request) => request.method == 'POST',
+          );
+          expect(
+            json.decode(postRequest.body),
+            equals({'tenantId': 'tenant-active'}),
+          );
+          expect(postRequest.headers['Authorization'], equals('Bearer token'));
+        },
+      );
+
+      test('keeps an explicitly selected suspended club', () async {
+        var tenantsRequested = false;
+        final client = MockClient((request) async {
+          if (request.method == 'GET' &&
+              request.url.path.endsWith('/professor-dashboard/active-tenant')) {
+            return http.Response(
+              jsonEncode({
+                'tenantId': 'tenant-suspended',
+                'tenantName': 'Club suspendido',
+                'isActive': false,
+              }),
+              200,
+            );
+          }
+          if (request.url.path.endsWith('/professor-dashboard/tenants')) {
+            tenantsRequested = true;
+          }
+          return http.Response('Not found', 404);
+        });
+        final service = TenantService(auth: auth, httpClient: client);
+
+        final tenantId = await service.loadTenant();
+
+        expect(tenantId, equals('tenant-suspended'));
+        expect(tenantsRequested, isFalse);
+      });
+
+      test('returns null when professor has no active clubs', () async {
+        final requests = <http.Request>[];
+        final client = MockClient((request) async {
+          requests.add(request);
+          if (request.url.path.endsWith('/professor-dashboard/active-tenant')) {
+            return http.Response('{}', 404);
+          }
+          if (request.url.path.endsWith('/professor-dashboard/tenants')) {
+            return http.Response(
+              jsonEncode({
+                'items': [
+                  {
+                    'id': 'tenant-suspended',
+                    'name': 'Club suspendido',
+                    'isActive': true,
+                    'tenantActive': false,
+                  },
+                ],
+              }),
+              200,
+            );
+          }
+          return http.Response('Not found', 404);
+        });
+        final service = TenantService(auth: auth, httpClient: client);
+
+        final tenantId = await service.loadTenant();
+
+        expect(tenantId, isNull);
+        expect(requests.where((request) => request.method == 'POST'), isEmpty);
+      });
+    });
   });
 }

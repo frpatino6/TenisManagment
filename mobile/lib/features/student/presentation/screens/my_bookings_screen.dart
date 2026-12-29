@@ -8,6 +8,8 @@ import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/widgets/error_widget.dart';
 import '../../../../core/widgets/empty_state_widget.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/providers/tenant_provider.dart';
+import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../../domain/models/booking_model.dart';
 import '../../domain/models/cancellation_models.dart';
 import '../providers/student_provider.dart';
@@ -67,6 +69,8 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final isSuspended = ref.watch(currentTenantSuspendedProvider);
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -108,14 +112,25 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [_buildUpcomingTab(), _buildHistoryTab()],
+      body: Column(
+        children: [
+          if (isSuspended)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: TenantSuspendedBanner(),
+            ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [_buildUpcomingTab(isSuspended), _buildHistoryTab()],
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildUpcomingTab() {
+  Widget _buildUpcomingTab(bool isSuspended) {
     return Column(
       children: [
         _buildFilterChips(),
@@ -134,20 +149,25 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
                   );
                   if (filteredBookings.isEmpty) {
                     return EmptyStateWidget.booking(
-                      action: ElevatedButton.icon(
-                        onPressed: () => context.push('/book-class'),
-                        icon: const Icon(Icons.book_online),
-                        label: Text(AppStrings.bookClass),
-                        style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 24,
-                            vertical: 12,
-                          ),
-                        ),
-                      ),
+                      action: isSuspended
+                          ? null
+                          : ElevatedButton.icon(
+                              onPressed: () => context.push('/book-class'),
+                              icon: const Icon(Icons.book_online),
+                              label: Text(AppStrings.bookClass),
+                              style: ElevatedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                  vertical: 12,
+                                ),
+                              ),
+                            ),
                     );
                   }
-                  return _buildUpcomingList(filteredBookings);
+                  return _buildUpcomingList(
+                    filteredBookings,
+                    isSuspended: isSuspended,
+                  );
                 },
                 loading: () => const LoadingWidget(),
                 error: (error, stack) => AppErrorWidget.fromError(
@@ -259,7 +279,10 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
     return bookings.where((b) => b.serviceType == filter).toList();
   }
 
-  Widget _buildUpcomingList(List<BookingModel> bookings) {
+  Widget _buildUpcomingList(
+    List<BookingModel> bookings, {
+    required bool isSuspended,
+  }) {
     final now = DateTime.now();
     final endOfWeek = now.add(Duration(days: 7 - now.weekday));
     final startOfWeek = now.subtract(Duration(days: now.weekday - 1));
@@ -320,7 +343,11 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
             ),
             const Gap(12),
             ...thisWeekBookings.map(
-              (booking) => _buildUpcomingCard(context, booking),
+              (booking) => _buildUpcomingCard(
+                context,
+                booking,
+                isSuspended: isSuspended,
+              ),
             ),
             const Gap(24),
           ],
@@ -328,7 +355,11 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
             _buildSectionHeader(context, 'Más adelante', laterBookings.length),
             const Gap(12),
             ...laterBookings.map(
-              (booking) => _buildUpcomingCard(context, booking),
+              (booking) => _buildUpcomingCard(
+                context,
+                booking,
+                isSuspended: isSuspended,
+              ),
             ),
           ],
         ],
@@ -381,7 +412,11 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
     );
   }
 
-  Widget _buildUpcomingCard(BuildContext context, BookingModel booking) {
+  Widget _buildUpcomingCard(
+    BuildContext context,
+    BookingModel booking, {
+    required bool isSuspended,
+  }) {
     final startTime = DateTime.parse(booking.schedule.startTime);
     final endTime = DateTime.parse(booking.schedule.endTime);
     final isToday =
@@ -509,16 +544,18 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
               const Gap(16),
               Row(
                 children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _showCancelDialog(context, booking),
-                      icon: const Icon(Icons.cancel_outlined),
-                      label: const Text('Cancelar'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Theme.of(context).colorScheme.error,
+                  if (!isSuspended)
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _showCancelDialog(context, booking),
+                        icon: const Icon(Icons.cancel_outlined),
+                        label: const Text('Cancelar'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Theme.of(context).colorScheme.error,
+                        ),
                       ),
                     ),
-                  ),
+                  if (!isSuspended) const Gap(12),
                   const Gap(12),
                   Expanded(
                     child: ElevatedButton.icon(
@@ -711,6 +748,7 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
     BuildContext context,
     BookingModel booking,
   ) async {
+    if (ref.read(currentTenantSuspendedProvider)) return;
     final result = await showDialog<CancellationResultModel>(
       context: context,
       builder: (context) => CancelBookingDialog(booking: booking),

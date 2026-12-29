@@ -12,6 +12,7 @@ jest.mock('../../application/middleware/firebaseAuth', () => ({ firebaseAuthMidd
 jest.mock('../../application/middleware/tenant', () => ({
   extractTenantId: jest.fn(),
   requireTenantAccessIfPresent: jest.fn(() => jest.fn()),
+  requireActiveTenant: jest.fn(() => jest.fn()),
 }));
 jest.mock('../../application/services/TenantService', () => ({
   TenantService: jest.fn().mockImplementation(() => ({ joinStudentToDirectoryTenant: (...args: unknown[]) => join(...args) })),

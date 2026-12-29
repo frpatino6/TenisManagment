@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/utils/friendly_error_message.dart';
 import '../../../../core/constants/timeouts.dart';
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../../domain/models/schedule_model.dart';
 import '../providers/booking_provider.dart';
 import '../../../payment/presentation/widgets/payment_dialog.dart';
@@ -181,7 +183,7 @@ class _ConfirmBookingScreenState extends ConsumerState<ConfirmBookingScreen> {
   }
 
   Future<void> _confirmBooking() async {
-    if (_isBooking) return;
+    if (_isBooking || ref.read(currentTenantSuspendedProvider)) return;
 
     setState(() {
       _isBooking = true;
@@ -229,6 +231,8 @@ class _ConfirmBookingScreenState extends ConsumerState<ConfirmBookingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isSuspended = ref.watch(currentTenantSuspendedProvider);
+
     return Scaffold(
       appBar: AppBar(title: const Text('Confirmar Reserva')),
       body: Stack(
@@ -238,6 +242,12 @@ class _ConfirmBookingScreenState extends ConsumerState<ConfirmBookingScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (isSuspended) ...[
+                  const TenantSuspendedBanner(
+                    message: AppStrings.clubSuspendedActionsDisabled,
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 // Header card
                 Card(
                   elevation: 2,
@@ -346,6 +356,15 @@ class _ConfirmBookingScreenState extends ConsumerState<ConfirmBookingScreen> {
                       flex: 2,
                       child: Consumer(
                         builder: (context, ref, child) {
+                          final isSuspended = ref.watch(
+                            currentTenantSuspendedProvider,
+                          );
+                          if (isSuspended) {
+                            return const ElevatedButton(
+                              onPressed: null,
+                              child: Text('Confirmar Reserva'),
+                            );
+                          }
                           final studentInfoAsync = ref.watch(
                             studentInfoProvider,
                           );

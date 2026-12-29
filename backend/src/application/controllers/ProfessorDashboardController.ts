@@ -642,59 +642,27 @@ export class ProfessorDashboardController {
         return res.status(404).json({ error: 'Perfil de profesor no encontrado' });
       }
 
-      // Determine tenantId: from body, header, or first active tenant
-      let finalTenantId: Types.ObjectId | null = null;
-
-      // 1. Try from request body
-      if (tenantId) {
+      if (!req.tenantId) {
+        return res.status(400).json({ error: 'X-Tenant-ID es requerido' });
+      }
+      if (tenantId !== undefined) {
         if (!Types.ObjectId.isValid(tenantId)) {
           return res.status(400).json({ error: 'tenantId inválido' });
         }
-        finalTenantId = new Types.ObjectId(tenantId);
-
-        // Verify professor has access to this tenant
-        const professorTenant = await ProfessorTenantModel.findOne({
-          professorId: professor._id,
-          tenantId: finalTenantId,
-          isActive: true
-        });
-
-        if (!professorTenant) {
-          return res.status(403).json({ error: 'El profesor no tiene acceso a este centro' });
+        if (tenantId.toString() !== req.tenantId) {
+          return res.status(400).json({ error: 'tenantId no coincide con el club de la petición' });
         }
-      } else if (req.tenantId) {
-        // 2. Try from header (X-Tenant-ID)
-        finalTenantId = new Types.ObjectId(req.tenantId);
-
-        // Verify professor has access to this tenant
-        const professorTenant = await ProfessorTenantModel.findOne({
-          professorId: professor._id,
-          tenantId: finalTenantId,
-          isActive: true
-        });
-
-        if (!professorTenant) {
-          return res.status(403).json({ error: 'El profesor no tiene acceso a este centro' });
-        }
-      } else {
-        // 3. Get first active tenant for the professor
-        const professorTenant = await ProfessorTenantModel.findOne({
-          professorId: professor._id,
-          isActive: true
-        }).sort({ joinedAt: -1 }); // Get most recently joined tenant
-
-        if (!professorTenant) {
-          return res.status(400).json({
-            error: 'El profesor no está asociado a ningún centro. Debe estar asociado a un centro para crear horarios.'
-          });
-        }
-
-        finalTenantId = professorTenant.tenantId;
-        logger.debug('createSchedule: using default tenant', { requestId: req.requestId, tenantId: finalTenantId.toString() });
       }
+      const finalTenantId = new Types.ObjectId(req.tenantId);
 
-      if (!finalTenantId) {
-        return res.status(400).json({ error: 'No se pudo determinar el centro (tenantId) para el horario' });
+      const professorTenant = await ProfessorTenantModel.findOne({
+        professorId: professor._id,
+        tenantId: finalTenantId,
+        isActive: true
+      });
+
+      if (!professorTenant) {
+        return res.status(403).json({ error: 'El profesor no tiene acceso a este centro' });
       }
 
       // Parse dates - the client now sends UTC DateTime with the exact hour/minute selected
@@ -893,35 +861,27 @@ export class ProfessorDashboardController {
         return res.status(404).json({ error: 'Perfil de profesor no encontrado' });
       }
 
-      // Determine tenantId
-      let finalTenantId: Types.ObjectId | null = null;
-      if (tenantId) {
+      if (!req.tenantId) {
+        return res.status(400).json({ error: 'X-Tenant-ID es requerido' });
+      }
+      if (tenantId !== undefined) {
         if (!Types.ObjectId.isValid(tenantId)) {
           return res.status(400).json({ error: 'tenantId inválido' });
         }
-        finalTenantId = new Types.ObjectId(tenantId);
-
-        const professorTenant = await ProfessorTenantModel.findOne({
-          professorId: professor._id,
-          tenantId: finalTenantId,
-          isActive: true
-        });
-
-        if (!professorTenant) {
-          return res.status(403).json({ error: 'El profesor no tiene acceso a este centro' });
+        if (tenantId.toString() !== req.tenantId) {
+          return res.status(400).json({ error: 'tenantId no coincide con el club de la petición' });
         }
-      } else if (req.tenantId) {
-        finalTenantId = new Types.ObjectId(req.tenantId);
-      } else {
-        const professorTenant = await ProfessorTenantModel.findOne({
-          professorId: professor._id,
-          isActive: true
-        }).sort({ joinedAt: -1 });
+      }
+      const finalTenantId = new Types.ObjectId(req.tenantId);
 
-        if (!professorTenant) {
-          return res.status(400).json({ error: 'El profesor no está asociado a ningún centro' });
-        }
-        finalTenantId = professorTenant.tenantId;
+      const professorTenant = await ProfessorTenantModel.findOne({
+        professorId: professor._id,
+        tenantId: finalTenantId,
+        isActive: true
+      });
+
+      if (!professorTenant) {
+        return res.status(403).json({ error: 'El profesor no tiene acceso a este centro' });
       }
 
       const results = [];
@@ -1136,20 +1096,12 @@ export class ProfessorDashboardController {
     }
   };
 
-  /** El club del horario debe ser el del request o, sin header, uno activo del profesor. */
-  private async isScheduleClubAllowed(
-    professorId: Types.ObjectId,
+  /** El club del horario debe ser el del request. */
+  private isScheduleClubAllowed(
     scheduleTenantId: Types.ObjectId,
     requestTenantId?: string,
-  ): Promise<boolean> {
-    if (requestTenantId) return scheduleTenantId?.toString() === requestTenantId;
-
-    const link = await ProfessorTenantModel.findOne({
-      professorId,
-      tenantId: scheduleTenantId,
-      isActive: true,
-    });
-    return Boolean(link);
+  ): boolean {
+    return Boolean(requestTenantId) && scheduleTenantId?.toString() === requestTenantId;
   }
 
   /**
@@ -1176,7 +1128,7 @@ export class ProfessorDashboardController {
     }
 
     const isOwner = schedule.professorId.toString() === professor._id.toString();
-    if (!isOwner || !(await this.isScheduleClubAllowed(professor._id, schedule.tenantId, req.tenantId))) {
+    if (!isOwner || !this.isScheduleClubAllowed(schedule.tenantId, req.tenantId)) {
       res.status(403).json({ success: false, message: 'No autorizado para este horario' });
       return null;
     }
@@ -1542,6 +1494,7 @@ export class ProfessorDashboardController {
             slug: tenant.slug,
             logo: tenant.config?.logo || null,
             isActive: pt.isActive,
+            tenantActive: tenant.isActive,
             joinedAt: pt.joinedAt,
             lastActivity: lastSchedule ? lastSchedule.startTime : null,
             pricing: pt.pricing || null,
@@ -1605,8 +1558,8 @@ export class ProfessorDashboardController {
 
       // Get first favorite tenant
       const firstFavorite = preferences.favoriteTenants[0] as any;
-      if (!firstFavorite || !firstFavorite.isActive) {
-        res.status(404).json({ error: 'No hay centro favorito activo' });
+      if (!firstFavorite) {
+        res.status(404).json({ error: 'No hay centro favorito configurado' });
         return;
       }
 
@@ -1659,11 +1612,6 @@ export class ProfessorDashboardController {
       const tenant = await TenantModel.findById(tenantId);
       if (!tenant) {
         res.status(404).json({ error: 'Centro no encontrado' });
-        return;
-      }
-
-      if (!tenant.isActive) {
-        res.status(400).json({ error: 'El centro no está activo' });
         return;
       }
 

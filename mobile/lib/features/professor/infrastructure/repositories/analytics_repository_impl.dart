@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/constants/timeouts.dart';
 import '../../../../core/exceptions/exceptions.dart';
+import '../../../../core/services/http_client.dart';
 import '../../domain/repositories/analytics_repository.dart';
 import '../../domain/models/analytics_overview.dart';
 import '../../domain/models/analytics_chart_data.dart';
@@ -15,7 +16,14 @@ import '../../domain/models/analytics_error.dart';
 /// This is where all "dirty" infrastructure concerns live.
 class AnalyticsRepositoryImpl implements AnalyticsRepository {
   final String _baseUrl = AppConfig.apiBaseUrl;
-  final FirebaseAuth _firebaseAuth = FirebaseAuth.instance;
+  final FirebaseAuth _firebaseAuth;
+  final AppHttpClient _httpClient;
+
+  AnalyticsRepositoryImpl({
+    FirebaseAuth? firebaseAuth,
+    required AppHttpClient httpClient,
+  }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
+       _httpClient = httpClient;
 
   @override
   Future<AnalyticsOverview> getOverview({
@@ -41,15 +49,14 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
         '$_baseUrl/$endpoint',
       ).replace(queryParameters: queryParams);
 
-      final response = await http
-          .get(
-            uri,
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $idToken',
-            },
-          )
-          .timeout(Timeouts.httpRequestLong);
+      final response = await _httpClient.get(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $idToken',
+        },
+        timeout: Timeouts.httpRequestLong,
+      );
 
       if (response.statusCode == 200) {
         try {
@@ -84,6 +91,8 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
         endpoint: endpoint,
         timestamp: DateTime.now(),
       );
+    } on AppException {
+      rethrow;
     } on AnalyticsError {
       rethrow;
     } catch (e) {
@@ -111,20 +120,14 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
         '$_baseUrl/professor-dashboard/analytics/revenue',
       ).replace(queryParameters: {'period': period});
 
-      final response = await http
-          .get(
-            uri,
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $idToken',
-            },
-          )
-          .timeout(
-            Timeouts.httpRequestLong,
-            onTimeout: () {
-              throw NetworkException.timeout();
-            },
-          );
+      final response = await _httpClient.get(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $idToken',
+        },
+        timeout: Timeouts.httpRequestLong,
+      );
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> data = json.decode(response.body);
@@ -160,20 +163,14 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
         '$_baseUrl/professor-dashboard/analytics/bookings',
       ).replace(queryParameters: {'period': period});
 
-      final response = await http
-          .get(
-            uri,
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $idToken',
-            },
-          )
-          .timeout(
-            Timeouts.httpRequestLong,
-            onTimeout: () {
-              throw NetworkException.timeout();
-            },
-          );
+      final response = await _httpClient.get(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $idToken',
+        },
+        timeout: Timeouts.httpRequestLong,
+      );
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> data = json.decode(response.body);
@@ -209,20 +206,14 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
         '$_baseUrl/professor-dashboard/analytics/students',
       ).replace(queryParameters: {'period': period});
 
-      final response = await http
-          .get(
-            uri,
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $idToken',
-            },
-          )
-          .timeout(
-            Timeouts.httpRequestLong,
-            onTimeout: () {
-              throw NetworkException.timeout();
-            },
-          );
+      final response = await _httpClient.get(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $idToken',
+        },
+        timeout: Timeouts.httpRequestLong,
+      );
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> data = json.decode(response.body);
@@ -266,20 +257,14 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
         '$_baseUrl/professor-dashboard/analytics/revenue/breakdown',
       ).replace(queryParameters: queryParams);
 
-      final response = await http
-          .get(
-            uri,
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $idToken',
-            },
-          )
-          .timeout(
-            Timeouts.httpRequestLong,
-            onTimeout: () {
-              throw NetworkException.timeout();
-            },
-          );
+      final response = await _httpClient.get(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $idToken',
+        },
+        timeout: Timeouts.httpRequestLong,
+      );
 
       if (response.statusCode == 200) {
         return json.decode(response.body);
@@ -322,20 +307,14 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
         '$_baseUrl/professor-dashboard/analytics/bookings/breakdown',
       ).replace(queryParameters: queryParams);
 
-      final response = await http
-          .get(
-            uri,
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $idToken',
-            },
-          )
-          .timeout(
-            Timeouts.httpRequestLong,
-            onTimeout: () {
-              throw NetworkException.timeout();
-            },
-          );
+      final response = await _httpClient.get(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $idToken',
+        },
+        timeout: Timeouts.httpRequestLong,
+      );
 
       if (response.statusCode == 200) {
         return json.decode(response.body);
@@ -378,20 +357,14 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
         '$_baseUrl/professor-dashboard/analytics/revenue/trend',
       ).replace(queryParameters: queryParams);
 
-      final response = await http
-          .get(
-            uri,
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $idToken',
-            },
-          )
-          .timeout(
-            Timeouts.httpRequestLong,
-            onTimeout: () {
-              throw NetworkException.timeout();
-            },
-          );
+      final response = await _httpClient.get(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $idToken',
+        },
+        timeout: Timeouts.httpRequestLong,
+      );
 
       if (response.statusCode == 200) {
         return json.decode(response.body);
@@ -434,20 +407,14 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
         '$_baseUrl/professor-dashboard/analytics/bookings/trend',
       ).replace(queryParameters: queryParams);
 
-      final response = await http
-          .get(
-            uri,
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $idToken',
-            },
-          )
-          .timeout(
-            Timeouts.httpRequestLong,
-            onTimeout: () {
-              throw NetworkException.timeout();
-            },
-          );
+      final response = await _httpClient.get(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $idToken',
+        },
+        timeout: Timeouts.httpRequestLong,
+      );
 
       if (response.statusCode == 200) {
         return json.decode(response.body);
@@ -490,20 +457,14 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
         '$_baseUrl/professor-dashboard/analytics/students/breakdown',
       ).replace(queryParameters: queryParams);
 
-      final response = await http
-          .get(
-            uri,
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $idToken',
-            },
-          )
-          .timeout(
-            Timeouts.httpRequestLong,
-            onTimeout: () {
-              throw NetworkException.timeout();
-            },
-          );
+      final response = await _httpClient.get(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $idToken',
+        },
+        timeout: Timeouts.httpRequestLong,
+      );
 
       if (response.statusCode == 200) {
         return json.decode(response.body);
@@ -546,20 +507,14 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
         '$_baseUrl/professor-dashboard/analytics/students/trend',
       ).replace(queryParameters: queryParams);
 
-      final response = await http
-          .get(
-            uri,
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $idToken',
-            },
-          )
-          .timeout(
-            Timeouts.httpRequestLong,
-            onTimeout: () {
-              throw NetworkException.timeout();
-            },
-          );
+      final response = await _httpClient.get(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $idToken',
+        },
+        timeout: Timeouts.httpRequestLong,
+      );
 
       if (response.statusCode == 200) {
         return json.decode(response.body);
@@ -596,20 +551,14 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
         '$_baseUrl/professor-dashboard/analytics/occupancy/details',
       ).replace(queryParameters: {'period': period});
 
-      final response = await http
-          .get(
-            uri,
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $idToken',
-            },
-          )
-          .timeout(
-            Timeouts.httpRequestLong,
-            onTimeout: () {
-              throw NetworkException.timeout();
-            },
-          );
+      final response = await _httpClient.get(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $idToken',
+        },
+        timeout: Timeouts.httpRequestLong,
+      );
 
       if (response.statusCode == 200) {
         return json.decode(response.body);
@@ -618,6 +567,8 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
           'Error al cargar datos de ocupación: ${response.statusCode}',
         );
       }
+    } on AppException {
+      rethrow;
     } catch (e) {
       throw Exception('Error de conexión: $e');
     }

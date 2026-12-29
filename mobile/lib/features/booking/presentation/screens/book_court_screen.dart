@@ -5,6 +5,7 @@ import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../payment/presentation/widgets/payment_dialog.dart';
 import '../../../../core/constants/timeouts.dart';
+import '../../../../core/constants/app_strings.dart';
 import '../../../../core/utils/friendly_error_message.dart';
 import '../../../../core/logging/logger.dart';
 import '../../domain/models/court_model.dart';
@@ -15,6 +16,7 @@ import '../../../../core/interfaces/interfaces.dart';
 import '../../../tenant/infrastructure/providers/tenant_provider_impl.dart';
 import '../../../student/presentation/providers/student_provider.dart';
 import '../../../../core/widgets/web_image.dart';
+import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../../../../core/config/app_config.dart';
 import '../../application/commands/booking_command_invoker.dart';
 import '../../application/commands/validate_booking_command.dart';
@@ -245,6 +247,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
     });
 
     final tenantAsync = ref.watch(currentTenantProvider);
+    final isSuspended = ref.watch(currentTenantSuspendedProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -260,6 +263,21 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
             data: (courts) {
               if (courts.isEmpty) {
                 return _buildEmptyState(context);
+              }
+              if (isSuspended) {
+                return Column(
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      child: TenantSuspendedBanner(
+                        message: AppStrings.clubSuspendedActionsDisabled,
+                      ),
+                    ),
+                    Expanded(
+                      child: _buildContent(context, courts, tenantAsync),
+                    ),
+                  ],
+                );
               }
               return _buildContent(context, courts, tenantAsync);
             },
@@ -1493,6 +1511,13 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
 
     return Consumer(
       builder: (context, ref, child) {
+        final isSuspended = ref.watch(currentTenantSuspendedProvider);
+        if (isSuspended) {
+          return const FilledButton(
+            onPressed: null,
+            child: Text('Confirmar Reserva'),
+          );
+        }
         final studentInfoAsync = ref.watch(studentInfoProvider);
 
         return studentInfoAsync.when(
@@ -1616,6 +1641,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
   }
 
   Future<void> _handleBooking() async {
+    if (ref.read(currentTenantSuspendedProvider)) return;
     setState(() {
       _bookingState = const BookingLoading('Procesando reserva...');
     });

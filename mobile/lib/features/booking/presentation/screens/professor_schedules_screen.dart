@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/providers/tenant_provider.dart';
+import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../../domain/models/schedule_model.dart';
 import '../providers/professor_schedules_provider.dart';
 
@@ -58,64 +61,80 @@ class _ProfessorSchedulesScreenState
     final schedulesAsync = ref.watch(
       professorSchedulesDataProvider(widget.professorId),
     );
+    final isSuspended = ref.watch(currentTenantSuspendedProvider);
 
     return Scaffold(
       appBar: AppBar(title: Text('Horarios de ${widget.professorName}')),
-      body: schedulesAsync.when(
-        data: (schedulesData) {
-          if (schedulesData.schedules.isEmpty) {
-            return _buildEmptyState(context);
-          }
-
-          final availableDates = ref.watch(
-            availableDatesProvider(schedulesData),
-          );
-          final selectedDate = ref.watch(selectedDateProvider);
-          final filteredSchedules = ref.watch(
-            filteredSchedulesByDateProvider(schedulesData),
-          );
-
-          if (availableDates.isEmpty) {
-            return _buildEmptyState(context);
-          }
-
-          if (selectedDate == null && availableDates.isNotEmpty) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              ref
-                  .read(selectedDateProvider.notifier)
-                  .setDate(availableDates.first);
-            });
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          return Column(
-            children: [
-              _buildCalendarStrip(
-                context,
-                availableDates,
-                selectedDate ?? availableDates.first,
+      body: Column(
+        children: [
+          if (isSuspended)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: TenantSuspendedBanner(
+                message: AppStrings.clubSuspendedActionsDisabled,
               ),
-              Expanded(
-                child: filteredSchedules.isEmpty
-                    ? _buildEmptyDayState(context)
-                    : RefreshIndicator(
-                        onRefresh: () async {
-                          ref.invalidate(
-                            professorSchedulesDataProvider(widget.professorId),
-                          );
-                        },
-                        child: _buildSchedulesContent(
-                          context,
-                          schedulesData,
-                          filteredSchedules,
-                        ),
-                      ),
-              ),
-            ],
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => _buildErrorState(context, error),
+            ),
+          Expanded(
+            child: schedulesAsync.when(
+              data: (schedulesData) {
+                if (schedulesData.schedules.isEmpty) {
+                  return _buildEmptyState(context);
+                }
+
+                final availableDates = ref.watch(
+                  availableDatesProvider(schedulesData),
+                );
+                final selectedDate = ref.watch(selectedDateProvider);
+                final filteredSchedules = ref.watch(
+                  filteredSchedulesByDateProvider(schedulesData),
+                );
+
+                if (availableDates.isEmpty) {
+                  return _buildEmptyState(context);
+                }
+
+                if (selectedDate == null && availableDates.isNotEmpty) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    ref
+                        .read(selectedDateProvider.notifier)
+                        .setDate(availableDates.first);
+                  });
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                return Column(
+                  children: [
+                    _buildCalendarStrip(
+                      context,
+                      availableDates,
+                      selectedDate ?? availableDates.first,
+                    ),
+                    Expanded(
+                      child: filteredSchedules.isEmpty
+                          ? _buildEmptyDayState(context)
+                          : RefreshIndicator(
+                              onRefresh: () async {
+                                ref.invalidate(
+                                  professorSchedulesDataProvider(
+                                    widget.professorId,
+                                  ),
+                                );
+                              },
+                              child: _buildSchedulesContent(
+                                context,
+                                schedulesData,
+                                filteredSchedules,
+                              ),
+                            ),
+                    ),
+                  ],
+                );
+              },
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, stack) => _buildErrorState(context, error),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -356,9 +375,13 @@ class _ProfessorSchedulesScreenState
     final startMinute = schedule.startTime.minute.toString().padLeft(2, '0');
     final timeLabel = '$startHour:$startMinute';
 
+    final isSuspended = ref.watch(currentTenantSuspendedProvider);
+
     return ActionChip(
       label: Text(timeLabel),
-      onPressed: () => _selectSchedule(schedule, tenantGroup),
+      onPressed: isSuspended
+          ? null
+          : () => _selectSchedule(schedule, tenantGroup),
       backgroundColor: Theme.of(context).colorScheme.primaryContainer,
       labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
         color: Theme.of(context).colorScheme.onPrimaryContainer,

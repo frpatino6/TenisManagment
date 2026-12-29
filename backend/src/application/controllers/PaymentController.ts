@@ -290,8 +290,8 @@ export class PaymentController {
                                     courtId: bInfo.courtId,
                                     startTime: bInfo.startTime ? new Date(bInfo.startTime) : undefined,
                                     endTime: bInfo.endTime ? new Date(bInfo.endTime) : undefined,
-                                    // Payment already processed by Wompi, don't create wallet payment
-                                    paymentAlreadyProcessed: true
+                                    paymentAlreadyProcessed: true,
+                                    allowSuspendedTenant: true
                                 });
 
                                 // Create payment linked to the booking
@@ -602,8 +602,8 @@ export class PaymentController {
                                         courtId: bInfo.courtId,
                                         startTime: bInfo.startTime,
                                         endTime: bInfo.endTime,
-                                        // Payment already processed by Wompi, don't create wallet payment
-                                        paymentAlreadyProcessed: true
+                                        paymentAlreadyProcessed: true,
+                                        allowSuspendedTenant: true
                                     });
 
                                     // Create payment linked to the booking

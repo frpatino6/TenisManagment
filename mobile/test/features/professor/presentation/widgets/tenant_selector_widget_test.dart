@@ -56,6 +56,51 @@ void main() {
       container.dispose();
     });
 
+    testWidgets('should label suspended club', (WidgetTester tester) async {
+      final suspendedTenant = TenantModel(
+        id: 'tenant-1',
+        name: 'Test Center',
+        slug: 'test-center',
+        isActive: true,
+        tenantActive: false,
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          professorTenantsProvider.overrideWith(
+            (ref) async => [suspendedTenant],
+          ),
+          currentTenantProvider.overrideWith((ref) async => suspendedTenant),
+        ],
+      );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: SizedBox(
+                  width: 800,
+                  height: 2000,
+                  child: TenantSelectorWidget(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('club suspendido'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpWidget(Container());
+      container.dispose();
+    });
+
     testWidgets('should display when no tenant is selected', (
       WidgetTester tester,
     ) async {

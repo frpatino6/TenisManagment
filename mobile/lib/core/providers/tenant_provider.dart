@@ -166,6 +166,12 @@ final tenantNotifierProvider =
       return TenantNotifier();
     });
 
+/// Whether the active club is suspended (read-only mode)
+final currentTenantSuspendedProvider = Provider.autoDispose<bool>((ref) {
+  final tenant = ref.watch(currentTenantProvider).value;
+  return tenant?.isSuspended ?? false;
+});
+
 /// Provider to get the current tenant model (with name, etc.)
 /// This provider fetches the tenant details based on the current tenant ID
 /// Returns ITenantInfo to decouple from tenant domain model

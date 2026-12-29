@@ -31,6 +31,7 @@ import { CourtBlockModel } from '../../infrastructure/database/models/CourtBlock
 import { clubNow } from '../../domain/services/ClubTime';
 import { BookingConflictError } from '../../domain/errors/BookingErrors';
 import { BookingPriceService } from '../services/BookingPriceService';
+import { buildTenantSuspendedResponse, TenantSuspendedError } from '../dtos/tenantSuspension';
 
 // Default base pricing
 const DEFAULT_BASE_PRICING = {
@@ -998,6 +999,9 @@ export class StudentDashboardController {
         createdAt: booking.createdAt
       });
     } catch (error) {
+      if (error instanceof TenantSuspendedError) {
+        return res.status(403).json(buildTenantSuspendedResponse());
+      }
       if (error instanceof BookingConflictError) {
         return res.status(409).json({ success: false, message: error.message });
       }
@@ -1294,6 +1298,9 @@ export class StudentDashboardController {
         createdAt: booking.createdAt
       });
     } catch (error) {
+      if (error instanceof TenantSuspendedError) {
+        return res.status(403).json(buildTenantSuspendedResponse());
+      }
       if (error instanceof BookingConflictError) {
         return res.status(409).json({ success: false, message: error.message });
       }
@@ -1385,6 +1392,7 @@ export class StudentDashboardController {
             logo: tenant.config?.logo || null,
             config: toSafeTenantConfig(tenant.config),
             isActive: st.isActive,
+            tenantActive: tenant.isActive,
             joinedAt: st.joinedAt,
             balance: calculatedBalance, // Calculated from source of truth
             lastBooking: lastBooking ? {
@@ -2015,8 +2023,8 @@ export class StudentDashboardController {
 
       // Get first favorite tenant
       const firstFavorite = preferences.favoriteTenants[0] as any;
-      if (!firstFavorite || !firstFavorite.isActive) {
-        res.status(404).json({ error: 'No hay centro favorito activo' });
+      if (!firstFavorite) {
+        res.status(404).json({ error: 'No hay centro favorito configurado' });
         return;
       }
 
@@ -2070,11 +2078,6 @@ export class StudentDashboardController {
       const tenant = await TenantModel.findById(tenantId);
       if (!tenant) {
         res.status(404).json({ error: 'Centro no encontrado' });
-        return;
-      }
-
-      if (!tenant.isActive) {
-        res.status(400).json({ error: 'El centro no está activo' });
         return;
       }
 

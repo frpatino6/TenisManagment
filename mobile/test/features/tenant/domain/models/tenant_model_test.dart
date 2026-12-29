@@ -105,6 +105,32 @@ void main() {
       expect(json['config'], equals({'theme': 'dark'}));
     });
 
+    test('should parse tenantActive false and mark tenant as suspended', () {
+      final tenant = TenantModel.fromJson({
+        'id': 'tenant-123',
+        'name': 'Centro Deportivo',
+        'slug': 'centro-deportivo',
+        'isActive': true,
+        'tenantActive': false,
+      });
+
+      expect(tenant.isActive, isTrue);
+      expect(tenant.tenantActive, isFalse);
+      expect(tenant.isSuspended, isTrue);
+      expect(tenant.toJson()['tenantActive'], isFalse);
+    });
+
+    test('should default tenantActive to true when missing', () {
+      final tenant = TenantModel.fromJson({
+        'id': 'tenant-123',
+        'name': 'Centro Deportivo',
+        'slug': 'centro-deportivo',
+      });
+
+      expect(tenant.tenantActive, isTrue);
+      expect(tenant.isSuspended, isFalse);
+    });
+
     test('should handle empty string fallbacks', () {
       final jsonWithEmptyStrings = {
         'id': '',

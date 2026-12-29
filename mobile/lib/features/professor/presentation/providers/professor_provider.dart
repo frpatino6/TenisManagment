@@ -6,9 +6,10 @@ import '../../domain/models/student_summary_model.dart';
 import '../../domain/models/class_schedule_model.dart';
 import '../../domain/models/professor_schedule_model.dart';
 import '../../../../core/providers/tenant_provider.dart';
+import '../../../../core/services/http_client.dart';
 
 final professorRepositoryProvider = Provider<ProfessorRepository>((ref) {
-  return ProfessorRepositoryImpl();
+  return ProfessorRepositoryImpl(httpClient: ref.watch(appHttpClientProvider));
 });
 
 final professorInfoProvider = FutureProvider.autoDispose<ProfessorModel>((

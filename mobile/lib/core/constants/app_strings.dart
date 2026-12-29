@@ -155,6 +155,13 @@ class AppStrings {
   static const String tenantNotFound = 'Centro no encontrado';
   static const String joinTenant = 'Unirse al Centro';
   static const String tenantJoined = 'Te has unido al centro exitosamente';
+  static const String clubSuspended = 'club suspendido';
+  static const String clubSuspendedReadOnly =
+      'Este club está suspendido temporalmente. Solo puedes consultar la información.';
+  static const String clubSuspendedActionsDisabled =
+      'Este club está suspendido temporalmente. No puedes reservar, pagar ni modificar horarios.';
+  static const String clubSuspendedScheduleReadOnly =
+      'Este club está suspendido temporalmente. Tu agenda está en solo lectura.';
 
   // ============================================
   // Empty States

@@ -14,6 +14,7 @@ import { Logger } from '../../infrastructure/services/Logger';
 import { isOnlinePaymentsActive } from './onlinePayments';
 import { CourtLockService } from './CourtLockService';
 import { BookingConflictError } from '../../domain/errors/BookingErrors';
+import { TenantSuspendedError } from '../dtos/tenantSuspension';
 
 const logger = new Logger({ module: 'BookingService' });
 
@@ -31,6 +32,7 @@ export interface CreateBookingData {
     // Flag to indicate payment was already processed externally (e.g., Wompi)
     // When true, BookingService will NOT create automatic wallet payment
     paymentAlreadyProcessed?: boolean;
+    allowSuspendedTenant?: boolean;
     bookedByAdmin?: boolean;
 }
 
@@ -319,10 +321,10 @@ export class BookingService {
      * findOneAndUpdate({isAvailable:true}) and revert it if the booking cannot be created.
      */
     async createBooking(data: CreateBookingData): Promise<BookingDocument> {
-        const { tenantId, scheduleId, studentId, serviceType, price, courtId, startTime, endTime, paymentAlreadyProcessed } = data;
+        const { tenantId, scheduleId, studentId, serviceType, price, courtId, startTime, endTime, paymentAlreadyProcessed, allowSuspendedTenant } = data;
         const tenant = await this.tenantService.getTenantById(tenantId.toString());
-        if (tenant && !tenant.isActive) {
-            throw new Error('El club no está activo; no se pueden crear reservas');
+        if (tenant && !tenant.isActive && !allowSuspendedTenant) {
+            throw new TenantSuspendedError();
         }
         let courtLock: { courtId: Types.ObjectId; owner: string } | undefined;
         let claimedSchedule: { id: Types.ObjectId; previousStatus: string } | undefined;
@@ -358,7 +360,7 @@ export class BookingService {
                 }
 
                 const court = await CourtModel.findById(courtId);
-                if (!court || !court.isActive) {
+                if (!court || !court.isActive || court.tenantId?.toString() !== tenantId.toString()) {
                     throw new Error('Cancha no encontrada o no está activa');
                 }
 
@@ -384,7 +386,7 @@ export class BookingService {
                 }
 
                 const schedule = await ScheduleModel.findById(scheduleId);
-                if (!schedule || !schedule.isAvailable) {
+                if (!schedule || !schedule.isAvailable || schedule.tenantId?.toString() !== tenantId.toString()) {
                     throw new BookingConflictError('El horario ya no está disponible');
                 }
 
@@ -448,7 +450,7 @@ export class BookingService {
 
             if (serviceType !== 'court_rental' && scheduleId) {
                 const schedule = await ScheduleModel.findById(scheduleId);
-                if (schedule) {
+                if (schedule && schedule.tenantId?.toString() === tenantId.toString()) {
                     bookingData.endTime = schedule.endTime;
                 }
             }

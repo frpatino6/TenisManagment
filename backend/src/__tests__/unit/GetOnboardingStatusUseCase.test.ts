@@ -42,6 +42,9 @@ describe('GetOnboardingStatusUseCase', () => {
         }),
       });
 
+      jest.spyOn(CourtModel, 'countDocuments').mockResolvedValue(2);
+      jest.spyOn(ProfessorTenantModel, 'countDocuments').mockResolvedValue(3);
+
       const result = await useCase.execute(tenantId);
 
       expect(result.isComplete).toBe(true);
@@ -52,6 +55,51 @@ describe('GetOnboardingStatusUseCase', () => {
         courts: true,
         pricing: true,
         professors: true,
+      });
+    });
+
+    it('debe recalcular y quitar completedAt si los datos reales están incompletos', async () => {
+      const tenantId = '507f1f77bcf86cd799439011';
+      const completedAt = new Date('2024-01-01');
+
+      jest.spyOn(TenantModel, 'findById').mockReturnValue({
+        lean: jest.fn().mockResolvedValue({
+          _id: tenantId,
+          name: 'Test Club',
+          config: {
+            logo: 'logo.png',
+            operatingHours: {
+              schedule: [{ dayOfWeek: 1, open: '08:00', close: '20:00' }],
+            },
+            basePricing: {
+              individualClass: 50000,
+            },
+          },
+          onboarding: {
+            steps: {
+              profile: true,
+              hours: true,
+              courts: true,
+              pricing: true,
+              professors: true,
+            },
+            completedAt,
+          },
+        }),
+      });
+
+      jest.spyOn(CourtModel, 'countDocuments').mockResolvedValue(0);
+      jest.spyOn(ProfessorTenantModel, 'countDocuments').mockResolvedValue(1);
+      const updateSpy = jest.spyOn(TenantModel, 'findByIdAndUpdate').mockResolvedValue({} as any);
+
+      const result = await useCase.execute(tenantId);
+
+      expect(result.isComplete).toBe(false);
+      expect(result.completedAt).toBeUndefined();
+      expect(result.steps.courts).toBe(false);
+      expect(updateSpy).toHaveBeenCalledWith(tenantId, {
+        $set: { 'onboarding.steps': result.steps },
+        $unset: { 'onboarding.completedAt': '' },
       });
     });
 
@@ -207,7 +255,7 @@ describe('GetOnboardingStatusUseCase', () => {
       expect(result.steps.pricing).toBe(false);
     });
 
-    it('debe marcar professors como incompleto si no tiene profesores', async () => {
+    it('debe considerar completa la configuración si solo faltan profesores', async () => {
       const tenantId = '507f1f77bcf86cd799439011';
 
       jest.spyOn(TenantModel, 'findById').mockReturnValue({
@@ -232,8 +280,9 @@ describe('GetOnboardingStatusUseCase', () => {
 
       const result = await useCase.execute(tenantId);
 
-      expect(result.isComplete).toBe(false);
+      expect(result.isComplete).toBe(true);
       expect(result.steps.professors).toBe(false);
+      expect(result.completedAt).toBeInstanceOf(Date);
     });
 
     it('debe aceptar horarios en formato legacy', async () => {

@@ -16,6 +16,11 @@ import { CourtLockService } from './CourtLockService';
 import { BookingConflictError } from '../../domain/errors/BookingErrors';
 import { TenantSuspendedError } from '../dtos/tenantSuspension';
 import { GetOnboardingStatusUseCase } from '../use-cases/GetOnboardingStatusUseCase';
+import {
+    ONBOARDING_MISSING_STEP_LABELS,
+    RequiredOnboardingStep,
+    TenantOnboardingIncompleteError,
+} from '../../domain/errors/TenantOnboardingErrors';
 
 const logger = new Logger({ module: 'BookingService' });
 
@@ -42,6 +47,10 @@ export class BookingService {
     private tenantService = new TenantService();
     private balanceService = new BalanceService();
     private courtLockService = new CourtLockService();
+
+    constructor(
+        private readonly onboardingStatusUseCase: GetOnboardingStatusUseCase = new GetOnboardingStatusUseCase(),
+    ) {}
 
     /**
      * Checks if a court is available for a given time range.
@@ -329,19 +338,15 @@ export class BookingService {
             throw new TenantSuspendedError();
         }
 
-        // Validar que el onboarding del club esté completo (excepto si es admin o si se permite explícitamente)
         if (!data.bookedByAdmin && !data.allowIncompleteOnboarding) {
-            const onboardingUseCase = new GetOnboardingStatusUseCase();
-            const onboardingStatus = await onboardingUseCase.execute(tenantId.toString());
-            
+            const onboardingStatus = await this.onboardingStatusUseCase.execute(tenantId.toString());
+
             if (!onboardingStatus.isComplete) {
-                const missingSteps: string[] = [];
-                if (!onboardingStatus.steps.courts) missingSteps.push('canchas');
-                if (!onboardingStatus.steps.hours) missingSteps.push('horarios');
-                
-                if (missingSteps.length > 0) {
-                    throw new Error(`El club no está configurado completamente. Faltan: ${missingSteps.join(', ')}`);
-                }
+                const requiredSteps: RequiredOnboardingStep[] = ['profile', 'hours', 'courts', 'pricing'];
+                const missingSteps = requiredSteps
+                    .filter((step) => !onboardingStatus.steps[step])
+                    .map((step) => ONBOARDING_MISSING_STEP_LABELS[step]);
+                throw new TenantOnboardingIncompleteError(missingSteps);
             }
         }
 

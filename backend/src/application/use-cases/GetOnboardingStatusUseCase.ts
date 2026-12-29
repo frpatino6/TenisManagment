@@ -27,16 +27,6 @@ export class GetOnboardingStatusUseCase {
       throw new Error('Tenant not found');
     }
 
-    // Si ya está marcado como completo, devolver ese estado
-    if (tenant.onboarding?.completedAt) {
-      return {
-        steps: tenant.onboarding.steps,
-        completedAt: tenant.onboarding.completedAt,
-        isComplete: true,
-      };
-    }
-
-    // Calcular estado desde datos reales
     const steps = {
       profile: await this.checkProfile(tenant),
       hours: await this.checkHours(tenant),
@@ -45,16 +35,26 @@ export class GetOnboardingStatusUseCase {
       professors: await this.checkProfessors(tenantId),
     };
 
-    const isComplete = Object.values(steps).every(Boolean);
-    const completedAt = isComplete ? new Date() : undefined;
+    const isComplete = Boolean(steps.profile && steps.hours && steps.courts && steps.pricing);
+    const storedCompletedAt = tenant.onboarding?.completedAt;
+    let completedAt: Date | undefined;
 
-    // Si está completo, persistir el estado
-    if (isComplete && !tenant.onboarding?.completedAt) {
+    if (isComplete) {
+      if (storedCompletedAt) {
+        completedAt = storedCompletedAt;
+      } else {
+        completedAt = new Date();
+        await TenantModel.findByIdAndUpdate(tenantId, {
+          onboarding: {
+            steps,
+            completedAt,
+          },
+        });
+      }
+    } else if (storedCompletedAt) {
       await TenantModel.findByIdAndUpdate(tenantId, {
-        onboarding: {
-          steps,
-          completedAt,
-        },
+        $set: { 'onboarding.steps': steps },
+        $unset: { 'onboarding.completedAt': '' },
       });
     }
 

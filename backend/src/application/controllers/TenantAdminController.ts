@@ -29,6 +29,7 @@ import { MoneyReportService } from '../services/MoneyReportService';
 import { BookingService } from '../services/BookingService';
 import { CancelBookingUseCase } from '../use-cases/CancelBookingUseCase';
 import { GetDaySummaryUseCase } from '../use-cases/GetDaySummaryUseCase';
+import { GetOnboardingStatusUseCase } from '../use-cases/GetOnboardingStatusUseCase';
 import { createCancelBookingUseCase } from '../../infrastructure/di/cancelBookingFactory';
 import { BookingIdParamsSchema, CancelBookingBodySchema, CancellationPolicySchema } from '../dtos/cancellation';
 import { sendCancellationError, sendValidationError } from './cancellationHttp';
@@ -65,6 +66,7 @@ export class TenantAdminController {
   private readonly getPaymentStatusUseCase: GetTenantPaymentStatus;
   private readonly updatePaymentSettingsUseCase: UpdateTenantPaymentSettings;
   private readonly getDaySummaryUseCase: GetDaySummaryUseCase;
+  private readonly getOnboardingStatusUseCase: GetOnboardingStatusUseCase;
 
   constructor(
     private readonly tenantService: TenantService,
@@ -74,12 +76,15 @@ export class TenantAdminController {
       update: UpdateTenantPaymentSettings;
     },
     getDaySummaryUseCase?: GetDaySummaryUseCase,
+    getOnboardingStatusUseCase?: GetOnboardingStatusUseCase,
   ) {
     this.getPaymentStatusUseCase = paymentSettings?.getStatus ?? new GetTenantPaymentStatus();
     this.updatePaymentSettingsUseCase =
       paymentSettings?.update ?? new UpdateTenantPaymentSettings();
     this.getDaySummaryUseCase =
       getDaySummaryUseCase ?? new GetDaySummaryUseCase(this.moneyReportService);
+    this.getOnboardingStatusUseCase =
+      getOnboardingStatusUseCase ?? new GetOnboardingStatusUseCase();
   }
 
   /**
@@ -120,6 +125,38 @@ export class TenantAdminController {
       });
     } catch (error) {
       logger.error('Error obteniendo información del tenant', { error: (error as Error).message });
+      res.status(500).json({ error: 'Error interno del servidor' });
+    }
+  };
+
+  /**
+   * GET /api/tenant/onboarding
+   * Obtener estado del onboarding del tenant
+   */
+  getOnboardingStatus = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        res.status(401).json({ error: 'No autenticado' });
+        return;
+      }
+
+      const tenantAdmin = await TenantAdminModel.findOne({
+        adminUserId: userId,
+        isActive: true,
+      });
+
+      if (!tenantAdmin) {
+        res.status(404).json({ error: 'No eres admin de ningún tenant' });
+        return;
+      }
+
+      const tenantId = tenantAdmin.tenantId.toString();
+      const status = await this.getOnboardingStatusUseCase.execute(tenantId);
+
+      res.json(status);
+    } catch (error) {
+      logger.error('Error obteniendo estado del onboarding', { error: (error as Error).message });
       res.status(500).json({ error: 'Error interno del servidor' });
     }
   };

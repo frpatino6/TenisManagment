@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../../../core/widgets/empty_state_widget.dart';
 import '../../../../core/widgets/error_widget.dart';
 import '../../../../core/widgets/loading_widget.dart';
@@ -16,14 +17,17 @@ class BalanceMovementsScreen extends ConsumerWidget {
     final provider = balanceMovementsProvider(studentId);
     final history = ref.watch(provider);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Movimientos de saldo')),
+    return FrostedScaffold(
+      title: const Text('Movimientos de saldo'),
       body: history.when(
         skipLoadingOnRefresh: false,
         loading: () => const LoadingWidget(),
-        error: (error, _) => AppErrorWidget.fromError(
-          error,
-          onRetry: () => ref.invalidate(provider),
+        error: (error, _) => FrostedSurface(
+          margin: const EdgeInsets.all(16),
+          child: AppErrorWidget.fromError(
+            error,
+            onRetry: () => ref.invalidate(provider),
+          ),
         ),
         data: (data) => RefreshIndicator(
           onRefresh: () => ref.refresh(provider.future),
@@ -32,10 +36,13 @@ class BalanceMovementsScreen extends ConsumerWidget {
                   physics: AlwaysScrollableScrollPhysics(),
                   slivers: [
                     SliverFillRemaining(
-                      child: EmptyStateWidget(
-                        title: 'Sin movimientos',
-                        message: 'Aún no hay movimientos de saldo.',
-                        icon: Icons.receipt_long_outlined,
+                      child: FrostedSurface(
+                        margin: EdgeInsets.all(16),
+                        child: EmptyStateWidget(
+                          title: 'Sin movimientos',
+                          message: 'Aún no hay movimientos de saldo.',
+                          icon: Icons.receipt_long_outlined,
+                        ),
                       ),
                     ),
                   ],

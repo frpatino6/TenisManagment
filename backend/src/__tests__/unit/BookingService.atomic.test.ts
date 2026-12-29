@@ -13,6 +13,7 @@ import { StudentModel } from '../../infrastructure/database/models/StudentModel'
 import { CourtBlockModel } from '../../infrastructure/database/models/CourtBlockModel';
 import { PaymentModel } from '../../infrastructure/database/models/PaymentModel';
 import { StudentTenantModel } from '../../infrastructure/database/models/StudentTenantModel';
+import { GetOnboardingStatusUseCase } from '../../application/use-cases/GetOnboardingStatusUseCase';
 
 describe('BookingService atomic bookings', () => {
   let mongo: MongoMemoryServer;
@@ -58,7 +59,14 @@ describe('BookingService atomic bookings', () => {
     mongo = await MongoMemoryServer.create();
     await mongoose.connect(mongo.getUri());
     await CourtLockModel.init();
-    service = new BookingService();
+    const onboardingStatus = {
+      execute: jest.fn().mockResolvedValue({
+        steps: { profile: true, hours: true, courts: true, pricing: true, professors: true },
+        completedAt: new Date(),
+        isComplete: true,
+      }),
+    } as unknown as GetOnboardingStatusUseCase;
+    service = new BookingService(onboardingStatus);
   });
 
   beforeEach(async () => {

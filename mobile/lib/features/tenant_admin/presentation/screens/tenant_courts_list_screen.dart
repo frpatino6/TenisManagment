@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/constants/timeouts.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/widgets/error_widget.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../../../core/exceptions/exceptions.dart';
 import '../providers/tenant_admin_provider.dart';
 import '../../domain/exceptions/court_exceptions.dart';
@@ -52,9 +53,6 @@ class _TenantCourtsListScreenState
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     final courtsAsync = ref.watch(tenantCourtsProvider);
 
     final filteredBySearch = ref.watch(
@@ -75,160 +73,153 @@ class _TenantCourtsListScreenState
         .where((court) => filteredByStatus.contains(court))
         .toList();
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Gestión de Canchas',
-          style: GoogleFonts.inter(
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-            color: colorScheme.onSurface,
-          ),
-        ),
-        backgroundColor: colorScheme.surface,
-        elevation: 0,
-        leading: IconButton(
-          onPressed: () => context.pop(),
-          icon: Icon(Icons.arrow_back, color: colorScheme.onSurface),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.calendar_view_day),
-            onPressed: () => context.push('/tenant-admin-home/courts/calendar'),
-            tooltip: 'Calendario de canchas',
-          ),
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _refreshCourts,
-            tooltip: 'Actualizar lista',
-          ),
-        ],
+    return FrostedScaffold(
+      title: const FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text('Gestión de Canchas'),
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              children: [
-                TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: 'Buscar por nombre, tipo o descripción...',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              _searchController.clear();
-                              _onSearchChanged('');
-                            },
-                          )
-                        : null,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
-                    filled: true,
-                    fillColor: colorScheme.surfaceContainerHighest,
-                  ),
-                  onChanged: _onSearchChanged,
-                ),
-                const Gap(16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+      leading: IconButton(
+        onPressed: () => context.pop(),
+        icon: const Icon(Icons.arrow_back),
+      ),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.calendar_view_day),
+          onPressed: () => context.push('/tenant-admin-home/courts/calendar'),
+          tooltip: 'Calendario de canchas',
+        ),
+        IconButton(
+          icon: const Icon(Icons.refresh),
+          onPressed: _refreshCourts,
+          tooltip: 'Actualizar lista',
+        ),
+      ],
+      body: Builder(
+        builder: (context) {
+          final colorScheme = Theme.of(context).colorScheme;
+          return Column(
+            children: [
+              FrostedSurface(
+                margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                padding: const EdgeInsets.all(12),
+                child: Column(
                   children: [
-                    ChoiceChip(
-                      label: const Text('Todos'),
-                      selected: _selectedFilter == CourtFilter.all,
-                      onSelected: (selected) {
-                        if (selected) {
-                          setState(() {
-                            _selectedFilter = CourtFilter.all;
-                          });
-                        }
-                      },
-                      selectedColor: colorScheme.primaryContainer,
-                      labelStyle: GoogleFonts.inter(
-                        color: _selectedFilter == CourtFilter.all
-                            ? colorScheme.onPrimaryContainer
-                            : colorScheme.onSurfaceVariant,
+                    TextField(
+                      controller: _searchController,
+                      decoration: InputDecoration(
+                        hintText: 'Buscar por nombre, tipo o descripción...',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _searchQuery.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  _onSearchChanged('');
+                                },
+                              )
+                            : null,
                       ),
+                      onChanged: _onSearchChanged,
                     ),
-                    ChoiceChip(
-                      label: const Text('Activas'),
-                      selected: _selectedFilter == CourtFilter.active,
-                      onSelected: (selected) {
-                        if (selected) {
-                          setState(() {
-                            _selectedFilter = CourtFilter.active;
-                          });
-                        }
-                      },
-                      selectedColor: colorScheme.primaryContainer,
-                      labelStyle: GoogleFonts.inter(
-                        color: _selectedFilter == CourtFilter.active
-                            ? colorScheme.onPrimaryContainer
-                            : colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    ChoiceChip(
-                      label: const Text('Inactivas'),
-                      selected: _selectedFilter == CourtFilter.inactive,
-                      onSelected: (selected) {
-                        if (selected) {
-                          setState(() {
-                            _selectedFilter = CourtFilter.inactive;
-                          });
-                        }
-                      },
-                      selectedColor: colorScheme.primaryContainer,
-                      labelStyle: GoogleFonts.inter(
-                        color: _selectedFilter == CourtFilter.inactive
-                            ? colorScheme.onPrimaryContainer
-                            : colorScheme.onSurfaceVariant,
-                      ),
+                    const Gap(16),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        ChoiceChip(
+                          label: const Text('Todos'),
+                          selected: _selectedFilter == CourtFilter.all,
+                          onSelected: (selected) {
+                            if (selected) {
+                              setState(() {
+                                _selectedFilter = CourtFilter.all;
+                              });
+                            }
+                          },
+                          labelStyle: GoogleFonts.inter(
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                        ChoiceChip(
+                          label: const Text('Activas'),
+                          selected: _selectedFilter == CourtFilter.active,
+                          onSelected: (selected) {
+                            if (selected) {
+                              setState(() {
+                                _selectedFilter = CourtFilter.active;
+                              });
+                            }
+                          },
+                          labelStyle: GoogleFonts.inter(
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                        ChoiceChip(
+                          label: const Text('Inactivas'),
+                          selected: _selectedFilter == CourtFilter.inactive,
+                          onSelected: (selected) {
+                            if (selected) {
+                              setState(() {
+                                _selectedFilter = CourtFilter.inactive;
+                              });
+                            }
+                          },
+                          labelStyle: GoogleFonts.inter(
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: courtsAsync.when(
-              data: (courts) {
-                if (finalFilteredList.isEmpty) {
-                  return _buildEmptyState(
-                    context,
-                    _searchQuery.isNotEmpty ||
-                        _selectedFilter != CourtFilter.all,
-                  );
-                }
-                return RefreshIndicator(
-                  onRefresh: _refreshCourts,
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: finalFilteredList.length,
-                    itemBuilder: (context, index) {
-                      final court = finalFilteredList[index];
-                      return _buildCourtCard(context, court);
-                    },
+              ),
+              Expanded(
+                child: courtsAsync.when(
+                  data: (courts) {
+                    if (finalFilteredList.isEmpty) {
+                      return _buildEmptyState(
+                        context,
+                        _searchQuery.isNotEmpty ||
+                            _selectedFilter != CourtFilter.all,
+                      );
+                    }
+                    return RefreshIndicator(
+                      onRefresh: _refreshCourts,
+                      child: ListView.builder(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: finalFilteredList.length,
+                        itemBuilder: (context, index) {
+                          final court = finalFilteredList[index];
+                          return _buildCourtCard(context, court);
+                        },
+                      ),
+                    );
+                  },
+                  loading: () => const FrostedSurface(
+                    margin: EdgeInsets.all(16),
+                    child: LoadingWidget(message: 'Cargando canchas...'),
                   ),
-                );
-              },
-              loading: () =>
-                  const LoadingWidget(message: 'Cargando canchas...'),
-              error: (error, stackTrace) {
-                if (error is AuthException) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    context.go('/login');
-                  });
-                  return const SizedBox.shrink();
-                }
-                return AppErrorWidget.fromError(error, onRetry: _refreshCourts);
-              },
-            ),
-          ),
-        ],
+                  error: (error, stackTrace) {
+                    if (error is AuthException) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        context.go('/login');
+                      });
+                      return const SizedBox.shrink();
+                    }
+                    return FrostedSurface(
+                      margin: const EdgeInsets.all(16),
+                      child: AppErrorWidget.fromError(
+                        error,
+                        onRetry: _refreshCourts,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          );
+        },
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
@@ -236,8 +227,6 @@ class _TenantCourtsListScreenState
         },
         icon: const Icon(Icons.add),
         label: const Text('Nueva Cancha'),
-        backgroundColor: colorScheme.primary,
-        foregroundColor: colorScheme.onPrimary,
       ),
     );
   }
@@ -261,223 +250,205 @@ class _TenantCourtsListScreenState
         typeIcon = Icons.sports_tennis;
     }
 
-    return Card(
+    final activeColor = theme.brightness == Brightness.dark
+        ? Colors.green.shade300
+        : Colors.green.shade900;
+
+    return FrostedSurface(
       margin: const EdgeInsets.only(bottom: 12),
-      elevation: 1,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: court.isActive
-              ? Colors.transparent
-              : colorScheme.outline.withValues(alpha: 0.3),
-        ),
-      ),
-      child: InkWell(
-        onTap: () {
-          context.push('/tenant-admin-home/courts/${court.id}/edit');
-        },
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: court.isActive
-                      ? colorScheme.primaryContainer
-                      : colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  typeIcon,
-                  color: court.isActive
-                      ? colorScheme.onPrimaryContainer
-                      : colorScheme.onSurfaceVariant,
-                  size: 28,
-                ),
-              ),
-              const Gap(16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.all(16),
+      onTap: () {
+        context.push('/tenant-admin-home/courts/${court.id}/edit');
+      },
+      child: Row(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: court.isActive
+                  ? colorScheme.primaryContainer
+                  : colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              typeIcon,
+              color: court.isActive
+                  ? colorScheme.onPrimaryContainer
+                  : colorScheme.onSurfaceVariant,
+              size: 28,
+            ),
+          ),
+          const Gap(16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            court.name,
-                            style: GoogleFonts.inter(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: colorScheme.onSurface,
-                            ),
-                          ),
+                    Expanded(
+                      child: Text(
+                        court.name,
+                        style: GoogleFonts.inter(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: colorScheme.onSurface,
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: court.isActive
-                                ? Colors.green.withValues(alpha: 0.1)
-                                : Colors.grey.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            court.isActive ? 'Activa' : 'Inactiva',
-                            style: GoogleFonts.inter(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: court.isActive
-                                  ? Colors.green
-                                  : Colors.grey,
-                            ),
-                          ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: court.isActive
+                            ? activeColor.withValues(alpha: 0.14)
+                            : colorScheme.onSurface.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        court.isActive ? 'Activa' : 'Inactiva',
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: court.isActive
+                              ? activeColor
+                              : colorScheme.onSurfaceVariant,
                         ),
-                      ],
+                      ),
+                    ),
+                  ],
+                ),
+                const Gap(4),
+                Text(
+                  court.typeDisplayName,
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                if (court.description != null &&
+                    court.description!.isNotEmpty) ...[
+                  const Gap(4),
+                  Text(
+                    court.description!,
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+                const Gap(8),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.attach_money,
+                      size: 16,
+                      color: colorScheme.primary,
                     ),
                     const Gap(4),
                     Text(
-                      court.typeDisplayName,
+                      '${court.formattedPrice}/hora',
                       style: GoogleFonts.inter(
                         fontSize: 14,
-                        color: colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                        color: colorScheme.primary,
                       ),
                     ),
-                    if (court.description != null &&
-                        court.description!.isNotEmpty) ...[
-                      const Gap(4),
-                      Text(
-                        court.description!,
-                        style: GoogleFonts.inter(
-                          fontSize: 12,
-                          color: colorScheme.onSurfaceVariant,
+                  ],
+                ),
+                if (court.features.isNotEmpty) ...[
+                  const Gap(8),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: court.features.take(3).map((feature) {
+                      return Chip(
+                        label: Text(
+                          feature,
+                          style: GoogleFonts.inter(fontSize: 10),
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
+                        padding: EdgeInsets.zero,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          PopupMenuButton<String>(
+            icon: Icon(Icons.more_vert, color: colorScheme.onSurfaceVariant),
+            onSelected: (value) {
+              if (value == 'edit') {
+                context.push('/tenant-admin-home/courts/${court.id}/edit');
+              } else if (value == 'blocks') {
+                showCourtBlocksSheet(context, court);
+              } else if (value == 'toggle') {
+                _toggleCourtStatus(context, court);
+              } else if (value == 'delete') {
+                _deleteCourt(context, court);
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'edit',
+                child: Row(
+                  children: [
+                    Icon(Icons.edit, size: 20, color: colorScheme.onSurface),
                     const Gap(8),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.attach_money,
-                          size: 16,
-                          color: colorScheme.primary,
-                        ),
-                        const Gap(4),
-                        Text(
-                          '${court.formattedPrice}/hora',
-                          style: GoogleFonts.inter(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: colorScheme.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (court.features.isNotEmpty) ...[
-                      const Gap(8),
-                      Wrap(
-                        spacing: 4,
-                        runSpacing: 4,
-                        children: court.features.take(3).map((feature) {
-                          return Chip(
-                            label: Text(
-                              feature,
-                              style: GoogleFonts.inter(fontSize: 10),
-                            ),
-                            padding: EdgeInsets.zero,
-                            materialTapTargetSize:
-                                MaterialTapTargetSize.shrinkWrap,
-                            visualDensity: VisualDensity.compact,
-                          );
-                        }).toList(),
-                      ),
-                    ],
+                    const Text('Editar'),
                   ],
                 ),
               ),
-              PopupMenuButton<String>(
-                icon: Icon(
-                  Icons.more_vert,
-                  color: colorScheme.onSurfaceVariant,
+              PopupMenuItem(
+                value: 'blocks',
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.event_busy,
+                      size: 20,
+                      color: colorScheme.onSurface,
+                    ),
+                    const Gap(8),
+                    const Text('Bloqueos'),
+                  ],
                 ),
-                onSelected: (value) {
-                  if (value == 'edit') {
-                    context.push('/tenant-admin-home/courts/${court.id}/edit');
-                  } else if (value == 'blocks') {
-                    showCourtBlocksSheet(context, court);
-                  } else if (value == 'toggle') {
-                    _toggleCourtStatus(court);
-                  } else if (value == 'delete') {
-                    _deleteCourt(context, court);
-                  }
-                },
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: 'edit',
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.edit,
-                          size: 20,
-                          color: colorScheme.onSurface,
-                        ),
-                        const Gap(8),
-                        const Text('Editar'),
-                      ],
+              ),
+              PopupMenuItem(
+                value: 'toggle',
+                child: Row(
+                  children: [
+                    Icon(
+                      court.isActive ? Icons.block : Icons.check_circle,
+                      size: 20,
+                      color: court.isActive ? colorScheme.error : activeColor,
                     ),
-                  ),
-                  PopupMenuItem(
-                    value: 'blocks',
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.event_busy,
-                          size: 20,
-                          color: colorScheme.onSurface,
-                        ),
-                        const Gap(8),
-                        const Text('Bloqueos'),
-                      ],
+                    const Gap(8),
+                    Text(court.isActive ? 'Desactivar' : 'Activar'),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'delete',
+                child: Row(
+                  children: [
+                    Icon(Icons.delete, size: 20, color: colorScheme.error),
+                    const Gap(8),
+                    Text(
+                      'Eliminar',
+                      style: TextStyle(color: colorScheme.error),
                     ),
-                  ),
-                  PopupMenuItem(
-                    value: 'toggle',
-                    child: Row(
-                      children: [
-                        Icon(
-                          court.isActive ? Icons.block : Icons.check_circle,
-                          size: 20,
-                          color: court.isActive ? Colors.red : Colors.green,
-                        ),
-                        const Gap(8),
-                        Text(court.isActive ? 'Desactivar' : 'Activar'),
-                      ],
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Row(
-                      children: [
-                        Icon(Icons.delete, size: 20, color: Colors.red),
-                        const Gap(8),
-                        const Text(
-                          'Eliminar',
-                          style: TextStyle(color: Colors.red),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }
@@ -486,10 +457,11 @@ class _TenantCourtsListScreenState
     final colorScheme = Theme.of(context).colorScheme;
 
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
+      child: FrostedSurface(
+        margin: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(24),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               Icons.sports_tennis_outlined,
@@ -526,10 +498,6 @@ class _TenantCourtsListScreenState
                 },
                 icon: const Icon(Icons.add),
                 label: const Text('Crear Cancha'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: colorScheme.primary,
-                  foregroundColor: colorScheme.onPrimary,
-                ),
               ),
             ],
           ],
@@ -538,7 +506,10 @@ class _TenantCourtsListScreenState
     );
   }
 
-  Future<void> _toggleCourtStatus(TenantCourtModel court) async {
+  Future<void> _toggleCourtStatus(
+    BuildContext context,
+    TenantCourtModel court,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -619,8 +590,8 @@ class _TenantCourtsListScreenState
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
             ),
             child: const Text('Eliminar'),
           ),
@@ -645,7 +616,11 @@ class _TenantCourtsListScreenState
       );
     } on CourtHasFutureBookingsException catch (e) {
       if (!mounted) return;
-      await _offerDeactivation(court, e.message);
+      await _offerDeactivation(
+        context.mounted ? context : this.context,
+        court,
+        e.message,
+      );
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(
@@ -658,6 +633,7 @@ class _TenantCourtsListScreenState
   }
 
   Future<void> _offerDeactivation(
+    BuildContext context,
     TenantCourtModel court,
     String message,
   ) async {

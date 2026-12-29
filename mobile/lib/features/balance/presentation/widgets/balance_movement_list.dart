@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/widgets/frosted_surface.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/utils/friendly_error_message.dart';
 import '../../domain/models/balance_movement_model.dart';
@@ -38,20 +39,25 @@ class BalanceMovementList extends StatelessWidget {
     }
 
     final error = history.loadMoreError;
-    return Column(
-      children: [
-        if (error != null)
-          Text(
-            FriendlyErrorMessage.from(error),
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        TextButton(
-          onPressed: onLoadMore,
-          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-          child: Text(error == null ? 'Cargar más' : 'Reintentar'),
+    return FrostedSurface(
+      padding: const EdgeInsets.all(8),
+      child: Builder(
+        builder: (context) => Column(
+          children: [
+            if (error != null)
+              Text(
+                FriendlyErrorMessage.from(error),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            TextButton(
+              onPressed: onLoadMore,
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              child: Text(error == null ? 'Cargar más' : 'Reintentar'),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

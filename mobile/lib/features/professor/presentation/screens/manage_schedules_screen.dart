@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../booking/presentation/widgets/booking_frosted.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
+import '../widgets/schedule_status_colors.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:intl/intl.dart';
 import '../../domain/models/professor_schedule_model.dart';
@@ -61,11 +64,11 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
     final schedulesAsync = ref.watch(professorSchedulesProvider);
     final currentTenant = ref.watch(currentTenantProvider);
     final isSuspended = ref.watch(currentTenantSuspendedProvider);
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
+    return FrostedScaffold(
+      title: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               AppStrings.mySchedulesTitle,
@@ -78,7 +81,6 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
                       style: GoogleFonts.inter(
                         fontSize: 12,
                         fontWeight: FontWeight.normal,
-                        color: colorScheme.onSurface.withValues(alpha: 0.7),
                       ),
                     )
                   : const SizedBox.shrink(),
@@ -87,104 +89,107 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
             ),
           ],
         ),
-        centerTitle: true,
       ),
-      body: Column(
-        children: [
-          if (isSuspended)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: TenantSuspendedBanner(
-                message: AppStrings.clubSuspendedScheduleReadOnly,
+      body: Builder(
+        builder: (context) => Column(
+          children: [
+            if (isSuspended)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: TenantSuspendedBanner(
+                  message: AppStrings.clubSuspendedScheduleReadOnly,
+                ),
+              ),
+            Expanded(
+              child: schedulesAsync.when(
+                data: (schedulesData) {
+                  if (schedulesData.isEmpty) {
+                    return _buildEmptyState(context);
+                  }
+
+                  final schedules = schedulesData;
+
+                  final available = schedules
+                      .where((s) => s.isAvailable && !s.isBlocked)
+                      .toList();
+                  final blocked = schedules.where((s) => s.isBlocked).toList();
+                  final booked = schedules
+                      .where(
+                        (s) =>
+                            !s.isAvailable &&
+                            !s.isBlocked &&
+                            s.studentName != null,
+                      )
+                      .toList();
+
+                  List<ProfessorScheduleModel> filteredSchedules;
+                  switch (_selectedFilter) {
+                    case ScheduleFilter.available:
+                      filteredSchedules = available;
+                    case ScheduleFilter.blocked:
+                      filteredSchedules = blocked;
+                    case ScheduleFilter.booked:
+                      filteredSchedules = booked;
+                    case ScheduleFilter.all:
+                      filteredSchedules = schedules;
+                  }
+
+                  final schedulesByDay = _groupSchedulesByDay(
+                    filteredSchedules,
+                  );
+
+                  return RefreshIndicator(
+                    onRefresh: () async {
+                      ref.invalidate(professorSchedulesProvider);
+                    },
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildFilterButtons(
+                            context,
+                            available.length,
+                            blocked.length,
+                            booked.length,
+                            schedules.length,
+                          ),
+                          const Gap(24),
+
+                          if (filteredSchedules.isEmpty)
+                            _buildNoResultsState(context)
+                          else ...[
+                            _buildSectionHeader(
+                              context,
+                              _getFilterTitle(),
+                              _getFilterColor(context),
+                              filteredSchedules.length,
+                            ),
+                            const Gap(16),
+                            ...schedulesByDay.entries.map((dayEntry) {
+                              final dayDate = dayEntry.key;
+                              final daySchedules = dayEntry.value;
+
+                              return _buildDayAccordion(
+                                context,
+                                ref,
+                                dayDate,
+                                daySchedules,
+                                isSuspended: isSuspended,
+                              );
+                            }),
+                          ],
+                        ],
+                      ),
+                    ),
+                  );
+                },
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (error, stackTrace) => _buildErrorState(context, error),
               ),
             ),
-          Expanded(
-            child: schedulesAsync.when(
-              data: (schedulesData) {
-                if (schedulesData.isEmpty) {
-                  return _buildEmptyState(context);
-                }
-
-                final schedules = schedulesData;
-
-                final available = schedules
-                    .where((s) => s.isAvailable && !s.isBlocked)
-                    .toList();
-                final blocked = schedules.where((s) => s.isBlocked).toList();
-                final booked = schedules
-                    .where(
-                      (s) =>
-                          !s.isAvailable &&
-                          !s.isBlocked &&
-                          s.studentName != null,
-                    )
-                    .toList();
-
-                List<ProfessorScheduleModel> filteredSchedules;
-                switch (_selectedFilter) {
-                  case ScheduleFilter.available:
-                    filteredSchedules = available;
-                  case ScheduleFilter.blocked:
-                    filteredSchedules = blocked;
-                  case ScheduleFilter.booked:
-                    filteredSchedules = booked;
-                  case ScheduleFilter.all:
-                    filteredSchedules = schedules;
-                }
-
-                final schedulesByDay = _groupSchedulesByDay(filteredSchedules);
-
-                return RefreshIndicator(
-                  onRefresh: () async {
-                    ref.invalidate(professorSchedulesProvider);
-                  },
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildFilterButtons(
-                          context,
-                          available.length,
-                          blocked.length,
-                          booked.length,
-                          schedules.length,
-                        ),
-                        const Gap(24),
-
-                        if (filteredSchedules.isEmpty)
-                          _buildNoResultsState(context)
-                        else ...[
-                          _buildSectionHeader(
-                            context,
-                            _getFilterTitle(),
-                            _getFilterColor(),
-                            filteredSchedules.length,
-                          ),
-                          const Gap(16),
-                          ...schedulesByDay.entries.map((dayEntry) {
-                            final dayDate = dayEntry.key;
-                            final daySchedules = dayEntry.value;
-
-                            return _buildDayAccordion(
-                              context,
-                              ref,
-                              dayDate,
-                              daySchedules,
-                              isSuspended: isSuspended,
-                            );
-                          }),
-                        ],
-                      ],
-                    ),
-                  ),
-                );
-              },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, stackTrace) => _buildErrorState(context, error),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -196,61 +201,58 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
     int booked,
     int total,
   ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          AppStrings.filterByStatus,
-          style: GoogleFonts.inter(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: Colors.grey[600],
+    final status = ScheduleStatusColors.of(context);
+
+    return FrostedSurface(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            AppStrings.filterByStatus,
+            style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
           ),
-        ),
-        const Gap(12),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
+          const Gap(12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               _buildFilterChip(
                 context,
                 AppStrings.booked,
                 booked,
-                Colors.blue,
+                status.booked,
                 Icons.event_available,
                 ScheduleFilter.booked,
               ),
-              const Gap(8),
               _buildFilterChip(
                 context,
                 AppStrings.available,
                 available,
-                Colors.green,
+                status.available,
                 Icons.check_circle,
                 ScheduleFilter.available,
               ),
-              const Gap(8),
               _buildFilterChip(
                 context,
                 AppStrings.blocked,
                 blocked,
-                Colors.orange,
+                status.blocked,
                 Icons.block,
                 ScheduleFilter.blocked,
               ),
-              const Gap(8),
               _buildFilterChip(
                 context,
                 AppStrings.all,
                 total,
-                Colors.grey,
+                status.neutral,
                 Icons.list,
                 ScheduleFilter.all,
               ),
             ],
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -263,6 +265,7 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
     ScheduleFilter filter,
   ) {
     final isSelected = _selectedFilter == filter;
+    final onColor = Theme.of(context).colorScheme.surface;
 
     return FilterChip(
       selected: isSelected,
@@ -274,18 +277,18 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: isSelected ? Colors.white : color),
+          Icon(icon, size: 16, color: isSelected ? onColor : color),
           const Gap(6),
           Text('$label ($count)'),
         ],
       ),
       backgroundColor: color.withValues(alpha: 0.1),
       selectedColor: color,
-      checkmarkColor: Colors.white,
+      checkmarkColor: onColor,
       labelStyle: GoogleFonts.inter(
         fontSize: 13,
         fontWeight: FontWeight.w600,
-        color: isSelected ? Colors.white : color,
+        color: isSelected ? onColor : color,
       ),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
     );
@@ -304,44 +307,37 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
     }
   }
 
-  Color _getFilterColor() {
+  Color _getFilterColor(BuildContext context) {
     switch (_selectedFilter) {
       case ScheduleFilter.available:
-        return Colors.green;
+        return ScheduleStatusColors.of(context).available;
       case ScheduleFilter.blocked:
-        return Colors.orange;
+        return ScheduleStatusColors.of(context).blocked;
       case ScheduleFilter.booked:
-        return Colors.blue;
+        return ScheduleStatusColors.of(context).booked;
       case ScheduleFilter.all:
-        return Colors.grey;
+        return ScheduleStatusColors.of(context).neutral;
     }
   }
 
   Widget _buildNoResultsState(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(48),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.search_off, size: 64, color: Colors.grey[400]),
-            const Gap(16),
-            Text(
-              AppStrings.noSchedules,
-              style: GoogleFonts.inter(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: Colors.grey[700],
-              ),
-            ),
-            const Gap(8),
-            Text(
-              AppStrings.noSchedulesWithFilter,
-              style: GoogleFonts.inter(fontSize: 14, color: Colors.grey[600]),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+    return BookingStatePanel(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.search_off, size: 64),
+          const Gap(16),
+          Text(
+            AppStrings.noSchedules,
+            style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w600),
+          ),
+          const Gap(8),
+          Text(
+            AppStrings.noSchedulesWithFilter,
+            style: GoogleFonts.inter(fontSize: 14),
+            textAlign: TextAlign.center,
+          ),
+        ],
       ),
     );
   }
@@ -352,38 +348,46 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
     Color color,
     int count,
   ) {
-    return Row(
-      children: [
-        Container(
-          width: 4,
-          height: 24,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-        const Gap(12),
-        Text(
-          title,
-          style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w600),
-        ),
-        const Gap(8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Text(
-            count.toString(),
-            style: GoogleFonts.inter(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
+    return BookingSectionTitle(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 4,
+            height: 24,
+            decoration: BoxDecoration(
               color: color,
+              borderRadius: BorderRadius.circular(2),
             ),
           ),
-        ),
-      ],
+          const Gap(12),
+          Flexible(
+            child: Text(
+              title,
+              style: GoogleFonts.inter(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const Gap(8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              count.toString(),
+              style: GoogleFonts.inter(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -402,20 +406,19 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
 
     switch (type) {
       case 'blocked':
-        cardColor = Colors.orange;
+        cardColor = ScheduleStatusColors.of(context).blocked;
         leadingIcon = Icons.block;
         break;
       case 'booked':
-        cardColor = Colors.blue;
+        cardColor = ScheduleStatusColors.of(context).booked;
         leadingIcon = Icons.person;
         break;
       default:
-        cardColor = Colors.green;
+        cardColor = ScheduleStatusColors.of(context).available;
         leadingIcon = Icons.check_circle;
     }
 
     return Card(
-          elevation: 1,
           margin: const EdgeInsets.only(bottom: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -475,7 +478,7 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
                               '🚫 ${schedule.blockReason}',
                               style: GoogleFonts.inter(
                                 fontSize: 12,
-                                color: Colors.orange,
+                                color: ScheduleStatusColors.of(context).blocked,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -533,7 +536,9 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
                               style: GoogleFonts.inter(fontSize: 12),
                             ),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.orange,
+                              foregroundColor: ScheduleStatusColors.of(
+                                context,
+                              ).blocked,
                             ),
                           ),
                         ),
@@ -550,7 +555,9 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
                               style: GoogleFonts.inter(fontSize: 12),
                             ),
                             style: FilledButton.styleFrom(
-                              backgroundColor: Colors.green,
+                              backgroundColor: ScheduleStatusColors.of(
+                                context,
+                              ).available,
                             ),
                           ),
                         ),
@@ -567,7 +574,9 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
                               style: GoogleFonts.inter(fontSize: 12),
                             ),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.red,
+                              foregroundColor: ScheduleStatusColors.of(
+                                context,
+                              ).error,
                             ),
                           ),
                         ),
@@ -713,7 +722,9 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
                                   'Horario bloqueado exitosamente',
                                   style: GoogleFonts.inter(),
                                 ),
-                                backgroundColor: Colors.orange,
+                                backgroundColor: ScheduleStatusColors.of(
+                                  context,
+                                ).blocked,
                               ),
                             );
                           }
@@ -728,21 +739,22 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
                                   e.toString(),
                                   style: GoogleFonts.inter(),
                                 ),
-                                backgroundColor: Colors.red,
+                                backgroundColor: ScheduleStatusColors.of(
+                                  context,
+                                ).error,
                               ),
                             );
                           }
                         }
                       },
-                style: FilledButton.styleFrom(backgroundColor: Colors.orange),
+                style: FilledButton.styleFrom(
+                  backgroundColor: ScheduleStatusColors.of(context).blocked,
+                ),
                 child: isLoading
                     ? const SizedBox(
                         width: 20,
                         height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
+                        child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : Text('Bloquear', style: GoogleFonts.inter()),
               ),
@@ -779,7 +791,9 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: Colors.green),
+            style: FilledButton.styleFrom(
+              backgroundColor: ScheduleStatusColors.of(context).available,
+            ),
             child: Text('Desbloquear', style: GoogleFonts.inter()),
           ),
         ],
@@ -800,7 +814,7 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
                 'Horario desbloqueado exitosamente',
                 style: GoogleFonts.inter(),
               ),
-              backgroundColor: Colors.green,
+              backgroundColor: ScheduleStatusColors.of(context).available,
             ),
           );
         }
@@ -809,7 +823,7 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(e.toString(), style: GoogleFonts.inter()),
-              backgroundColor: Colors.red,
+              backgroundColor: ScheduleStatusColors.of(context).error,
             ),
           );
         }
@@ -841,7 +855,9 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(
+              backgroundColor: ScheduleStatusColors.of(context).error,
+            ),
             child: Text('Eliminar', style: GoogleFonts.inter()),
           ),
         ],
@@ -860,7 +876,7 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
                 'Horario eliminado exitosamente',
                 style: GoogleFonts.inter(),
               ),
-              backgroundColor: Colors.red,
+              backgroundColor: ScheduleStatusColors.of(context).error,
             ),
           );
         }
@@ -869,7 +885,7 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(e.toString(), style: GoogleFonts.inter()),
-              backgroundColor: Colors.red,
+              backgroundColor: ScheduleStatusColors.of(context).error,
             ),
           );
         }
@@ -880,36 +896,26 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
   Widget _buildEmptyState(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.event_busy,
-              size: 64,
+    return BookingStatePanel(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.event_busy, size: 64, color: colorScheme.onSurfaceVariant),
+          const Gap(16),
+          Text(
+            'No tienes horarios creados',
+            style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w600),
+          ),
+          const Gap(8),
+          Text(
+            'Usa el botón "Crear Horario" para agregar tu disponibilidad',
+            style: GoogleFonts.inter(
+              fontSize: 14,
               color: colorScheme.onSurfaceVariant,
             ),
-            const Gap(16),
-            Text(
-              'No tienes horarios creados',
-              style: GoogleFonts.inter(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const Gap(8),
-            Text(
-              'Usa el botón "Crear Horario" para agregar tu disponibilidad',
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                color: colorScheme.onSurfaceVariant,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+            textAlign: TextAlign.center,
+          ),
+        ],
       ),
     );
   }
@@ -917,32 +923,26 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
   Widget _buildErrorState(BuildContext context, Object error) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.error_outline, size: 64, color: colorScheme.error),
-            const Gap(16),
-            Text(
-              'Error al cargar horarios',
-              style: GoogleFonts.inter(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
+    return BookingStatePanel(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.error_outline, size: 64, color: colorScheme.error),
+          const Gap(16),
+          Text(
+            'Error al cargar horarios',
+            style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w600),
+          ),
+          const Gap(8),
+          Text(
+            error.toString(),
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              color: colorScheme.onSurfaceVariant,
             ),
-            const Gap(8),
-            Text(
-              error.toString(),
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                color: colorScheme.onSurfaceVariant,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+            textAlign: TextAlign.center,
+          ),
+        ],
       ),
     );
   }
@@ -1003,7 +1003,6 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
     final formattedDate = dateFormat.format(dayDate);
 
     return Card(
-      elevation: 1,
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
@@ -1023,7 +1022,7 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
             : Colors.transparent,
         collapsedBackgroundColor: isToday
             ? colorScheme.primaryContainer.withValues(alpha: 0.1)
-            : colorScheme.surfaceContainerHighest,
+            : Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         collapsedShape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),

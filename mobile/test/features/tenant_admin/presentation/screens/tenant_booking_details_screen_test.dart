@@ -6,6 +6,8 @@ import 'package:tennis_management/features/tenant_admin/presentation/screens/ten
 import 'package:tennis_management/features/tenant_admin/domain/repositories/tenant_admin_repository.dart';
 import 'package:tennis_management/features/tenant_admin/domain/models/tenant_booking_model.dart';
 import 'package:tennis_management/features/tenant_admin/presentation/providers/tenant_admin_provider.dart';
+import 'package:tennis_management/core/widgets/frosted_palette.dart';
+import 'package:tennis_management/core/widgets/frosted_palette_provider.dart';
 
 class MockTenantAdminRepository extends Mock implements TenantAdminRepository {}
 
@@ -19,6 +21,7 @@ void main() {
   Widget createTestWidget(String bookingId) {
     return ProviderScope(
       overrides: [
+        frostedPaletteProvider.overrideWithValue(FrostedPalette.admin),
         tenantAdminRepositoryProvider.overrideWithValue(mockRepository),
       ],
       child: MaterialApp(

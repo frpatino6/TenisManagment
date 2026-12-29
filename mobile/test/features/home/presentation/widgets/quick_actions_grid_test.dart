@@ -25,8 +25,7 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Should display grid
-      expect(find.byType(GridView), findsOneWidget);
+      expect(find.byType(Card), findsNWidgets(6));
     });
 
     testWidgets('should open ranking from student quick actions', (
@@ -84,8 +83,7 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Should display grid
-      expect(find.byType(GridView), findsOneWidget);
+      expect(find.byType(Card), findsNWidgets(4));
     });
 
     testWidgets('should not add extra top space or card margins', (
@@ -120,21 +118,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final grid = tester.widget<GridView>(find.byType(GridView));
-      expect(grid.padding, EdgeInsets.zero);
-      final delegate =
-          grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
-      expect(delegate.mainAxisSpacing, 12);
-      expect(delegate.crossAxisSpacing, 12);
-
-      final cards = tester
-          .widgetList<Card>(
-            find.descendant(
-              of: find.byType(GridView),
-              matching: find.byType(Card),
-            ),
-          )
-          .toList();
+      final cards = tester.widgetList<Card>(find.byType(Card)).toList();
       expect(cards, isNotEmpty);
       for (final card in cards) {
         expect(card.margin, EdgeInsets.zero);
@@ -143,16 +127,7 @@ void main() {
       final titleBottom = tester
           .getBottomLeft(find.text('Acciones Rápidas'))
           .dy;
-      final firstCardTop = tester
-          .getTopLeft(
-            find
-                .descendant(
-                  of: find.byType(GridView),
-                  matching: find.byType(Card),
-                )
-                .first,
-          )
-          .dy;
+      final firstCardTop = tester.getTopLeft(find.byType(Card).first).dy;
       expect(firstCardTop - titleBottom, closeTo(12, 0.5));
     });
   });

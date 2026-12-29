@@ -10,6 +10,7 @@ import '../models/tenant_student_model.dart';
 import '../models/tenant_payment_model.dart';
 import '../models/tenant_debt_report_model.dart';
 import '../models/tenant_payment_settings_model.dart';
+import '../models/onboarding_status_model.dart';
 
 /// Repository interface for tenant admin data operations
 ///
@@ -27,6 +28,9 @@ abstract class TenantAdminRepository {
 
   /// Get tenant information
   Future<TenantConfigModel> getTenantInfo();
+
+  /// Get the onboarding status of the tenant
+  Future<OnboardingStatusModel> getOnboardingStatus();
 
   /// List tenant payment transactions
   Future<TenantPaymentsResponse> getPayments({

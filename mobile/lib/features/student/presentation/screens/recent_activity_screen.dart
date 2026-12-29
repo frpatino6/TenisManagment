@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/widgets/error_widget.dart';
 import '../../../../core/constants/app_strings.dart';
@@ -55,47 +56,46 @@ class _RecentActivityScreenState extends ConsumerState<RecentActivityScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          AppStrings.recentActivity,
-          style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
-              ref.invalidate(recentActivitiesTabProvider(_typeFilter));
-              if (_tabController.index == 1) {
-                ref.invalidate(activityHistoryProvider(_typeFilter));
-              }
-            },
-          ),
-        ],
-        bottom: TabBar(
-          controller: _tabController,
-          labelStyle: GoogleFonts.inter(fontWeight: FontWeight.w600),
-          unselectedLabelStyle: GoogleFonts.inter(),
-          onTap: (index) {
-            if (index == 1 && _tabController.previousIndex == 0) {
-              ref.read(activityHistoryProvider(_typeFilter));
+    return FrostedScaffold(
+      title: Text(
+        AppStrings.recentActivity,
+        style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+      ),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.refresh),
+          onPressed: () {
+            ref.invalidate(recentActivitiesTabProvider(_typeFilter));
+            if (_tabController.index == 1) {
+              ref.invalidate(activityHistoryProvider(_typeFilter));
             }
           },
-          tabs: const [
-            Tab(icon: Icon(Icons.access_time, size: 20), text: 'Recientes'),
-            Tab(icon: Icon(Icons.history, size: 20), text: 'Historial'),
-          ],
         ),
-      ),
-      body: TabBarView(
+      ],
+      bottom: TabBar(
         controller: _tabController,
-        children: [_buildRecentTab(), _buildHistoryTab()],
+        labelStyle: GoogleFonts.inter(fontWeight: FontWeight.w600),
+        unselectedLabelStyle: GoogleFonts.inter(),
+        onTap: (index) {
+          if (index == 1 && _tabController.previousIndex == 0) {
+            ref.read(activityHistoryProvider(_typeFilter));
+          }
+        },
+        tabs: const [
+          Tab(icon: Icon(Icons.access_time, size: 20), text: 'Recientes'),
+          Tab(icon: Icon(Icons.history, size: 20), text: 'Historial'),
+        ],
+      ),
+      body: Builder(
+        builder: (context) => TabBarView(
+          controller: _tabController,
+          children: [_buildRecentTab(context), _buildHistoryTab(context)],
+        ),
       ),
     );
   }
 
-  Widget _buildRecentTab() {
+  Widget _buildRecentTab(BuildContext context) {
     return Column(
       children: [
         _buildFilterChips(),
@@ -114,14 +114,18 @@ class _RecentActivityScreenState extends ConsumerState<RecentActivityScreen>
                     onRefresh: () async {
                       ref.invalidate(recentActivitiesTabProvider(_typeFilter));
                     },
-                    child: _buildRecentList(activities),
+                    child: _buildRecentList(context, activities),
                   );
                 },
                 loading: () => const LoadingWidget(),
-                error: (error, stack) => AppErrorWidget.fromError(
-                  error,
-                  onRetry: () =>
-                      ref.invalidate(recentActivitiesTabProvider(_typeFilter)),
+                error: (error, stack) => FrostedSurface(
+                  margin: const EdgeInsets.all(16),
+                  child: AppErrorWidget.fromError(
+                    error,
+                    onRetry: () => ref.invalidate(
+                      recentActivitiesTabProvider(_typeFilter),
+                    ),
+                  ),
                 ),
               ),
         ),
@@ -129,7 +133,7 @@ class _RecentActivityScreenState extends ConsumerState<RecentActivityScreen>
     );
   }
 
-  Widget _buildHistoryTab() {
+  Widget _buildHistoryTab(BuildContext context) {
     return Column(
       children: [
         _buildFilterChips(),
@@ -148,14 +152,17 @@ class _RecentActivityScreenState extends ConsumerState<RecentActivityScreen>
                     onRefresh: () async {
                       ref.invalidate(activityHistoryProvider(_typeFilter));
                     },
-                    child: _buildHistoryList(activities),
+                    child: _buildHistoryList(context, activities),
                   );
                 },
                 loading: () => const LoadingWidget(),
-                error: (error, stack) => AppErrorWidget.fromError(
-                  error,
-                  onRetry: () =>
-                      ref.invalidate(activityHistoryProvider(_typeFilter)),
+                error: (error, stack) => FrostedSurface(
+                  margin: const EdgeInsets.all(16),
+                  child: AppErrorWidget.fromError(
+                    error,
+                    onRetry: () =>
+                        ref.invalidate(activityHistoryProvider(_typeFilter)),
+                  ),
                 ),
               ),
         ),
@@ -197,12 +204,13 @@ class _RecentActivityScreenState extends ConsumerState<RecentActivityScreen>
           ref.invalidate(activityHistoryProvider(_typeFilter));
         }
       },
-      selectedColor: Theme.of(context).colorScheme.primaryContainer,
-      checkmarkColor: Theme.of(context).colorScheme.onPrimaryContainer,
     );
   }
 
-  Widget _buildRecentList(List<RecentActivityModel> activities) {
+  Widget _buildRecentList(
+    BuildContext context,
+    List<RecentActivityModel> activities,
+  ) {
     final now = DateTime.now();
     final startOfToday = DateTime(now.year, now.month, now.day);
     final endOfToday = startOfToday.add(const Duration(days: 1));
@@ -273,7 +281,10 @@ class _RecentActivityScreenState extends ConsumerState<RecentActivityScreen>
     );
   }
 
-  Widget _buildHistoryList(List<RecentActivityModel> activities) {
+  Widget _buildHistoryList(
+    BuildContext context,
+    List<RecentActivityModel> activities,
+  ) {
     final sortedActivities = List<RecentActivityModel>.from(activities)
       ..sort((a, b) => b.date.compareTo(a.date));
 
@@ -287,30 +298,36 @@ class _RecentActivityScreenState extends ConsumerState<RecentActivityScreen>
   }
 
   Widget _buildSectionHeader(BuildContext context, String title, int count) {
-    return Row(
-      children: [
-        Text(
-          title,
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
-        ),
-        const Gap(8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.primary,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Text(
-            count.toString(),
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onPrimary,
-              fontWeight: FontWeight.w600,
+    return FrostedSurface(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Builder(
+        builder: (context) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              title,
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
             ),
-          ),
+            const Gap(8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primary,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                count.toString(),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -366,14 +383,7 @@ class _RecentActivityScreenState extends ConsumerState<RecentActivityScreen>
                       overflow: TextOverflow.ellipsis,
                     ),
                     const Gap(4),
-                    Text(
-                      activity.timeAgo,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant.withValues(
-                          alpha: 0.6,
-                        ),
-                      ),
-                    ),
+                    Text(activity.timeAgo, style: theme.textTheme.labelSmall),
                   ],
                 ),
               ),
@@ -388,7 +398,6 @@ class _RecentActivityScreenState extends ConsumerState<RecentActivityScreen>
                 child: Text(
                   _getStatusLabel(activity.status),
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: _getStatusColor(activity.status),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -454,18 +463,12 @@ class _RecentActivityScreenState extends ConsumerState<RecentActivityScreen>
                         Icon(
                           Icons.access_time,
                           size: 12,
-                          color: colorScheme.onSurfaceVariant.withValues(
-                            alpha: 0.6,
-                          ),
+                          color: colorScheme.onSurfaceVariant,
                         ),
                         const Gap(4),
                         Text(
                           activity.timeAgo,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant.withValues(
-                              alpha: 0.6,
-                            ),
-                          ),
+                          style: theme.textTheme.labelSmall,
                         ),
                         const Gap(8),
                         Container(
@@ -482,7 +485,6 @@ class _RecentActivityScreenState extends ConsumerState<RecentActivityScreen>
                           child: Text(
                             _getStatusLabel(activity.status),
                             style: theme.textTheme.labelSmall?.copyWith(
-                              color: _getStatusColor(activity.status),
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -505,37 +507,35 @@ class _RecentActivityScreenState extends ConsumerState<RecentActivityScreen>
   }
 
   Widget _buildEmptyState(BuildContext context, String message) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     return Center(
-      child: Padding(
+      child: FrostedSurface(
+        margin: const EdgeInsets.all(16),
         padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.history,
-              size: 64,
-              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
-            ),
-            const Gap(16),
-            Text(
-              message,
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const Gap(8),
-            Text(
-              'Tus actividades aparecerán aquí',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
+        child: Builder(
+          builder: (context) {
+            final theme = Theme.of(context);
+
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.history, size: 64),
+                const Gap(16),
+                Text(
+                  message,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const Gap(8),
+                Text(
+                  'Tus actividades aparecerán aquí',
+                  style: theme.textTheme.bodyMedium,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

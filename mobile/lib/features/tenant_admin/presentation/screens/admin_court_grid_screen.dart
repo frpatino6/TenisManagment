@@ -9,6 +9,7 @@ import '../../../../core/constants/app_strings.dart';
 import '../../../../core/utils/club_time.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/widgets/error_widget.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../domain/models/tenant_booking_model.dart';
 import '../../domain/models/tenant_config_model.dart';
 import '../../domain/models/tenant_court_model.dart';
@@ -95,15 +96,36 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
   }
 
   // Premium color palette
-  static const Color _darkBackground = Color(0xFF0F1115);
   static const Color _emeraldGreen = Color(0xFF10B981);
   static const Color _vibrantOrange = Color(0xFFF59E0B);
+  static const Color _emeraldGreenOnLight = Color(0xFF047857);
+  static const Color _vibrantOrangeOnLight = Color(0xFFB45309);
+
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _paidColor => _isDark ? _emeraldGreen : _emeraldGreenOnLight;
+  Color get _pendingColor => _isDark ? _vibrantOrange : _vibrantOrangeOnLight;
+  Color _nowColor(ColorScheme colorScheme) =>
+      _isDark ? Colors.cyanAccent : colorScheme.primary;
+  Color _gridLine(ColorScheme colorScheme) =>
+      colorScheme.onSurface.withValues(alpha: 0.12);
+
+  Color _columnColor(BuildContext context) {
+    final palette = FrostedPalette.of(context);
+    return _isDark
+        ? Color.alphaBlend(
+            palette.darkBackground.first.withValues(alpha: 0.35),
+            palette.darkGlass,
+          )
+        : Color.alphaBlend(
+            palette.lightBackground[1].withValues(alpha: 0.2),
+            Colors.white,
+          );
+  }
 
   static const TextStyle _courtNameStyle = TextStyle(
     fontFamily: 'Inter',
     fontSize: 16,
     fontWeight: FontWeight.bold,
-    color: Colors.white,
     height: 1.2,
   );
 
@@ -543,8 +565,6 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final gridDataAsync = ref.watch(adminCourtGridDataProvider(_selectedDate));
     final debtAsync = ref.watch(debtReportProvider);
     final tenantAsync = ref.watch(tenantInfoProvider);
@@ -552,22 +572,11 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
     final (firstHour, lastHour) = _hoursForDate(_selectedDate, tenant);
     final debtorIds = _debtorStudentIds(debtAsync);
 
-    return Scaffold(
-      backgroundColor: _darkBackground,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 1,
-        title: Text(
-          'Vista Canchas',
-          style: theme.textTheme.titleLarge?.copyWith(
-            color: colorScheme.onSurface,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        iconTheme: IconThemeData(color: colorScheme.onSurface),
-        actions: [
-          IconButton(
+    return FrostedScaffold(
+      title: const Text('Vista Canchas'),
+      actions: [
+        Builder(
+          builder: (context) => IconButton(
             icon: const Icon(Icons.calendar_today, size: 20),
             onPressed: () async {
               final picked = await showDatePicker(
@@ -579,17 +588,26 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
               if (picked != null) setState(() => _selectedDate = picked);
             },
           ),
-        ],
-      ),
-      body: gridDataAsync.when(
-        data: (data) =>
-            _buildBody(context, data, debtorIds, firstHour, lastHour),
-        loading: () =>
-            const LoadingWidget(message: 'Cargando canchas y reservas...'),
-        error: (err, st) => AppErrorWidget.fromError(
-          err,
-          onRetry: () =>
-              ref.invalidate(adminCourtGridDataProvider(_selectedDate)),
+        ),
+      ],
+      body: Builder(
+        builder: (context) => gridDataAsync.when(
+          data: (data) => FrostedSurface(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            child: _buildBody(context, data, debtorIds, firstHour, lastHour),
+          ),
+          loading: () => const FrostedSurface(
+            margin: EdgeInsets.all(16),
+            child: LoadingWidget(message: 'Cargando canchas y reservas...'),
+          ),
+          error: (err, st) => FrostedSurface(
+            margin: const EdgeInsets.all(16),
+            child: AppErrorWidget.fromError(
+              err,
+              onRetry: () =>
+                  ref.invalidate(adminCourtGridDataProvider(_selectedDate)),
+            ),
+          ),
         ),
       ),
     );
@@ -626,67 +644,100 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
         ref.invalidate(debtReportProvider);
         ref.invalidate(tenantInfoProvider);
       },
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildLegendBar(data, firstHour, lastHour),
-              Expanded(
-                child: _buildScrollableGrid(
-                  data,
-                  debtorIds,
-                  firstHour,
-                  lastHour,
+          _buildLegendBar(context, data, firstHour, lastHour),
+          Expanded(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Positioned.fill(
+                  child: _buildScrollableGrid(
+                    context,
+                    data,
+                    debtorIds,
+                    firstHour,
+                    lastHour,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          Positioned(
-            left: _courtLabelWidth,
-            top: _headerSectionHeight(),
-            bottom: 0,
-            width: 1,
-            child: IgnorePointer(child: Container(color: Colors.white10)),
-          ),
-          if (_currentTimeX(firstHour, lastHour) != null)
-            Positioned(
-              left:
-                  _courtLabelWidth +
-                  _currentTimeX(firstHour, lastHour)! -
-                  _horizontalOffset -
-                  3,
-              top: _headerSectionHeight() + _rowHeight + 1,
-              bottom: 0,
-              width: 6,
-              child: IgnorePointer(
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Container(
-                      width: 6,
-                      color: Colors.cyanAccent.withValues(alpha: 0.1),
+                Positioned(
+                  key: const Key('court-grid-divider'),
+                  left: _courtLabelWidth,
+                  top: 0,
+                  height: _visibleGridHeight(data.courts.length),
+                  width: 1,
+                  child: IgnorePointer(
+                    child: Container(
+                      color: _gridLine(Theme.of(context).colorScheme),
                     ),
-                    Container(
-                      width: 4,
-                      color: Colors.cyanAccent.withValues(alpha: 0.3),
-                    ),
-                    Container(width: 2, color: Colors.cyanAccent),
-                  ],
+                  ),
                 ),
-              ),
+                if (_currentTimeX(firstHour, lastHour) != null)
+                  Positioned(
+                    key: const Key('court-grid-now-line'),
+                    left:
+                        _courtLabelWidth +
+                        _currentTimeX(firstHour, lastHour)! -
+                        _horizontalOffset -
+                        3,
+                    top: _rowHeight + 1,
+                    height:
+                        _visibleGridHeight(data.courts.length) - _rowHeight - 1,
+                    width: 6,
+                    child: IgnorePointer(
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Container(
+                            width: 6,
+                            color: _nowColor(
+                              Theme.of(context).colorScheme,
+                            ).withValues(alpha: 0.1),
+                          ),
+                          Container(
+                            width: 4,
+                            color: _nowColor(
+                              Theme.of(context).colorScheme,
+                            ).withValues(alpha: 0.3),
+                          ),
+                          Container(
+                            width: 2,
+                            color: _nowColor(Theme.of(context).colorScheme),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                _buildStickyTopBar(context, data, firstHour, lastHour),
+                _buildStickyLeftBar(context, data),
+              ],
             ),
-          _buildStickyTopBar(data, firstHour, lastHour),
-          _buildStickyLeftBar(data, firstHour, lastHour),
+          ),
         ],
       ),
     );
   }
 
-  void _scrollToNow() {
-    setState(() => _selectedDate = DateTime.now());
+  double _visibleGridHeight(int courtCount) =>
+      (_rowHeight + 1 + courtCount * _rowHeight - _verticalOffset).clamp(
+        _rowHeight + 1,
+        double.infinity,
+      );
+
+  Future<void> _scrollToNow() async {
+    final now = DateTime.now();
+    if (!DateUtils.isSameDay(_selectedDate, now)) {
+      setState(() => _selectedDate = now);
+      try {
+        await ref.read(adminCourtGridDataProvider(now).future);
+      } catch (_) {
+        return;
+      }
+      if (!mounted) return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_horizontalController.hasClients) return;
+      if (!mounted || !_horizontalController.hasClients) return;
       final tenant = ref.read(tenantInfoProvider).whenOrNull(data: (d) => d);
       final (firstHour, lastHour) = _hoursForDate(_selectedDate, tenant);
       final x = _currentTimeX(firstHour, lastHour);
@@ -701,6 +752,7 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
         curve: Curves.easeOutCubic,
       );
     });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   double _computeOccupancy(
@@ -724,7 +776,12 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
     return (occupiedMinutes / totalMinutes * 100).clamp(0.0, 100.0);
   }
 
-  Widget _buildLegendBar(AdminCourtGridData data, int firstHour, int lastHour) {
+  Widget _buildLegendBar(
+    BuildContext context,
+    AdminCourtGridData data,
+    int firstHour,
+    int lastHour,
+  ) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final shrink = (_verticalOffset / 80).clamp(0.0, 1.0);
@@ -796,12 +853,18 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
                     ),
                   ),
                 if (_isToday) const Gap(12),
-                _legendChip(_emeraldGreen, 'Pago', colorScheme),
+                _legendChip(_paidColor, 'Pago', colorScheme),
                 const Gap(8),
-                _legendChip(_vibrantOrange, 'Pendiente', colorScheme),
-                const Spacer(),
+                _legendChip(_pendingColor, 'Pendiente', colorScheme),
+                const Gap(8),
                 // Ocupación (cálculo local)
-                _buildOccupancyIndicator(data, firstHour, lastHour),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: _buildOccupancyIndicator(data, firstHour, lastHour),
+                  ),
+                ),
               ],
             ),
           ),
@@ -860,17 +923,14 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
       children: [
         Text(
           'Ocupación: ${occupancy.toStringAsFixed(0)}%',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            color: Colors.white.withValues(alpha: 0.6),
-          ),
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
         ),
       ],
     );
   }
 
   Widget _buildScrollableGrid(
+    BuildContext context,
     AdminCourtGridData data,
     Set<String> debtorIds,
     int firstHour,
@@ -919,7 +979,7 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
                     painter: _HourGuidesPainter(
                       pixelsPerHour: kColumnWidth,
                       hourCount: lastHour - firstHour,
-                      color: Colors.white10,
+                      color: _gridLine(colorScheme),
                     ),
                   ),
                 ),
@@ -933,20 +993,20 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
                     painter: _HalfHourDashedPainter(
                       pixelsPerHour: kColumnWidth,
                       hourCount: lastHour - firstHour,
-                      color: Colors.white.withValues(alpha: 0.04),
+                      color: colorScheme.onSurface,
                     ),
                   ),
                 ),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildHourHeader(colorScheme, firstHour, lastHour),
+                    _buildHourHeader(context, colorScheme, firstHour, lastHour),
                     Container(
                       height: 1,
                       width:
                           _courtLabelWidth +
                           _timelineWidth(firstHour, lastHour),
-                      color: Colors.white10,
+                      color: _gridLine(colorScheme),
                     ),
                     ...List.generate(data.courts.length, (i) {
                       return _buildCourtLane(
@@ -956,6 +1016,7 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
                         data.courts,
                         data.bookings,
                         debtorIds,
+                        context,
                         theme,
                         colorScheme,
                         firstHour,
@@ -967,7 +1028,7 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
                       width:
                           _courtLabelWidth +
                           _timelineWidth(firstHour, lastHour),
-                      color: Colors.white10,
+                      color: _gridLine(colorScheme),
                     ),
                   ],
                 ),
@@ -980,6 +1041,7 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
   }
 
   Widget _buildHourHeader(
+    BuildContext context,
     ColorScheme colorScheme,
     int firstHour,
     int lastHour,
@@ -996,7 +1058,7 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
             bottom: 0,
             width: _courtLabelWidth,
             child: Container(
-              color: _darkBackground,
+              color: _columnColor(context),
               padding: const EdgeInsets.only(left: 12, right: 8),
               alignment: Alignment.centerLeft,
               child: Text(
@@ -1004,7 +1066,7 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: Colors.white.withValues(alpha: 0.85),
+                  color: colorScheme.onSurface,
                   letterSpacing: 0.5,
                 ),
               ),
@@ -1030,7 +1092,10 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
                         height: _rowHeight,
                         decoration: BoxDecoration(
                           border: Border(
-                            right: BorderSide(color: Colors.white10, width: 1),
+                            right: BorderSide(
+                              color: _gridLine(colorScheme),
+                              width: 1,
+                            ),
                           ),
                         ),
                         child: Center(
@@ -1045,8 +1110,8 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                   color: isCurrentHour
-                                      ? Colors.cyanAccent
-                                      : Colors.white.withValues(alpha: 0.75),
+                                      ? _nowColor(colorScheme)
+                                      : colorScheme.onSurface,
                                   letterSpacing: 0.5,
                                 ),
                               ),
@@ -1056,13 +1121,13 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
                                   width: 4,
                                   height: 4,
                                   decoration: BoxDecoration(
-                                    color: Colors.cyanAccent,
+                                    color: _nowColor(colorScheme),
                                     shape: BoxShape.circle,
                                     boxShadow: [
                                       BoxShadow(
-                                        color: Colors.cyanAccent.withValues(
-                                          alpha: 0.8,
-                                        ),
+                                        color: _nowColor(
+                                          colorScheme,
+                                        ).withValues(alpha: 0.8),
                                         blurRadius: 4,
                                       ),
                                     ],
@@ -1090,6 +1155,7 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
     List<TenantCourtModel> courts,
     List<TenantBookingModel> allBookings,
     Set<String> debtorIds,
+    BuildContext context,
     ThemeData theme,
     ColorScheme colorScheme,
     int firstHour,
@@ -1108,7 +1174,7 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
             bottom: 0,
             width: _courtLabelWidth,
             child: Container(
-              color: _darkBackground,
+              color: _columnColor(context),
               padding: const EdgeInsets.only(left: 12, right: 8),
               alignment: Alignment.centerLeft,
               child: Text(
@@ -1132,6 +1198,7 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
               courts,
               allBookings,
               debtorIds,
+              context,
               theme,
               colorScheme,
               firstHour,
@@ -1150,6 +1217,7 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
     List<TenantCourtModel> courts,
     List<TenantBookingModel> allBookings,
     Set<String> debtorIds,
+    BuildContext context,
     ThemeData theme,
     ColorScheme colorScheme,
     int firstHour,
@@ -1165,7 +1233,7 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
             firstHour: firstHour,
             lastHour: lastHour,
             pixelsPerHour: kColumnWidth,
-            gridLineColor: Colors.white10,
+            gridLineColor: _gridLine(colorScheme),
           ),
         ),
         _buildEmptyLaneTapTarget(
@@ -1184,6 +1252,7 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
             allBookings,
             bookings,
             debtorIds.contains(b.student.id),
+            context,
             theme,
             colorScheme,
             firstHour,
@@ -1231,6 +1300,7 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
     List<TenantBookingModel> allBookings,
     List<TenantBookingModel> courtBookings,
     bool hasDebt,
+    BuildContext context,
     ThemeData theme,
     ColorScheme colorScheme,
     int firstHour,
@@ -1242,7 +1312,7 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
     final baseLeft = _leftForTime(start, firstHour);
     final width = _widthForDuration(start, end);
     final isPaid = booking.paymentStatus == 'paid';
-    final sidebarColor = isPaid ? _emeraldGreen : _vibrantOrange;
+    final sidebarColor = isPaid ? _paidColor : _pendingColor;
     final displayName = _studentDisplayName(booking);
     final initial = _initialFromName(displayName);
     final pillWidth = (width - 8).clamp(60.0, double.infinity);
@@ -1523,7 +1593,6 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
                                   fontFamily: 'Inter',
                                   fontWeight: FontWeight.w600,
                                   fontSize: 13,
-                                  color: Colors.white,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -1533,14 +1602,14 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
                               Icon(
                                 Icons.lock_rounded,
                                 size: 14,
-                                color: _emeraldGreen,
+                                color: _paidColor,
                               ),
                             if (booking.isConfirmed) ...[
                               if (isPaid) const SizedBox(width: 4),
                               Icon(
                                 Icons.check_circle_rounded,
                                 size: 14,
-                                color: _emeraldGreen,
+                                color: _paidColor,
                               ),
                             ],
                           ],
@@ -1646,7 +1715,9 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
                             margin: const EdgeInsets.all(2),
                             decoration: BoxDecoration(
                               border: Border.all(
-                                color: Colors.cyanAccent.withValues(alpha: 0.5),
+                                color: _nowColor(
+                                  colorScheme,
+                                ).withValues(alpha: 0.5),
                                 width: 1.5,
                               ),
                               borderRadius: BorderRadius.circular(4),
@@ -1691,14 +1762,10 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
     }
   }
 
-  static const double _dateRowHeight = 36;
   static const double _legendBarHeight = 48;
 
-  double _headerSectionHeight() =>
-      _dateRowHeight +
-      _legendBarHeight * (1 - (_verticalOffset / 80).clamp(0.0, 1.0) * 0.35);
-
   Widget _buildStickyTopBar(
+    BuildContext context,
     AdminCourtGridData data,
     int firstHour,
     int lastHour,
@@ -1707,8 +1774,9 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
 
     if (!showBar) return const SizedBox.shrink();
 
+    final colorScheme = Theme.of(context).colorScheme;
     return Positioned(
-      top: _headerSectionHeight(),
+      top: 0,
       left: 0,
       right: 0,
       height: _rowHeight,
@@ -1718,8 +1786,10 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
             filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.black45,
-                border: Border(bottom: BorderSide(color: Colors.white10)),
+                color: _columnColor(context),
+                border: Border(
+                  bottom: BorderSide(color: _gridLine(colorScheme)),
+                ),
               ),
               child: Transform.translate(
                 offset: Offset(-_horizontalOffset, 0),
@@ -1735,7 +1805,7 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: Colors.white.withValues(alpha: 0.85),
+                            color: colorScheme.onSurface,
                             letterSpacing: 0.5,
                           ),
                         ),
@@ -1748,9 +1818,12 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
                       return Container(
                         width: kColumnWidth,
                         height: _rowHeight,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           border: Border(
-                            right: BorderSide(color: Colors.white10, width: 1),
+                            right: BorderSide(
+                              color: _gridLine(colorScheme),
+                              width: 1,
+                            ),
                           ),
                         ),
                         child: Center(
@@ -1765,8 +1838,8 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                   color: isCurrentHour
-                                      ? Colors.cyanAccent
-                                      : Colors.white.withValues(alpha: 0.75),
+                                      ? _nowColor(colorScheme)
+                                      : colorScheme.onSurface,
                                   letterSpacing: 0.5,
                                 ),
                               ),
@@ -1776,13 +1849,13 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
                                   width: 4,
                                   height: 4,
                                   decoration: BoxDecoration(
-                                    color: Colors.cyanAccent,
+                                    color: _nowColor(colorScheme),
                                     shape: BoxShape.circle,
                                     boxShadow: [
                                       BoxShadow(
-                                        color: Colors.cyanAccent.withValues(
-                                          alpha: 0.8,
-                                        ),
+                                        color: _nowColor(
+                                          colorScheme,
+                                        ).withValues(alpha: 0.8),
                                         blurRadius: 4,
                                       ),
                                     ],
@@ -1803,74 +1876,81 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
     );
   }
 
-  Widget _buildStickyLeftBar(
-    AdminCourtGridData data,
-    int firstHour,
-    int lastHour,
-  ) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+  Widget _buildStickyLeftBar(BuildContext context, AdminCourtGridData data) {
+    final colorScheme = Theme.of(context).colorScheme;
     final showBar = _horizontalOffset > 4;
 
     if (!showBar) return const SizedBox.shrink();
 
     return Positioned(
-      top: _headerSectionHeight(),
+      key: const Key('court-grid-sticky-column'),
+      top: 0,
       left: 0,
-      bottom: 0,
+      height: _visibleGridHeight(data.courts.length),
       width: _courtLabelWidth,
       child: IgnorePointer(
-        child: ClipRect(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-            child: Container(
-              decoration: BoxDecoration(
-                color: _darkBackground.withValues(alpha: 0.95),
-                border: Border(right: BorderSide(color: Colors.white10)),
-              ),
-              child: Transform.translate(
-                offset: Offset(0, -_verticalOffset),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      height: _rowHeight,
-                      width: _courtLabelWidth,
-                      child: Center(
-                        child: Text(
-                          'Cancha',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: colorScheme.onSurfaceVariant,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                    ...data.courts.map(
-                      (court) => SizedBox(
-                        height: _rowHeight,
-                        width: _courtLabelWidth,
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 12, right: 8),
-                            child: Text(
-                              court.name,
-                              style: _courtNameStyle,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.left,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+        child: Container(
+          decoration: BoxDecoration(
+            color: _columnColor(context),
+            border: Border(right: BorderSide(color: _gridLine(colorScheme))),
+          ),
+          child: Column(
+            children: [
+              Container(
+                height: _rowHeight + 1,
+                width: _courtLabelWidth,
+                padding: const EdgeInsets.only(left: 12, right: 8),
+                alignment: Alignment.centerLeft,
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: _gridLine(colorScheme)),
+                  ),
+                ),
+                child: Text(
+                  'Cancha',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: colorScheme.onSurface,
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ),
-            ),
+              Expanded(
+                child: ClipRect(
+                  child: OverflowBox(
+                    alignment: Alignment.topLeft,
+                    maxHeight: double.infinity,
+                    child: Transform.translate(
+                      offset: Offset(0, -_verticalOffset),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ...data.courts.map(
+                            (court) => Container(
+                              height: _rowHeight,
+                              width: _courtLabelWidth,
+                              padding: const EdgeInsets.only(
+                                left: 12,
+                                right: 8,
+                              ),
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                court.name,
+                                style: _courtNameStyle,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.left,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1996,10 +2076,7 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
             const Gap(12),
             TextField(
               controller: reasonController,
-              decoration: const InputDecoration(
-                labelText: 'Motivo (opcional)',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: 'Motivo (opcional)'),
               maxLines: 2,
             ),
           ],
@@ -2011,7 +2088,10 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: colorScheme.error),
+            style: FilledButton.styleFrom(
+              backgroundColor: colorScheme.error,
+              foregroundColor: colorScheme.onError,
+            ),
             child: const Text('Cancelar reserva'),
           ),
         ],

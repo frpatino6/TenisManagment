@@ -12,6 +12,8 @@ import '../../domain/repositories/tenant_admin_repository.dart';
 import '../widgets/manual_collection_dialog.dart';
 import '../../domain/models/tenant_debt_report_model.dart';
 import '../providers/tenant_admin_provider.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
+import '../widgets/tenant_booking_card.dart';
 
 /// Screen for creating a new booking from the admin grid
 class TenantBookingCreationScreen extends ConsumerStatefulWidget {
@@ -42,6 +44,7 @@ class _TenantBookingCreationScreenState
   int _durationMinutes = 60;
   String _paymentMethod = 'wallet'; // 'wallet' or 'external'
   bool _isCreating = false;
+  final _bodyKey = GlobalKey();
 
   @override
   void dispose() {
@@ -54,57 +57,60 @@ class _TenantBookingCreationScreenState
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final studentsAsync = ref.watch(tenantStudentsProvider);
     final debtAsync = ref.watch(debtReportProvider);
 
-    return Scaffold(
-      backgroundColor: colorScheme.surface,
-      appBar: AppBar(title: const Text('Nueva Reserva')),
-      body: Stack(
-        children: [
-          Column(
+    return FrostedScaffold(
+      title: const Text('Nueva Reserva'),
+      body: Builder(
+        key: _bodyKey,
+        builder: (context) {
+          final theme = Theme.of(context);
+          return Stack(
             children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _buildInfoCard(theme),
-                      const Gap(16),
-                      _buildStudentSearch(theme, studentsAsync, debtAsync),
-                      const Gap(16),
-                      _buildDurationSelector(theme),
-                      const Gap(16),
-                      _buildPaymentMethodSelector(theme),
-                      if (_selectedStudent != null) ...[
-                        const Gap(16),
-                        _buildValidationWarnings(theme, debtAsync),
-                      ],
-                    ],
+              Column(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildInfoCard(theme),
+                          const Gap(16),
+                          _buildStudentSearch(theme, studentsAsync, debtAsync),
+                          const Gap(16),
+                          _buildDurationSelector(theme),
+                          const Gap(16),
+                          _buildPaymentMethodSelector(theme),
+                          if (_selectedStudent != null) ...[
+                            const Gap(16),
+                            _buildValidationWarnings(context, debtAsync),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  _buildBottomBar(theme),
+                ],
+              ),
+              if (_isCreating)
+                Positioned.fill(
+                  child: Container(
+                    color: theme.colorScheme.surface.withValues(alpha: 0.85),
+                    child: const LoadingWidget(message: 'Creando reserva...'),
                   ),
                 ),
-              ),
-              _buildBottomBar(theme),
             ],
-          ),
-          if (_isCreating)
-            Positioned.fill(
-              child: Container(
-                color: colorScheme.surface.withValues(alpha: 0.85),
-                child: const LoadingWidget(message: 'Creando reserva...'),
-              ),
-            ),
-        ],
+          );
+        },
       ),
     );
   }
 
   Widget _buildInfoCard(ThemeData theme) {
     final colorScheme = theme.colorScheme;
-    return Card(
+    return FrostedSurface(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -114,7 +120,12 @@ class _TenantBookingCreationScreenState
               children: [
                 Icon(Icons.sports_tennis, size: 20, color: colorScheme.primary),
                 const Gap(8),
-                Text(widget.courtName, style: theme.textTheme.titleLarge),
+                Expanded(
+                  child: Text(
+                    widget.courtName,
+                    style: theme.textTheme.titleLarge,
+                  ),
+                ),
               ],
             ),
             const Gap(12),
@@ -163,7 +174,7 @@ class _TenantBookingCreationScreenState
     AsyncValue<TenantDebtReportModel> debtAsync,
   ) {
     final colorScheme = theme.colorScheme;
-    return Card(
+    return FrostedSurface(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -292,7 +303,7 @@ class _TenantBookingCreationScreenState
   }
 
   Widget _buildDurationSelector(ThemeData theme) {
-    return Card(
+    return FrostedSurface(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -325,9 +336,7 @@ class _TenantBookingCreationScreenState
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            color: isSelected
-                ? colorScheme.primaryContainer
-                : colorScheme.surfaceContainerHighest,
+            color: isSelected ? colorScheme.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: isSelected
@@ -341,8 +350,8 @@ class _TenantBookingCreationScreenState
               style: theme.textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.w600,
                 color: isSelected
-                    ? colorScheme.onPrimaryContainer
-                    : colorScheme.onSurfaceVariant,
+                    ? colorScheme.onPrimary
+                    : colorScheme.onSurface,
               ),
             ),
           ),
@@ -352,7 +361,7 @@ class _TenantBookingCreationScreenState
   }
 
   Widget _buildPaymentMethodSelector(ThemeData theme) {
-    return Card(
+    return FrostedSurface(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -443,9 +452,10 @@ class _TenantBookingCreationScreenState
   }
 
   Widget _buildValidationWarnings(
-    ThemeData theme,
+    BuildContext context,
     AsyncValue<TenantDebtReportModel> debtAsync,
   ) {
+    final theme = Theme.of(context);
     final warnings = <Widget>[];
 
     // Check debt
@@ -464,8 +474,7 @@ class _TenantBookingCreationScreenState
           theme,
           'El jugador tiene deuda pendiente',
           Icons.warning_amber_rounded,
-          theme.colorScheme.tertiaryContainer,
-          theme.colorScheme.onTertiaryContainer,
+          tenantToneColor(context, Colors.orange),
         ),
       );
     }
@@ -480,8 +489,7 @@ class _TenantBookingCreationScreenState
             'Saldo insuficiente en el monedero (\$${_selectedStudent!.balance.toStringAsFixed(0)}). '
             'El costo es \$${price.toStringAsFixed(0)}',
             Icons.error_outline,
-            theme.colorScheme.errorContainer,
-            theme.colorScheme.onErrorContainer,
+            theme.colorScheme.error,
           ),
         );
       }
@@ -502,15 +510,10 @@ class _TenantBookingCreationScreenState
     ThemeData theme,
     String message,
     IconData icon,
-    Color bgColor,
     Color textColor,
   ) {
-    return Container(
+    return FrostedSurface(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(8),
-      ),
       child: Row(
         children: [
           Icon(icon, size: 20, color: textColor),
@@ -530,7 +533,6 @@ class _TenantBookingCreationScreenState
   }
 
   Widget _buildBottomBar(ThemeData theme) {
-    final colorScheme = theme.colorScheme;
     final price = (widget.courtPrice / 60) * _durationMinutes;
     final hasEnoughBalance = _selectedStudent == null
         ? false
@@ -542,16 +544,17 @@ class _TenantBookingCreationScreenState
     final canCreate =
         _selectedStudent != null && !_isCreating && !walletBlocked;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        border: Border(top: BorderSide(color: colorScheme.outlineVariant)),
-      ),
-      child: SafeArea(
+    return SafeArea(
+      top: false,
+      child: FrostedSurface(
+        margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        padding: const EdgeInsets.all(12),
         child: ElevatedButton(
           onPressed: canCreate ? _createBooking : null,
-          child: const Text('Confirmar Reserva'),
+          child: const SizedBox(
+            width: double.infinity,
+            child: Text('Confirmar Reserva', textAlign: TextAlign.center),
+          ),
         ),
       ),
     );
@@ -563,7 +566,7 @@ class _TenantBookingCreationScreenState
     double price,
   ) async {
     final collection = await showManualCollectionDialog(
-      context,
+      _bodyKey.currentContext ?? context,
       title: 'Registrar cobro',
       message:
           'Registra el cobro de ${CurrencyUtils.format(price)} a ${_selectedStudent!.name}. Si cancelas, la reserva queda con pago pendiente.',

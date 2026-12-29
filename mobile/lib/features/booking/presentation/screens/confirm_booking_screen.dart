@@ -8,6 +8,9 @@ import '../../../../core/constants/timeouts.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../../domain/models/schedule_model.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
+import '../widgets/booking_frosted.dart';
+import '../../../../core/widgets/frosted_palette_provider.dart';
 import '../providers/booking_provider.dart';
 import '../../../payment/presentation/widgets/payment_dialog.dart';
 import '../../../student/presentation/providers/student_provider.dart';
@@ -157,7 +160,6 @@ class _ConfirmBookingScreenState extends ConsumerState<ConfirmBookingScreen> {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 content: Text('¡Reserva confirmada automáticamente!'),
-                backgroundColor: Colors.green,
               ),
             );
             context.go('/home');
@@ -205,7 +207,7 @@ class _ConfirmBookingScreenState extends ConsumerState<ConfirmBookingScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('¡Clase reservada exitosamente!'),
-          backgroundColor: Colors.green,
+
           duration: Timeouts.snackbarSuccess,
         ),
       );
@@ -223,7 +225,10 @@ class _ConfirmBookingScreenState extends ConsumerState<ConfirmBookingScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(FriendlyErrorMessage.from(error)),
-          backgroundColor: Colors.red,
+          backgroundColor: bookingErrorColor(
+            context,
+            ref.read(frostedPaletteProvider),
+          ),
         ),
       );
     }
@@ -233,330 +238,347 @@ class _ConfirmBookingScreenState extends ConsumerState<ConfirmBookingScreen> {
   Widget build(BuildContext context) {
     final isSuspended = ref.watch(currentTenantSuspendedProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Confirmar Reserva')),
-      body: Stack(
-        children: [
-          SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (isSuspended) ...[
-                  const TenantSuspendedBanner(
-                    message: AppStrings.clubSuspendedActionsDisabled,
-                  ),
-                  const SizedBox(height: 16),
-                ],
-                // Header card
-                Card(
-                  elevation: 2,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Detalles de la Reserva',
-                          style: GoogleFonts.outfit(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        _buildDetailRow(
-                          Icons.person,
-                          'Profesor',
-                          widget.professorName,
-                        ),
-                        const SizedBox(height: 12),
-                        _buildDetailRow(
-                          Icons.business,
-                          'Centro',
-                          widget.tenantName,
-                        ),
-                        const SizedBox(height: 12),
-                        _buildDetailRow(
-                          Icons.calendar_today,
-                          'Fecha',
-                          widget.schedule.formattedDate,
-                        ),
-                        const SizedBox(height: 12),
-                        _buildDetailRow(
-                          Icons.access_time,
-                          'Horario',
-                          widget.schedule.timeRange,
-                        ),
-                        if (widget.schedule.courtName != null) ...[
-                          const SizedBox(height: 12),
-                          _buildDetailRow(
-                            Icons.stadium,
-                            'Cancha',
-                            widget.schedule.courtName!,
-                          ),
-                        ],
-                        if (widget.schedule.notes != null &&
-                            widget.schedule.notes!.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 12),
-                            child: _buildDetailRow(
-                              Icons.note,
-                              'Notas',
-                              widget.schedule.notes!,
+    return FrostedScaffold(
+      title: const Text('Confirmar Reserva'),
+      body: Builder(
+        builder: (context) => Stack(
+          children: [
+            SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (isSuspended) ...[
+                    const TenantSuspendedBanner(
+                      message: AppStrings.clubSuspendedActionsDisabled,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  // Header card
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Detalles de la Reserva',
+                            style: GoogleFonts.outfit(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                // Price card
-                Card(
-                  elevation: 2,
-                  color: Theme.of(context).colorScheme.primaryContainer,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Precio',
-                          style: GoogleFonts.outfit(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+                          const SizedBox(height: 16),
+                          _buildDetailRow(
+                            context,
+                            Icons.person,
+                            'Profesor',
+                            widget.professorName,
                           ),
-                        ),
-                        Text(
-                          CurrencyUtils.format(_price),
-                          style: GoogleFonts.outfit(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).colorScheme.primary,
+                          const SizedBox(height: 12),
+                          _buildDetailRow(
+                            context,
+                            Icons.business,
+                            'Centro',
+                            widget.tenantName,
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 32),
-                // Action buttons
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: _isSyncing ? null : () => context.pop(),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                        ),
-                        child: const Text('Cancelar'),
+                          const SizedBox(height: 12),
+                          _buildDetailRow(
+                            context,
+                            Icons.calendar_today,
+                            'Fecha',
+                            widget.schedule.formattedDate,
+                          ),
+                          const SizedBox(height: 12),
+                          _buildDetailRow(
+                            context,
+                            Icons.access_time,
+                            'Horario',
+                            widget.schedule.timeRange,
+                          ),
+                          if (widget.schedule.courtName != null) ...[
+                            const SizedBox(height: 12),
+                            _buildDetailRow(
+                              context,
+                              Icons.stadium,
+                              'Cancha',
+                              widget.schedule.courtName!,
+                            ),
+                          ],
+                          if (widget.schedule.notes != null &&
+                              widget.schedule.notes!.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: _buildDetailRow(
+                                context,
+                                Icons.note,
+                                'Notas',
+                                widget.schedule.notes!,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      flex: 2,
-                      child: Consumer(
-                        builder: (context, ref, child) {
-                          final isSuspended = ref.watch(
-                            currentTenantSuspendedProvider,
-                          );
-                          if (isSuspended) {
-                            return const ElevatedButton(
-                              onPressed: null,
-                              child: Text('Confirmar Reserva'),
+                  ),
+                  const SizedBox(height: 24),
+                  // Price card
+                  Card(
+                    color: Theme.of(context).colorScheme.primaryContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Precio',
+                            style: GoogleFonts.outfit(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Text(
+                            CurrencyUtils.format(_price),
+                            style: GoogleFonts.outfit(
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  // Action buttons
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _isSyncing ? null : () => context.pop(),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                          ),
+                          child: const Text('Cancelar'),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        flex: 2,
+                        child: Consumer(
+                          builder: (context, ref, child) {
+                            final isSuspended = ref.watch(
+                              currentTenantSuspendedProvider,
                             );
-                          }
-                          final studentInfoAsync = ref.watch(
-                            studentInfoProvider,
-                          );
-                          // Watch tenant to rebuild when config refreshes
-                          ref.watch(currentTenantProvider);
+                            if (isSuspended) {
+                              return const ElevatedButton(
+                                onPressed: null,
+                                child: Text('Confirmar Reserva'),
+                              );
+                            }
+                            final studentInfoAsync = ref.watch(
+                              studentInfoProvider,
+                            );
+                            // Watch tenant to rebuild when config refreshes
+                            ref.watch(currentTenantProvider);
 
-                          return studentInfoAsync.when(
-                            data: (info) {
-                              final balance =
-                                  (info['balance'] as num?)?.toDouble() ?? 0.0;
-                              final isInsufficient = balance < _price;
-                              final missingAmount = _price - balance;
+                            return studentInfoAsync.when(
+                              data: (info) {
+                                final balance =
+                                    (info['balance'] as num?)?.toDouble() ??
+                                    0.0;
+                                final isInsufficient = balance < _price;
+                                final missingAmount = _price - balance;
 
-                              if (isInsufficient && _hasWompiConfigured) {
-                                return ElevatedButton.icon(
-                                  onPressed: () => showDialog(
-                                    context: context,
-                                    builder: (_) => PaymentDialog(
-                                      initialAmount: missingAmount,
-                                      bookingData: {
-                                        'scheduleId': widget.schedule.id,
-                                        'serviceType': 'individual_class',
-                                        'price': _price,
-                                      },
-                                      redirectUrl: AppConfig.paymentRedirectUrl,
-                                      onPaymentStart: () {
-                                        if (!mounted) return;
-                                        setState(() {
-                                          _isSyncing = true;
-                                        });
-                                      },
-                                      onPaymentComplete: () {
-                                        if (!mounted) return;
-                                        setState(() {
-                                          _shouldAutoConfirm = true;
-                                        });
-                                        _startPaymentPolling();
-                                        // Refresh data after payment
-                                        Future.delayed(
-                                          const Duration(seconds: 2),
-                                          () {
-                                            if (context.mounted) {
-                                              ref.invalidate(
-                                                studentInfoProvider,
-                                              );
-                                              ref.invalidate(
-                                                myBookingsProvider,
-                                              );
-                                            }
-                                          },
-                                        );
-                                      },
-                                      onPaymentFailed: () {
-                                        if (!mounted) return;
-                                        _pollingTimer?.cancel();
-                                        setState(() {
-                                          _shouldAutoConfirm = false;
-                                          _isSyncing = false;
-                                        });
-                                        ScaffoldMessenger.of(
-                                          context,
-                                        ).showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                              'El pago no fue aprobado. Intenta nuevamente.',
+                                if (isInsufficient && _hasWompiConfigured) {
+                                  return ElevatedButton.icon(
+                                    onPressed: () => showDialog(
+                                      context: context,
+                                      builder: (_) => PaymentDialog(
+                                        initialAmount: missingAmount,
+                                        bookingData: {
+                                          'scheduleId': widget.schedule.id,
+                                          'serviceType': 'individual_class',
+                                          'price': _price,
+                                        },
+                                        redirectUrl:
+                                            AppConfig.paymentRedirectUrl,
+                                        onPaymentStart: () {
+                                          if (!mounted) return;
+                                          setState(() {
+                                            _isSyncing = true;
+                                          });
+                                        },
+                                        onPaymentComplete: () {
+                                          if (!mounted) return;
+                                          setState(() {
+                                            _shouldAutoConfirm = true;
+                                          });
+                                          _startPaymentPolling();
+                                          // Refresh data after payment
+                                          Future.delayed(
+                                            const Duration(seconds: 2),
+                                            () {
+                                              if (context.mounted) {
+                                                ref.invalidate(
+                                                  studentInfoProvider,
+                                                );
+                                                ref.invalidate(
+                                                  myBookingsProvider,
+                                                );
+                                              }
+                                            },
+                                          );
+                                        },
+                                        onPaymentFailed: () {
+                                          if (!mounted) return;
+                                          _pollingTimer?.cancel();
+                                          setState(() {
+                                            _shouldAutoConfirm = false;
+                                            _isSyncing = false;
+                                          });
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                'El pago no fue aprobado. Intenta nuevamente.',
+                                              ),
+                                              backgroundColor:
+                                                  bookingErrorColor(
+                                                    context,
+                                                    ref.read(
+                                                      frostedPaletteProvider,
+                                                    ),
+                                                  ),
+                                              duration: Timeouts.snackbarError,
                                             ),
-                                            backgroundColor: Colors.red,
-                                            duration: Timeouts.snackbarError,
-                                          ),
-                                        );
-                                      },
-                                      onPaymentPending: () {
-                                        if (!mounted) return;
-                                        _pollingTimer?.cancel();
-                                        setState(() {
-                                          _shouldAutoConfirm = false;
-                                          _isSyncing = false;
-                                        });
-                                        ScaffoldMessenger.of(
-                                          context,
-                                        ).showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                              'Pago en verificación. Revisa tu saldo en breve.',
+                                          );
+                                        },
+                                        onPaymentPending: () {
+                                          if (!mounted) return;
+                                          _pollingTimer?.cancel();
+                                          setState(() {
+                                            _shouldAutoConfirm = false;
+                                            _isSyncing = false;
+                                          });
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                'Pago en verificación. Revisa tu saldo en breve.',
+                                              ),
+                                              duration: Timeouts.snackbarInfo,
                                             ),
-                                            backgroundColor: Colors.orange,
-                                            duration: Timeouts.snackbarInfo,
-                                          ),
-                                        );
-                                      },
+                                          );
+                                        },
+                                      ),
                                     ),
-                                  ),
+                                    style: ElevatedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 16,
+                                      ),
+                                    ),
+                                    icon: const Icon(Icons.add_card),
+                                    label: const Text('Recargar y Reservar'),
+                                  );
+                                }
+
+                                return ElevatedButton(
+                                  onPressed: _isSyncing
+                                      ? null
+                                      : _confirmBooking,
                                   style: ElevatedButton.styleFrom(
                                     padding: const EdgeInsets.symmetric(
                                       vertical: 16,
                                     ),
-                                    backgroundColor: Colors.orange,
                                   ),
-                                  icon: const Icon(Icons.add_card),
-                                  label: const Text('Recargar y Reservar'),
+                                  child: _isBooking
+                                      ? const SizedBox(
+                                          height: 20,
+                                          width: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Text('Confirmar Reserva'),
                                 );
-                              }
-
-                              return ElevatedButton(
-                                onPressed: _isSyncing ? null : _confirmBooking,
-                                style: ElevatedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 16,
-                                  ),
-                                ),
-                                child: _isBooking
-                                    ? const SizedBox(
-                                        height: 20,
-                                        width: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          valueColor:
-                                              AlwaysStoppedAnimation<Color>(
-                                                Colors.white,
-                                              ),
-                                        ),
-                                      )
-                                    : const Text('Confirmar Reserva'),
-                              );
-                            },
-                            loading: () => const Center(
-                              child: CircularProgressIndicator(),
-                            ),
-                            error: (error, stack) =>
-                                Center(child: Text('Error: $error')),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          if (_isSyncing)
-            Positioned.fill(
-              child: Container(
-                color: Colors.black.withValues(alpha: 0.7),
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                      const SizedBox(height: 20),
-                      Text(
-                        'Procesando reserva...',
-                        style: GoogleFonts.outfit(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Estamos sincronizando con el servidor',
-                        style: GoogleFonts.outfit(
-                          color: Colors.white70,
-                          fontSize: 14,
+                              },
+                              loading: () => const Center(
+                                child: CircularProgressIndicator(),
+                              ),
+                              error: (error, stack) => BookingSectionTitle(
+                                child: Text('Error: $error'),
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ],
                   ),
-                ),
+                ],
               ),
             ),
-        ],
+            if (_isSyncing)
+              Positioned.fill(
+                child: Container(
+                  color: Colors.black.withValues(alpha: 0.7),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const CircularProgressIndicator(
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Text(
+                          'Procesando reserva...',
+                          style: GoogleFonts.outfit(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Estamos sincronizando con el servidor',
+                          style: GoogleFonts.outfit(
+                            color: Colors.white70,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildDetailRow(IconData icon, String label, String value) {
+  Widget _buildDetailRow(
+    BuildContext context,
+    IconData icon,
+    String label,
+    String value,
+  ) {
     return Row(
       children: [
-        Icon(icon, size: 20, color: Colors.grey.shade600),
+        Icon(
+          icon,
+          size: 20,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                label,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: Colors.grey.shade600),
-              ),
+              Text(label, style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: 2),
               Text(
                 value,

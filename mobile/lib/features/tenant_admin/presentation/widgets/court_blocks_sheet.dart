@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../../../core/widgets/error_widget.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../domain/models/court_block_model.dart';
@@ -154,10 +155,7 @@ class _CourtBlocksSheetState extends ConsumerState<CourtBlocksSheet> {
             TextField(
               controller: _reasonController,
               maxLength: 500,
-              decoration: const InputDecoration(
-                labelText: 'Motivo',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: 'Motivo'),
             ),
             if (form.errorMessage != null) ...[
               const Gap(8),
@@ -229,25 +227,31 @@ class _CourtBlocksSheetState extends ConsumerState<CourtBlocksSheet> {
                 return Column(
                   children: blocks
                       .map(
-                        (block) => ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: Icon(
-                            Icons.block,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                          title: Text(
-                            '${_format.format(block.startTime)} - ${_format.format(block.endTime)}',
-                          ),
-                          subtitle: Text(
-                            block.reason.isEmpty ? 'Sin motivo' : block.reason,
-                          ),
-                          trailing: IconButton(
-                            tooltip: 'Eliminar bloqueo',
-                            icon: Icon(
-                              Icons.delete_outline,
-                              color: colorScheme.error,
+                        (block) => FrostedSurface(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.only(left: 12),
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(
+                              Icons.block,
+                              color: colorScheme.onSurfaceVariant,
                             ),
-                            onPressed: () => _delete(block),
+                            title: Text(
+                              '${_format.format(block.startTime)} - ${_format.format(block.endTime)}',
+                            ),
+                            subtitle: Text(
+                              block.reason.isEmpty
+                                  ? 'Sin motivo'
+                                  : block.reason,
+                            ),
+                            trailing: IconButton(
+                              tooltip: 'Eliminar bloqueo',
+                              icon: Icon(
+                                Icons.delete_outline,
+                                color: colorScheme.error,
+                              ),
+                              onPressed: () => _delete(block),
+                            ),
                           ),
                         ),
                       )

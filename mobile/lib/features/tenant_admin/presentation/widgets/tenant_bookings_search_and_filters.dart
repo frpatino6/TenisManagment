@@ -33,14 +33,6 @@ class TenantBookingsSearchAndFilters extends ConsumerWidget {
                       },
                     )
                   : null,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
-              filled: true,
-              fillColor: Theme.of(
-                context,
-              ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
             ),
             onChanged: (v) =>
                 ref.read(bookingStudentSearchProvider.notifier).set(v),
@@ -120,10 +112,6 @@ class _FilterChip extends StatelessWidget {
       onSelected: (s) {
         if (s) onSelected(value);
       },
-      selectedColor: Theme.of(
-        context,
-      ).colorScheme.primary.withValues(alpha: 0.2),
-      checkmarkColor: Theme.of(context).colorScheme.primary,
     );
   }
 }

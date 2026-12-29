@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tennis_management/core/config/app_config.dart';
 import 'package:tennis_management/core/providers/tenant_provider.dart';
+import 'package:tennis_management/core/widgets/frosted_palette_provider.dart';
+import 'package:tennis_management/core/widgets/frosted_scaffold.dart';
 import 'package:tennis_management/features/booking/domain/models/booking_model.dart';
 import 'package:tennis_management/features/booking/domain/models/court_model.dart';
 import 'package:tennis_management/features/booking/presentation/providers/booking_provider.dart';
@@ -46,6 +49,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          frostedPaletteProvider.overrideWithValue(FrostedPalette.student),
           tenantNotifierProvider.overrideWith(TestTenantNotifier.new),
           hasTenantProvider.overrideWith((ref) => true),
           currentTenantProvider.overrideWith((ref) async => testTenant),
@@ -131,6 +135,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          frostedPaletteProvider.overrideWithValue(FrostedPalette.student),
           tenantNotifierProvider.overrideWith(TestTenantNotifier.new),
           hasTenantProvider.overrideWith((ref) => true),
           currentTenantProvider.overrideWith((ref) async => testTenant),
@@ -216,6 +221,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          frostedPaletteProvider.overrideWithValue(FrostedPalette.student),
           tenantNotifierProvider.overrideWith(TestTenantNotifier.new),
           hasTenantProvider.overrideWith((ref) => true),
           currentTenantProvider.overrideWith((ref) async => testTenant),
@@ -301,6 +307,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          frostedPaletteProvider.overrideWithValue(FrostedPalette.student),
           tenantNotifierProvider.overrideWith(TestTenantNotifier.new),
           hasTenantProvider.overrideWith((ref) => true),
           currentTenantProvider.overrideWith((ref) async => testTenant),
@@ -375,6 +382,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          frostedPaletteProvider.overrideWithValue(FrostedPalette.student),
           tenantNotifierProvider.overrideWith(TestTenantNotifier.new),
           hasTenantProvider.overrideWith((ref) => true),
           currentTenantProvider.overrideWith((ref) async => suspendedTenant),
@@ -421,6 +429,51 @@ void main() {
 
       await tester.pumpWidget(Container());
       container.dispose();
+    });
+
+    testWidgets('keeps the court name on one line on a phone', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.625;
+      addTearDown(tester.view.reset);
+      final court = CourtModel(
+        id: 'court-1',
+        name: 'Cancha Central',
+        type: 'tennis',
+        pricePerHour: 120000,
+        features: ['techada', 'iluminación', 'vestuarios'],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            frostedPaletteProvider.overrideWithValue(FrostedPalette.student),
+            tenantNotifierProvider.overrideWith(TestTenantNotifier.new),
+            hasTenantProvider.overrideWith((ref) => true),
+            currentTenantProvider.overrideWith((ref) async => null),
+            courtsProvider.overrideWith((ref) async => [court]),
+          ],
+          child: const MaterialApp(home: BookCourtScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final name = tester.renderObject<RenderParagraph>(
+        find.text('Cancha Central'),
+      );
+      expect(
+        name
+            .getBoxesForSelection(
+              const TextSelection(baseOffset: 0, extentOffset: 14),
+            )
+            .map((box) => box.top)
+            .toSet(),
+        hasLength(1),
+      );
+      final wrap = tester.widget<Wrap>(
+        find.ancestor(of: find.text('techada'), matching: find.byType(Wrap)),
+      );
+      expect(wrap.runSpacing, 8);
+      expect(tester.takeException(), isNull);
     });
   });
 }

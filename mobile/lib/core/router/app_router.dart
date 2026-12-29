@@ -29,6 +29,7 @@ import '../../features/settings/presentation/screens/theme_settings_screen.dart'
 import '../../features/tenant/presentation/screens/select_tenant_screen.dart';
 import '../../features/tenant_admin/presentation/screens/tenant_admin_home_screen.dart';
 import '../../features/tenant_admin/presentation/screens/tenant_config_screen.dart';
+import '../../features/tenant_admin/presentation/screens/onboarding_screen.dart';
 import '../../features/tenant_admin/presentation/screens/tenant_payment_settings_screen.dart';
 import '../../features/tenant_admin/presentation/screens/tenant_professors_list_screen.dart';
 import '../../features/tenant_admin/presentation/screens/tenant_invite_professor_screen.dart';
@@ -197,6 +198,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const ProfessorHomeScreen(),
       ),
       GoRoute(
+        path: '/tenant-admin/onboarding',
+        name: 'tenant-admin-onboarding',
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
         path: '/tenant-admin-home',
         name: 'tenant-admin-home',
         builder: (context, state) => const TenantAdminHomeScreen(),
@@ -204,7 +210,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'config',
             name: 'tenant-admin-config',
-            builder: (context, state) => const TenantConfigScreen(),
+            builder: (context, state) => TenantConfigScreen(
+              initialSection: state.uri.queryParameters['section'],
+            ),
           ),
           GoRoute(
             path: 'payment-settings',

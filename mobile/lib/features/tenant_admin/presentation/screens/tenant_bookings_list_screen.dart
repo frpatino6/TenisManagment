@@ -10,6 +10,10 @@ import '../widgets/tenant_booking_card.dart';
 import '../widgets/tenant_bookings_list_header.dart';
 import '../widgets/tenant_bookings_pagination_footer.dart';
 import '../widgets/tenant_bookings_search_and_filters.dart';
+import '../../../../core/widgets/error_widget.dart';
+import '../../../../core/widgets/loading_widget.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
+import '../../../booking/presentation/widgets/booking_frosted.dart';
 
 class TenantBookingsListScreen extends PaginatedListScreen<TenantBookingModel> {
   const TenantBookingsListScreen({super.key});
@@ -27,6 +31,56 @@ class _TenantBookingsListScreenState
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dataAsync = watchData();
+    return FrostedScaffold(
+      title: Text(getTitle(context)),
+      actions: appBarActions(context),
+      body: Builder(
+        builder: (context) => Column(
+          children: [
+            buildSearchAndFilters(context),
+            Expanded(
+              child: dataAsync.when(
+                data: (items) {
+                  if (items.isEmpty) {
+                    return BookingStatePanel(
+                      child: Text(
+                        emptyMessage,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyLarge,
+                      ),
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ?buildListHeader(context, items),
+                      Expanded(
+                        child: ListView.builder(
+                          itemCount: items.length,
+                          padding: listPadding,
+                          itemBuilder: (context, index) =>
+                              buildListItem(context, items[index]),
+                        ),
+                      ),
+                      ?buildPaginationFooter(context),
+                    ],
+                  );
+                },
+                loading: () => const LoadingWidget(),
+                error: (error, stack) => BookingStatePanel(
+                  child: AppErrorWidget.fromError(error, onRetry: onRetry),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override

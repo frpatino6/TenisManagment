@@ -4,6 +4,7 @@ import 'package:gap/gap.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../../payment/presentation/widgets/payment_dialog.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/utils/friendly_error_message.dart';
@@ -94,117 +95,122 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
     // Watch tenant to rebuild when config refreshes
     ref.watch(currentTenantProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Mi Balance',
-          style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () => ref.invalidate(studentInfoProvider),
-          ),
-        ],
+    return FrostedScaffold(
+      title: Text(
+        'Mi Balance',
+        style: GoogleFonts.inter(fontWeight: FontWeight.w600),
       ),
-      body: Stack(
-        children: [
-          studentInfoAsync.when(
-            data: (studentInfo) {
-              final currentBalance =
-                  (studentInfo['balance'] as num?)?.toDouble() ?? 0.0;
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.refresh),
+          onPressed: () => ref.invalidate(studentInfoProvider),
+        ),
+      ],
+      body: Builder(
+        builder: (context) => Stack(
+          children: [
+            studentInfoAsync.when(
+              data: (studentInfo) {
+                final currentBalance =
+                    (studentInfo['balance'] as num?)?.toDouble() ?? 0.0;
 
-              // Hide overlay if balance changed after syncing
-              if (isSyncing &&
-                  _previousBalance != null &&
-                  currentBalance != _previousBalance) {
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (mounted) {
-                    setState(() {
-                      ref.read(balanceSyncProvider.notifier).stop();
-                      _previousBalance = currentBalance;
-                    });
-                  }
-                });
-              }
+                // Hide overlay if balance changed after syncing
+                if (isSyncing &&
+                    _previousBalance != null &&
+                    currentBalance != _previousBalance) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) {
+                      setState(() {
+                        ref.read(balanceSyncProvider.notifier).stop();
+                        _previousBalance = currentBalance;
+                      });
+                    }
+                  });
+                }
 
-              return _buildBalanceContent(context, studentInfo);
-            },
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, _) =>
-                _buildErrorState(context, FriendlyErrorMessage.from(error)),
-          ),
-          if (isSyncing)
-            Positioned.fill(
-              child: Container(
-                color: Colors.black.withValues(alpha: 0.7),
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                      const Gap(20),
-                      Text(
-                        'Actualizando saldo...',
-                        style: GoogleFonts.outfit(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w500,
+                return _buildBalanceContent(context, studentInfo);
+              },
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, _) =>
+                  _buildErrorState(context, FriendlyErrorMessage.from(error)),
+            ),
+            if (isSyncing)
+              Positioned.fill(
+                child: Container(
+                  color: Colors.black.withValues(alpha: 0.7),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const CircularProgressIndicator(
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
+                          ),
                         ),
-                      ),
-                      const Gap(8),
-                      Text(
-                        'Estamos sincronizando con el servidor',
-                        style: GoogleFonts.outfit(
-                          color: Colors.white70,
-                          fontSize: 14,
+                        const Gap(20),
+                        Text(
+                          'Actualizando saldo...',
+                          style: GoogleFonts.outfit(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
-                    ],
+                        const Gap(8),
+                        Text(
+                          'Estamos sincronizando con el servidor',
+                          style: GoogleFonts.outfit(
+                            color: Colors.white70,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildErrorState(BuildContext context, String error) {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.error_outline,
-            size: 80,
-            color: Theme.of(context).colorScheme.error,
-          ),
-          const Gap(24),
-          Text(
-            'Error al cargar información',
-            style: Theme.of(
-              context,
-            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          const Gap(8),
-          Text(
-            error,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+      child: FrostedSurface(
+        margin: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.error_outline,
+              size: 80,
+              color: Theme.of(context).colorScheme.error,
             ),
-            textAlign: TextAlign.center,
-          ),
-          const Gap(32),
-          ElevatedButton.icon(
-            onPressed: () => ref.invalidate(studentInfoProvider),
-            icon: const Icon(Icons.refresh),
-            label: const Text('Reintentar'),
-          ),
-        ],
+            const Gap(24),
+            Text(
+              'Error al cargar información',
+              style: Theme.of(
+                context,
+              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            const Gap(8),
+            Text(
+              error,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const Gap(32),
+            ElevatedButton.icon(
+              onPressed: () => ref.invalidate(studentInfoProvider),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Reintentar'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -240,12 +246,7 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
 
           const Gap(24),
 
-          Text(
-                'Estadísticas',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
-              )
+          _buildSectionTitle(context, 'Estadísticas')
               .animate()
               .fadeIn(duration: 400.ms, delay: 400.ms)
               .slideX(begin: -0.2, end: 0),
@@ -265,23 +266,40 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
 
           const Gap(24),
 
-          Text(
-                'Acciones',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+          FrostedSurface(
+                padding: const EdgeInsets.all(16),
+                child: Builder(
+                  builder: (context) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Acciones',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const Gap(16),
+                      _buildActionButtons(context),
+                    ],
+                  ),
+                ),
               )
-              .animate()
-              .fadeIn(duration: 400.ms, delay: 800.ms)
-              .slideX(begin: -0.2, end: 0),
-
-          const Gap(16),
-
-          _buildActionButtons(context)
               .animate()
               .fadeIn(duration: 400.ms, delay: 1000.ms)
               .slideY(begin: 0.2, end: 0),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle(BuildContext context, String title) {
+    return FrostedSurface(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Text(
+        title,
+        style: Theme.of(
+          context,
+        ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -296,123 +314,109 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
   ) {
     final hasDebt = currentDebt > 0;
 
-    return Card(
-      elevation: 4,
-      shadowColor: hasDebt ? Colors.red.withValues(alpha: 0.3) : Colors.black26,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: hasDebt
-                ? [const Color(0xFFC62828), const Color(0xFFE53935)]
-                : [
-                    Theme.of(context).colorScheme.primary,
-                    Theme.of(
-                      context,
-                    ).colorScheme.primary.withValues(alpha: 0.8),
-                  ],
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(12),
+    return FrostedSurface(
+      padding: const EdgeInsets.all(24),
+      child: Builder(
+        builder: (context) {
+          final theme = Theme.of(context);
+          final colorScheme = theme.colorScheme;
+          final accent = hasDebt ? colorScheme.error : colorScheme.primary;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: accent,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      hasDebt
+                          ? Icons.warning_amber_rounded
+                          : Icons.account_balance_wallet,
+                      color: hasDebt
+                          ? colorScheme.onError
+                          : colorScheme.onPrimary,
+                      size: 24,
+                    ),
                   ),
-                  child: Icon(
-                    hasDebt
-                        ? Icons.warning_amber_rounded
-                        : Icons.account_balance_wallet,
-                    color: Colors.white,
-                    size: 24,
-                  ),
-                ),
-                const Gap(16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        hasDebt ? 'Deuda Pendiente' : 'Saldo Disponible',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Colors.white.withValues(alpha: 0.9),
+                  const Gap(16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          hasDebt ? 'Deuda Pendiente' : 'Saldo Disponible',
+                          style: theme.textTheme.bodyMedium,
                         ),
-                      ),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          CurrencyUtils.format(
-                            hasDebt ? currentDebt : availableBalance,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            CurrencyUtils.format(
+                              hasDebt ? currentDebt : availableBalance,
+                            ),
+                            maxLines: 1,
+                            style: theme.textTheme.headlineLarge?.copyWith(
+                              color: accent,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                          maxLines: 1,
-                          style: Theme.of(context).textTheme.headlineLarge
-                              ?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                              ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (hasDebt && availableBalance > 0) ...[
+                const Gap(12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'Tienes ${CurrencyUtils.format(availableBalance)} a favor que cubren parte de tu deuda.',
+                    style: GoogleFonts.inter(
+                      color: colorScheme.onPrimaryContainer,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ],
-            ),
-            if (hasDebt && availableBalance > 0) ...[
-              const Gap(12),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  'Tienes ${CurrencyUtils.format(availableBalance)} a favor que cubren parte de tu deuda.',
-                  style: GoogleFonts.inter(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
+              const Gap(24),
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildStatItem(
+                      context,
+                      'Clases',
+                      totalClasses.toString(),
+                      Icons.sports_tennis,
+                    ),
                   ),
-                ),
+                  const Gap(16),
+                  Expanded(
+                    child: _buildStatItem(
+                      context,
+                      'Pagos',
+                      totalPayments.toString(),
+                      Icons.payment,
+                    ),
+                  ),
+                ],
               ),
             ],
-            const Gap(24),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildStatItem(
-                    context,
-                    'Clases',
-                    totalClasses.toString(),
-                    Icons.sports_tennis,
-                  ),
-                ),
-                const Gap(16),
-                Expanded(
-                  child: _buildStatItem(
-                    context,
-                    'Pagos',
-                    totalPayments.toString(),
-                    Icons.payment,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -426,30 +430,24 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.1),
+        color: Theme.of(context).colorScheme.primaryContainer,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         children: [
-          Icon(icon, color: Colors.white, size: 20),
+          Icon(icon, size: 20),
           const Gap(8),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
               value,
               maxLines: 1,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
           ),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Colors.white.withValues(alpha: 0.8),
-            ),
-          ),
+          Text(label, style: Theme.of(context).textTheme.bodySmall),
         ],
       ),
     );
@@ -479,28 +477,24 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
           'Promedio por Clase',
           CurrencyUtils.format(averagePerClass),
           Icons.trending_up,
-          Colors.green,
         ),
         _buildStatCard(
           context,
           'Total de Clases',
           totalClasses.toString(),
           Icons.sports_tennis,
-          Colors.blue,
         ),
         _buildStatCard(
           context,
           'Pagos Realizados',
           totalPayments.toString(),
           Icons.payment,
-          Colors.orange,
         ),
         _buildStatCard(
           context,
           'Inversión Total',
           CurrencyUtils.format(totalSpent),
           Icons.account_balance_wallet,
-          Colors.purple,
           onTap: () => context.push('/student/payments/history'),
         ),
       ],
@@ -511,31 +505,19 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
     BuildContext context,
     String title,
     String value,
-    IconData icon,
-    Color color, {
+    IconData icon, {
     VoidCallback? onTap,
   }) {
-    return Card(
-      margin: EdgeInsets.zero,
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                color.withValues(alpha: 0.1),
-                color.withValues(alpha: 0.05),
-              ],
-            ),
-          ),
-          child: Column(
+    return FrostedSurface(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      padding: const EdgeInsets.all(16),
+      child: Builder(
+        builder: (context) {
+          final theme = Theme.of(context);
+          final colorScheme = theme.colorScheme;
+
+          return Column(
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -543,10 +525,10 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: color,
+                  color: colorScheme.primary,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, color: Colors.white, size: 18),
+                child: Icon(icon, color: colorScheme.onPrimary, size: 18),
               ),
               const Gap(8),
               Flexible(
@@ -554,9 +536,8 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     value,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: color,
                     ),
                     maxLines: 1,
                     textAlign: TextAlign.center,
@@ -571,9 +552,7 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
                     Flexible(
                       child: Text(
                         title,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
+                        style: theme.textTheme.bodySmall,
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -581,18 +560,14 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
                     ),
                     if (onTap != null) ...[
                       const Gap(4),
-                      Icon(
-                        Icons.arrow_forward_ios,
-                        size: 8,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                      const Icon(Icons.arrow_forward_ios, size: 8),
                     ],
                   ],
                 ),
               ),
             ],
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -611,8 +586,6 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
               icon: const Icon(Icons.add_card),
               label: const Text('Recargar Saldo'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Theme.of(context).colorScheme.onPrimary,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -676,6 +649,8 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
     final currentInfo = ref.read(studentInfoProvider).value;
     final currentBalance = (currentInfo?['balance'] as num?)?.toDouble() ?? 0.0;
 
+    final errorColor = Theme.of(context).colorScheme.error;
+
     await showDialog<bool>(
       context: context,
       builder: (context) => PaymentDialog(
@@ -694,9 +669,11 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
           if (!mounted) return;
           ref.read(balanceSyncProvider.notifier).stop();
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('El pago no fue aprobado. Intenta nuevamente.'),
-              backgroundColor: Colors.red,
+            SnackBar(
+              content: const Text(
+                'El pago no fue aprobado. Intenta nuevamente.',
+              ),
+              backgroundColor: errorColor,
               duration: Timeouts.snackbarError,
             ),
           );
@@ -707,7 +684,6 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Pago en verificación. Revisa tu saldo en breve.'),
-              backgroundColor: Colors.orange,
               duration: Timeouts.snackbarInfo,
             ),
           );

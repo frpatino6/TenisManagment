@@ -3,11 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/widgets/frosted_panel.dart';
 import '../../../../core/widgets/version_widget.dart';
 import '../../../../core/widgets/update_check_wrapper.dart';
+import '../widgets/next_class_card.dart';
 import '../widgets/user_profile_card.dart';
 import '../widgets/quick_actions_grid.dart';
 import '../widgets/favorite_professor_card.dart';
@@ -48,35 +48,38 @@ class HomeScreen extends ConsumerWidget {
                   margin: const EdgeInsets.all(16),
                   padding: const EdgeInsets.all(24),
                   child: Builder(
-                    builder: (context) => Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.error_outline,
-                          size: 64,
-                          color: FrostedInk.of(context).danger,
-                        ),
-                        const Gap(16),
-                        Text(
-                          'Error al cargar el usuario.',
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                        const Gap(8),
-                        Text(
-                          error.toString(),
-                          style: Theme.of(context).textTheme.bodyMedium,
-                          textAlign: TextAlign.center,
-                        ),
-                        const Gap(24),
-                        OutlinedButton(
-                          onPressed: () => ref.invalidate(authNotifierProvider),
-                          style: FrostedPanel.buttonStyle(
-                            context,
-                            emphasized: true,
+                    builder: (context) => SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.error_outline,
+                            size: 64,
+                            color: FrostedInk.of(context).danger,
                           ),
-                          child: const Text('Reintentar'),
-                        ),
-                      ],
+                          const Gap(16),
+                          Text(
+                            'Error al cargar el usuario.',
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
+                          const Gap(8),
+                          Text(
+                            'Revisa tu conexión a internet e inténtalo de nuevo.',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                            textAlign: TextAlign.center,
+                          ),
+                          const Gap(24),
+                          OutlinedButton(
+                            onPressed: () =>
+                                ref.invalidate(authNotifierProvider),
+                            style: FrostedPanel.buttonStyle(
+                              context,
+                              emphasized: true,
+                            ),
+                            child: const Text('Reintentar'),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -99,92 +102,64 @@ class HomeScreen extends ConsumerWidget {
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-      child: BackdropGroup(
-        child: CustomScrollView(
-          slivers: [
-            SliverSafeArea(
-              sliver: SliverPadding(
-                padding: const EdgeInsets.all(16),
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      UserProfileCard(
-                        user: user,
-                        header: _buildHeader(context, user, ref),
-                      ).animate().slideY(begin: 0.1, end: 0),
+      child: SafeArea(
+        bottom: false,
+        child: BackdropGroup(
+          child: CustomScrollView(
+            slivers: [
+              SliverSafeArea(
+                sliver: SliverPadding(
+                  padding: const EdgeInsets.all(16),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        UserProfileCard(
+                          user: user,
+                          onAccountTap: () => _showProfileMenu(context, ref),
+                        ),
 
-                      const Gap(24),
+                        if (!user.isProfessor) ...[
+                          const Gap(16),
+                          const NextClassCard(),
+                        ],
 
-                      // Favorites section
-                      _buildFavoritesSection(
-                        context,
-                        ref,
-                      ).animate().slideY(begin: 0.1, end: 0),
+                        const Gap(24),
 
-                      const Gap(24),
+                        _buildSectionTitle(context, 'Acciones Rápidas'),
 
-                      _buildSectionTitle(
-                        context,
-                        'Acciones Rápidas',
-                      ).animate().slideX(begin: -0.1, end: 0),
+                        const Gap(12),
 
-                      const Gap(12),
+                        QuickActionsGrid(user: user),
 
-                      QuickActionsGrid(
-                        user: user,
-                      ).animate().slideY(begin: 0.02, end: 0),
+                        const Gap(24),
 
-                      const Gap(24),
+                        _buildFavoritesSection(context, ref),
 
-                      Center(
-                        child: FrostedPanel(
-                          padding: const EdgeInsets.all(8),
-                          child: VersionBadge(
-                            showBuildNumber: true,
-                            margin: EdgeInsets.zero,
+                        const Gap(24),
+
+                        Center(
+                          child: FrostedPanel(
+                            padding: const EdgeInsets.all(8),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: VersionBadge(
+                                showBuildNumber: true,
+                                margin: EdgeInsets.zero,
+                              ),
+                            ),
                           ),
                         ),
-                      ).animate().slideY(begin: 0.1, end: 0),
 
-                      const Gap(24),
-                    ],
+                        const Gap(24),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(BuildContext context, user, WidgetRef ref) {
-    return Builder(
-      builder: (context) => Row(
-        children: [
-          if (Navigator.of(context).canPop()) const BackButton(),
-          Icon(Icons.sports_tennis, color: FrostedInk.of(context).accent),
-          const Gap(12),
-          Expanded(
-            child: Text(
-              'Hola, ${user.name.split(' ').first}',
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: FrostedInk.of(context).ink,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.notifications_outlined),
-            onPressed: () {},
-          ),
-          IconButton(
-            onPressed: () => _showProfileMenu(context, ref),
-            icon: const Icon(Icons.account_circle_outlined),
-          ),
-        ],
       ),
     );
   }
@@ -194,24 +169,29 @@ class HomeScreen extends ConsumerWidget {
     String title, {
     IconData? icon,
   }) {
-    return FrostedPanel(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      borderRadius: BorderRadius.circular(18),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, color: FrostedInk.of(context).danger, size: 24),
-            const Gap(8),
-          ],
-          Text(
-            title,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: FrostedInk.of(context).ink,
-              fontWeight: FontWeight.w700,
+    return Semantics(
+      header: true,
+      child: FrostedPanel(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        borderRadius: BorderRadius.circular(18),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, color: FrostedInk.of(context).danger, size: 24),
+              const Gap(8),
+            ],
+            Flexible(
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: FrostedInk.of(context).ink,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -234,17 +214,6 @@ class HomeScreen extends ConsumerWidget {
                   color: FrostedInk.of(context).ink.withValues(alpha: 0.3),
                   borderRadius: BorderRadius.circular(2),
                 ),
-              ),
-              ListTile(
-                leading: Icon(
-                  Icons.person_outline,
-                  color: FrostedInk.of(context).ink,
-                ),
-                title: const Text('Perfil'),
-                onTap: () {
-                  Navigator.pop(context);
-                  // TODO: Navigate to profile
-                },
               ),
               ListTile(
                 leading: Icon(
@@ -407,30 +376,13 @@ class HomeScreen extends ConsumerWidget {
             textAlign: TextAlign.center,
           ),
           const Gap(24),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    context.push('/select-tenant');
-                  },
-                  icon: const Icon(Icons.business),
-                  label: const Text('Explorar centros'),
-                  style: FrostedPanel.buttonStyle(context),
-                ),
-              ),
-              const Gap(12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    context.push('/book-class');
-                  },
-                  icon: const Icon(Icons.search),
-                  label: const Text('Buscar profesores'),
-                  style: FrostedPanel.buttonStyle(context, emphasized: true),
-                ),
-              ),
-            ],
+          OutlinedButton.icon(
+            onPressed: () {
+              context.push('/select-tenant');
+            },
+            icon: const Icon(Icons.business),
+            label: const Text('Explorar centros'),
+            style: FrostedPanel.buttonStyle(context, emphasized: true),
           ),
         ],
       ),

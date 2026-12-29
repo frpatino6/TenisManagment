@@ -24,6 +24,7 @@ router.use(requireRole('tenant_admin'));
 
 // GET /me no requiere X-Tenant-ID porque obtiene el tenant directamente del admin
 router.get('/me', controller.getTenantInfo);
+router.get('/onboarding', controller.getOnboardingStatus);
 
 // Las demás rutas requieren X-Tenant-ID header
 router.use(extractTenantId);

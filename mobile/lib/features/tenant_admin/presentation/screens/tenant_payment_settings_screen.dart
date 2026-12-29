@@ -8,6 +8,9 @@ import '../../../../core/widgets/error_widget.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../domain/models/tenant_payment_settings_model.dart';
 import '../providers/tenant_admin_provider.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
+import '../../../booking/presentation/widgets/booking_frosted.dart';
+import '../widgets/tenant_booking_card.dart';
 
 class TenantPaymentSettingsScreen extends ConsumerStatefulWidget {
   const TenantPaymentSettingsScreen({super.key});
@@ -110,9 +113,9 @@ class _TenantPaymentSettingsScreenState
         _isSaving = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Configuración de cobros guardada'),
-          backgroundColor: Colors.green,
+        SnackBar(
+          content: const Text('Configuración de cobros guardada'),
+          backgroundColor: tenantToneColor(context, Colors.green),
         ),
       );
     } catch (error) {
@@ -126,39 +129,36 @@ class _TenantPaymentSettingsScreenState
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final settingsAsync = ref.watch(tenantPaymentSettingsProvider);
 
-    return Scaffold(
-      backgroundColor: colorScheme.surface,
-      appBar: AppBar(
-        title: Text(
-          'Cobros en Línea',
-          style: GoogleFonts.inter(
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-            color: colorScheme.onSurface,
-          ),
-        ),
-        backgroundColor: colorScheme.surface,
-        elevation: 0,
-        leading: IconButton(
-          onPressed: () => context.pop(),
-          icon: Icon(Icons.arrow_back, color: colorScheme.onSurface),
-        ),
+    return FrostedScaffold(
+      title: Text(
+        'Cobros en Línea',
+        style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w600),
       ),
-      body: settingsAsync.when(
-        data: (settings) {
-          if (!_initialized) {
-            _loadSettings(settings);
-          }
-          return _buildForm(context, settings);
-        },
-        loading: () =>
-            const LoadingWidget(message: 'Cargando configuración de cobros...'),
-        error: (error, stackTrace) => AppErrorWidget.fromError(
-          error,
-          onRetry: () => ref.invalidate(tenantPaymentSettingsProvider),
+      leading: IconButton(
+        onPressed: () => context.pop(),
+        icon: const Icon(Icons.arrow_back),
+      ),
+      body: Builder(
+        builder: (context) => settingsAsync.when(
+          data: (settings) {
+            if (!_initialized) {
+              _loadSettings(settings);
+            }
+            return _buildForm(context, settings);
+          },
+          loading: () => const BookingStatePanel(
+            child: LoadingWidget(
+              message: 'Cargando configuración de cobros...',
+            ),
+          ),
+          error: (error, stackTrace) => BookingStatePanel(
+            child: AppErrorWidget.fromError(
+              error,
+              onRetry: () => ref.invalidate(tenantPaymentSettingsProvider),
+            ),
+          ),
         ),
       ),
     );
@@ -231,16 +231,8 @@ class _TenantPaymentSettingsScreenState
             ),
             if (_errorMessage != null) ...[
               const Gap(16),
-              Container(
-                width: double.infinity,
+              FrostedSurface(
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: colorScheme.errorContainer.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: colorScheme.error.withValues(alpha: 0.4),
-                  ),
-                ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -251,7 +243,7 @@ class _TenantPaymentSettingsScreenState
                         _errorMessage!,
                         style: GoogleFonts.inter(
                           fontSize: 13,
-                          color: colorScheme.onErrorContainer,
+                          color: colorScheme.error,
                         ),
                       ),
                     ),
@@ -291,7 +283,7 @@ class _TenantPaymentSettingsScreenState
     TenantPaymentSettingsModel settings,
   ) {
     final colorScheme = Theme.of(context).colorScheme;
-    final Color statusColor;
+    final MaterialColor statusColor;
     final IconData statusIcon;
     switch (settings.status) {
       case TenantPaymentStatus.ready:
@@ -303,51 +295,56 @@ class _TenantPaymentSettingsScreenState
         statusIcon = Icons.warning_amber_rounded;
         break;
       case TenantPaymentStatus.disabled:
-        statusColor = colorScheme.onSurfaceVariant;
+        statusColor = Colors.grey;
         statusIcon = Icons.payments_outlined;
         break;
     }
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: statusColor.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: statusColor.withValues(alpha: 0.35)),
-      ),
-      child: Row(
-        children: [
-          Icon(statusIcon, color: statusColor, size: 28),
-          const Gap(12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  settings.statusLabel,
-                  style: GoogleFonts.inter(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: colorScheme.onSurface,
-                  ),
-                ),
-                const Gap(2),
-                Text(
-                  settings.configured
-                      ? (settings.isTest
-                            ? 'Llaves guardadas en modo de pruebas'
-                            : 'Llaves guardadas en modo de producción')
-                      : 'Aún no hay llaves de Wompi guardadas',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+    return FrostedSurface(
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: statusColor.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              statusIcon,
+              color: tenantToneColor(context, statusColor),
+              size: 28,
             ),
-          ),
-        ],
+            const Gap(12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    settings.statusLabel,
+                    style: GoogleFonts.inter(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                  const Gap(2),
+                  Text(
+                    settings.configured
+                        ? (settings.isTest
+                              ? 'Llaves guardadas en modo de pruebas'
+                              : 'Llaves guardadas en modo de producción')
+                        : 'Aún no hay llaves de Wompi guardadas',
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -361,13 +358,7 @@ class _TenantPaymentSettingsScreenState
   }) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Material(
-      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: colorScheme.outline.withValues(alpha: 0.2)),
-      ),
-      clipBehavior: Clip.antiAlias,
+    return FrostedSurface(
       child: SwitchListTile(
         title: Text(
           title,
@@ -398,34 +389,15 @@ class _TenantPaymentSettingsScreenState
     required String hint,
     required bool configured,
   }) {
-    final colorScheme = Theme.of(context).colorScheme;
-
     return TextFormField(
       controller: controller,
       autocorrect: false,
       enableSuggestions: false,
-      style: GoogleFonts.inter(fontSize: 15, color: colorScheme.onSurface),
+      style: GoogleFonts.inter(fontSize: 15),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        prefixIcon: Icon(Icons.key, color: colorScheme.primary),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: colorScheme.outline.withValues(alpha: 0.5),
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.primary, width: 2),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.error),
-        ),
-        filled: true,
-        fillColor: colorScheme.surfaceContainerHighest,
+        prefixIcon: const Icon(Icons.key),
       ),
       validator: (value) => _validateKey(value, configured: configured),
     );
@@ -434,14 +406,8 @@ class _TenantPaymentSettingsScreenState
   Widget _buildInfoCard(BuildContext context, String title, String message) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Container(
-      width: double.infinity,
+    return FrostedSurface(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colorScheme.primaryContainer.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: colorScheme.primary.withValues(alpha: 0.3)),
-      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

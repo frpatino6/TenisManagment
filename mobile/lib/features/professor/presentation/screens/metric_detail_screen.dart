@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../domain/models/analytics_metric.dart';
 import '../widgets/metric_detail_widget.dart';
+import '../widgets/status_tone.dart';
 
 class MetricDetailScreen extends StatelessWidget {
   final AnalyticsMetric metric;
@@ -10,22 +12,15 @@ class MetricDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(metric.title),
-        backgroundColor: colorScheme.surface,
-        foregroundColor: colorScheme.onSurface,
-        elevation: 0,
-      ),
-      body: Column(
-        children: [
-          _buildMetricHeader(context),
-          const Gap(16),
-          Expanded(child: MetricDetailWidget(metric: metric)),
-        ],
+    return FrostedScaffold(
+      title: FittedBox(fit: BoxFit.scaleDown, child: Text(metric.title)),
+      body: Builder(
+        builder: (context) => Column(
+          children: [
+            _buildMetricHeader(context),
+            Expanded(child: MetricDetailWidget(metric: metric)),
+          ],
+        ),
       ),
     );
   }
@@ -41,22 +36,15 @@ class MetricDetailScreen extends StatelessWidget {
       cardColor = colorScheme.primary;
     }
 
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.all(16),
+    cardColor = statusTone(context, cardColor);
+    final changeColor = statusTone(
+      context,
+      metric.isPositive ? Colors.green : Colors.red,
+    );
+
+    return FrostedSurface(
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            cardColor.withValues(alpha: 0.1),
-            cardColor.withValues(alpha: 0.05),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: cardColor.withValues(alpha: 0.2), width: 1),
-      ),
       child: Column(
         children: [
           Row(
@@ -90,7 +78,7 @@ class MetricDetailScreen extends StatelessWidget {
                       Text(
                         metric.subtitle!,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurface.withValues(alpha: 0.7),
+                          color: colorScheme.onSurface,
                         ),
                       ),
                     ],
@@ -109,7 +97,7 @@ class MetricDetailScreen extends StatelessWidget {
                   Text(
                     'Valor Actual',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurface.withValues(alpha: 0.7),
+                      color: colorScheme.onSurface,
                     ),
                   ),
                   const Gap(4),
@@ -129,9 +117,7 @@ class MetricDetailScreen extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: metric.isPositive
-                        ? Colors.green.withValues(alpha: 0.1)
-                        : Colors.red.withValues(alpha: 0.1),
+                    color: changeColor.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(
@@ -142,13 +128,13 @@ class MetricDetailScreen extends StatelessWidget {
                             ? Icons.trending_up
                             : Icons.trending_down,
                         size: 16,
-                        color: metric.isPositive ? Colors.green : Colors.red,
+                        color: changeColor,
                       ),
                       const Gap(4),
                       Text(
                         metric.change!,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: metric.isPositive ? Colors.green : Colors.red,
+                          color: changeColor,
                           fontWeight: FontWeight.w600,
                         ),
                       ),

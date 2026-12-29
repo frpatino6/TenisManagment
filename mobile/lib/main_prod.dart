@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'core/config/environment.dart';
 import 'core/config/app_config.dart';
 import 'core/config/firebase_config.dart';
+import 'core/providers/provider_retry.dart';
 import 'main_common.dart';
 
 /// Entrypoint para el ambiente de PRODUCCIÓN
@@ -31,5 +32,7 @@ void main() async {
     // Error initializing Firebase
   }
 
-  runApp(const ProviderScope(child: TennisManagementApp()));
+  runApp(
+    ProviderScope(retry: appProviderRetry, child: const TennisManagementApp()),
+  );
 }

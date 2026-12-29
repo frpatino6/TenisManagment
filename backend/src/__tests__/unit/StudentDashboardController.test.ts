@@ -1298,7 +1298,7 @@ describe('StudentDashboardController', () => {
             name: 'Centro B',
             slug: 'centro-b',
             config: {},
-            isActive: true,
+            isActive: false,
           },
           isActive: true,
           balance: 0,
@@ -1340,6 +1340,17 @@ describe('StudentDashboardController', () => {
       if (!jsonCall.error) {
         expect(jsonCall).toHaveProperty('items');
         expect(Array.isArray(jsonCall.items)).toBe(true);
+        expect(jsonCall.items).toHaveLength(2);
+        expect(jsonCall.items[0]).toMatchObject({
+          id: tenantId1,
+          isActive: true,
+          tenantActive: true,
+        });
+        expect(jsonCall.items[1]).toMatchObject({
+          id: tenantId2,
+          isActive: true,
+          tenantActive: false,
+        });
       }
     });
 

@@ -83,6 +83,8 @@ class ErrorMessages {
   static const String tenantNotFound = 'Centro no encontrado';
   static const String tenantJoinFailed =
       'No se pudo unir al centro. Intenta nuevamente.';
+  static const String tenantSuspended =
+      'Este club está suspendido temporalmente';
 
   // ============================================
   // Generic Errors

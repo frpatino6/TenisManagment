@@ -8,7 +8,11 @@
 import { Request, Response, NextFunction } from 'express';
 import { Types } from 'mongoose';
 import { TenantService } from '../services/TenantService';
+import { buildTenantSuspendedResponse } from '../dtos/tenantSuspension';
 import { Logger } from '../../infrastructure/services/Logger';
+import { getCachedTenantStatus, setCachedTenantStatus } from './tenantStatusCache';
+
+export { TENANT_STATUS_CACHE_TTL_MS, invalidateTenantStatusCache } from './tenantStatusCache';
 
 const logger = new Logger({ module: 'TenantMiddleware' });
 
@@ -63,7 +67,11 @@ export function extractTenantId(req: Request, res: Response, next: NextFunction)
  * @param tenantService - Instancia de TenantService
  * @returns Middleware function
  */
-export function requireTenantAccess(tenantService: TenantService) {
+export interface RequireTenantAccessOptions {
+  allowInactive?: boolean;
+}
+
+export function requireTenantAccess(tenantService: TenantService, options: RequireTenantAccessOptions = {}) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     // Verificar que el usuario está autenticado
     if (!req.user) {
@@ -90,11 +98,18 @@ export function requireTenantAccess(tenantService: TenantService) {
 
     try {
       // Validar acceso usando TenantService
-      const accessResult = await tenantService.validateTenantAccess(
-        req.user.id,
-        req.user.role,
-        req.tenantId,
-      );
+      const accessResult = options.allowInactive
+        ? await tenantService.validateTenantAccess(
+            req.user.id,
+            req.user.role,
+            req.tenantId,
+            { allowInactive: true },
+          )
+        : await tenantService.validateTenantAccess(
+            req.user.id,
+            req.user.role,
+            req.tenantId,
+          );
 
       if (!accessResult.hasAccess) {
         logger.warn('Tenant access denied', {
@@ -104,6 +119,10 @@ export function requireTenantAccess(tenantService: TenantService) {
           reason: accessResult.reason,
           path: req.path,
         });
+        if (accessResult.tenantSuspended) {
+          res.status(403).json(buildTenantSuspendedResponse());
+          return;
+        }
         res.status(403).json({
           success: false,
           error: 'Forbidden',
@@ -138,6 +157,68 @@ export function requireTenantAccess(tenantService: TenantService) {
 }
 
 /**
+ * Middleware que bloquea peticiones a clubes suspendidos (isActive=false)
+ * con el error TENANT_SUSPENDED. Usa caché en memoria con TTL corto; la
+ * reactivación se refleja al expirar el TTL o al invalidar la caché.
+ */
+export function requireActiveTenant(tenantService: TenantService) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    const tenantId = req.tenantId;
+    if (!tenantId) {
+      logger.warn('Tenant status validation failed: tenantId missing', { path: req.path });
+      res.status(400).json({
+        error: 'Tenant ID required',
+        message: 'X-Tenant-ID header is required',
+      });
+      return;
+    }
+
+    const cachedStatus = getCachedTenantStatus(tenantId);
+    if (cachedStatus !== undefined) {
+      if (!cachedStatus) {
+        logger.warn('Tenant is suspended', { tenantId, path: req.path, cached: true });
+        res.status(403).json(buildTenantSuspendedResponse());
+        return;
+      }
+      return next();
+    }
+
+    try {
+      const status = await tenantService.getTenantStatus(tenantId);
+      if (!status) {
+        logger.warn('Tenant status check failed: tenant not found', { tenantId, path: req.path });
+        res.status(403).json({
+          success: false,
+          message: 'Tenant no encontrado',
+        });
+        return;
+      }
+
+      setCachedTenantStatus(tenantId, status.isActive);
+
+      if (!status.isActive) {
+        logger.warn('Tenant is suspended', { tenantId, path: req.path });
+        res.status(403).json(buildTenantSuspendedResponse());
+        return;
+      }
+
+      next();
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      logger.error('Error validating tenant status', {
+        tenantId,
+        error: errorMessage,
+        path: req.path,
+      });
+      res.status(500).json({
+        success: false,
+        message: 'Error validating tenant status',
+      });
+    }
+  };
+}
+
+/**
  * Middleware combinado: extrae tenantId y valida acceso
  * Útil para endpoints que siempre requieren tenant
  * 
@@ -155,8 +236,11 @@ export function requireTenant(tenantService: TenantService) {
  * Igual que requireTenantAccess, pero deja pasar las peticiones sin club
  * (rutas de panel donde el header es opcional).
  */
-export function requireTenantAccessIfPresent(tenantService: TenantService) {
-  const requireAccess = requireTenantAccess(tenantService);
+export function requireTenantAccessIfPresent(
+  tenantService: TenantService,
+  options: RequireTenantAccessOptions = {},
+) {
+  const requireAccess = requireTenantAccess(tenantService, options);
   return (req: Request, res: Response, next: NextFunction): Promise<void> | void => {
     req.tenantId = req.params.tenantId ?? req.tenantId;
     if (!req.tenantId) return next();

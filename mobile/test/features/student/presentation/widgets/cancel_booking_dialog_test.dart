@@ -9,7 +9,9 @@ import 'package:tennis_management/features/student/domain/models/booking_model.d
 import 'package:tennis_management/features/student/domain/models/cancellation_models.dart';
 import 'package:tennis_management/features/student/domain/repositories/student_repository.dart';
 import 'package:tennis_management/features/student/presentation/providers/student_provider.dart';
+import 'package:tennis_management/core/providers/tenant_provider.dart';
 import 'package:tennis_management/features/student/presentation/widgets/cancel_booking_dialog.dart';
+import 'package:tennis_management/features/tenant/domain/models/tenant_model.dart';
 
 class MockStudentRepository extends Mock implements StudentRepository {}
 
@@ -58,10 +60,18 @@ void main() {
     dialogResult = null;
   });
 
-  Future<void> openDialog(WidgetTester tester, BookingModel booking) async {
+  Future<void> openDialog(
+    WidgetTester tester,
+    BookingModel booking, {
+    TenantModel? tenant,
+  }) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [studentRepositoryProvider.overrideWithValue(repository)],
+        overrides: [
+          studentRepositoryProvider.overrideWithValue(repository),
+          if (tenant != null)
+            currentTenantProvider.overrideWith((ref) async => tenant),
+        ],
         child: MaterialApp(
           home: Builder(
             builder: (context) => Scaffold(
@@ -194,6 +204,22 @@ void main() {
         find.text('No se puede cancelar una reserva que ya comenzó'),
         findsOneWidget,
       );
+      expect(tester.widget<TextButton>(confirmButton()).onPressed, isNull);
+    });
+
+    testWidgets('blocks cancelling when the club is suspended', (tester) async {
+      stubPreview(refundPreview);
+      final suspendedTenant = TenantModel(
+        id: 'tenant-1',
+        name: 'Test Center',
+        slug: 'test-center',
+        isActive: true,
+        tenantActive: false,
+      );
+
+      await openDialog(tester, buildBooking(), tenant: suspendedTenant);
+
+      expect(find.text('club suspendido'), findsOneWidget);
       expect(tester.widget<TextButton>(confirmButton()).onPressed, isNull);
     });
 

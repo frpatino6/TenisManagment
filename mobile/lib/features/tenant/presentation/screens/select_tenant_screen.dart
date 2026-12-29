@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/providers/tenant_provider.dart';
+import '../../../../core/providers/tenant_suspension_provider.dart';
+import '../../../../core/constants/app_strings.dart';
 import '../../../../core/constants/timeouts.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../domain/services/tenant_service.dart' as tenant_domain;
@@ -54,7 +56,18 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
 
     try {
       final service = ref.read(tenant_domain.tenantDomainServiceProvider);
-      final tenants = await service.getAvailableTenants();
+      final available = await service.getAvailableTenants();
+      var mine = <TenantModel>[];
+      try {
+        mine = await service.getMyTenants();
+      } catch (_) {
+        mine = const [];
+      }
+      final merged = <String, TenantModel>{
+        for (final tenant in available) tenant.id: tenant,
+        for (final tenant in mine) tenant.id: tenant,
+      };
+      final tenants = merged.values.toList();
 
       setState(() {
         _allTenants = tenants;
@@ -102,10 +115,8 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
     }
 
     try {
+      ref.read(tenantSuspendedProvider.notifier).clear();
       await ref.read(tenantNotifierProvider.notifier).setTenant(tenant.id);
-
-      // Invalidate preferences provider to reload favorites
-      // Since setTenant now automatically adds the tenant to favorites (first position)
       ref.invalidate(preferencesNotifierProvider);
 
       if (mounted) {
@@ -466,11 +477,11 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text('Código: ${tenant.slug}'),
-                              if (!tenant.isActive)
-                                const Text(
-                                  'Inactivo',
+                              if (tenant.isSuspended)
+                                Text(
+                                  AppStrings.clubSuspended,
                                   style: TextStyle(
-                                    color: Colors.orange,
+                                    color: Theme.of(context).colorScheme.error,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),

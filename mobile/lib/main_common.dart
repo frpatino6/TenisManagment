@@ -8,6 +8,7 @@ import 'core/theme/theme_provider.dart';
 import 'core/config/app_config.dart';
 import 'core/constants/timeouts.dart';
 import 'core/providers/tenant_provider.dart';
+import 'core/widgets/tenant_suspended_notice.dart';
 import 'features/student/presentation/providers/student_provider.dart';
 import 'features/booking/presentation/providers/booking_provider.dart';
 import 'core/utils/web_utils_stub.dart'
@@ -94,6 +95,8 @@ class _TennisManagementAppState extends ConsumerState<TennisManagementApp>
       darkTheme: AppTheme.darkTheme,
       themeMode: themeMode,
       routerConfig: router,
+      builder: (context, child) =>
+          TenantSuspendedNotice(child: child ?? const SizedBox.shrink()),
       showPerformanceOverlay: AppConfig.showPerformanceOverlay,
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,

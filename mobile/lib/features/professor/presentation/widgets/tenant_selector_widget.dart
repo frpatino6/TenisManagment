@@ -4,6 +4,8 @@ import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/providers/tenant_provider.dart';
+import '../../../../core/providers/tenant_suspension_provider.dart';
+import '../../../../core/constants/app_strings.dart';
 import '../../../../core/constants/timeouts.dart';
 import '../../../../core/interfaces/interfaces.dart';
 import '../../../../features/tenant/infrastructure/providers/tenant_provider_impl.dart';
@@ -259,6 +261,15 @@ class TenantSelectorWidget extends ConsumerWidget {
                                         .withValues(alpha: 0.7),
                                   ),
                                 ),
+                                if (currentTenantModel.isSuspended)
+                                  Text(
+                                    AppStrings.clubSuspended,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: colorScheme.error,
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
@@ -417,7 +428,20 @@ class TenantSelectorWidget extends ConsumerWidget {
                             : FontWeight.normal,
                       ),
                     ),
-                    subtitle: Text(tenant.slug),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(tenant.slug),
+                        if (tenant.isSuspended)
+                          Text(
+                            AppStrings.clubSuspended,
+                            style: TextStyle(
+                              color: colorScheme.error,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                      ],
+                    ),
                     trailing: isSelected
                         ? Icon(Icons.check_circle, color: colorScheme.primary)
                         : null,
@@ -427,6 +451,7 @@ class TenantSelectorWidget extends ConsumerWidget {
                     ),
                     onTap: () async {
                       if (!isSelected) {
+                        ref.read(tenantSuspendedProvider.notifier).clear();
                         await ref
                             .read(tenantNotifierProvider.notifier)
                             .setTenantWithoutLoading(tenant.id);

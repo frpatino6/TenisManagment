@@ -349,5 +349,78 @@ void main() {
       await tester.pumpWidget(Container());
       container.dispose();
     });
+
+    testWidgets('disables booking when club is suspended', (tester) async {
+      final court = CourtModel(
+        id: 'court-1',
+        name: 'Court 1',
+        type: 'tennis',
+        pricePerHour: 20000,
+      );
+      final selectedDate = DateTime.now().add(const Duration(days: 1));
+      final selectedTime = const TimeOfDay(hour: 10, minute: 0);
+      final suspendedTenant = TenantModel(
+        id: 'tenant-1',
+        name: 'Test Center',
+        slug: 'test-center',
+        isActive: true,
+        tenantActive: false,
+        config: {
+          'payments': {
+            'enableOnlinePayments': true,
+            'wompi': {'pubKey': 'test-key'},
+          },
+        },
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          tenantNotifierProvider.overrideWith(TestTenantNotifier.new),
+          hasTenantProvider.overrideWith((ref) => true),
+          currentTenantProvider.overrideWith((ref) async => suspendedTenant),
+          courtsProvider.overrideWith((ref) async => [court]),
+          courtAvailableSlotsProvider.overrideWith(
+            (ref, params) async => {
+              'availableSlots': ['10:00'],
+              'bookedSlots': <String>[],
+            },
+          ),
+          studentInfoProvider.overrideWith(
+            (ref) async => {
+              'balance': 0,
+              'totalSpent': 0,
+              'totalClasses': 0,
+              'totalPayments': 0,
+            },
+          ),
+          myBookingsProvider.overrideWith((ref) async => <BookingModel>[]),
+        ],
+      );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: BookCourtScreen(
+              initialCourt: court,
+              initialDate: selectedDate,
+              initialTime: selectedTime,
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(find.text('club suspendido'), findsOneWidget);
+      final button = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Confirmar Reserva'),
+      );
+      expect(button.onPressed, isNull);
+      expect(find.text('Recargar y Reservar'), findsNothing);
+
+      await tester.pumpWidget(Container());
+      container.dispose();
+    });
   });
 }

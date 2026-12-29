@@ -6,7 +6,14 @@
 import { describe, it, beforeEach, expect, jest } from '@jest/globals';
 import { Request, Response, NextFunction } from 'express';
 import { Types } from 'mongoose';
-import { extractTenantId, requireTenantAccess, requireTenant } from '../../application/middleware/tenant';
+import {
+  extractTenantId,
+  requireTenantAccess,
+  requireTenant,
+  requireActiveTenant,
+  invalidateTenantStatusCache,
+  TENANT_STATUS_CACHE_TTL_MS,
+} from '../../application/middleware/tenant';
 import { TenantService } from '../../application/services/TenantService';
 import { MockHelper } from '../utils/test-helpers';
 import { UserRole } from '../../infrastructure/database/models/AuthUserModel';
@@ -25,6 +32,7 @@ describe('Tenant Middleware Tests', () => {
     // Mock TenantService
     mockTenantService = {
       validateTenantAccess: jest.fn(),
+      getTenantStatus: jest.fn(),
     } as any;
   });
 
@@ -240,13 +248,14 @@ describe('Tenant Middleware Tests', () => {
         });
       });
 
-      it('should return 403 when tenant is inactive', async () => {
+      it('should return 403 TENANT_SUSPENDED when tenant is inactive', async () => {
         const tenantId = new Types.ObjectId().toString();
         mockReq.user = { id: 'user-id', role: 'student' as UserRole };
         mockReq.tenantId = tenantId;
         mockTenantService.validateTenantAccess.mockResolvedValue({
           hasAccess: false,
           reason: 'Tenant inactivo',
+          tenantSuspended: true,
         });
         const middleware = requireTenantAccess(mockTenantService);
 
@@ -255,9 +264,28 @@ describe('Tenant Middleware Tests', () => {
         expect(mockRes.status).toHaveBeenCalledWith(403);
         expect(mockRes.json).toHaveBeenCalledWith({
           success: false,
-          error: 'Forbidden',
-          message: 'Tenant inactivo',
+          message: 'Este club está suspendido temporalmente',
+          code: 'TENANT_SUSPENDED',
         });
+      });
+
+      it('should allow inactive tenants when allowInactive is explicit', async () => {
+        const tenantId = new Types.ObjectId().toString();
+        mockReq.user = { id: 'user-id', role: 'student' as UserRole };
+        mockReq.tenantId = tenantId;
+        mockTenantService.validateTenantAccess.mockResolvedValue({ hasAccess: true });
+        const middleware = requireTenantAccess(mockTenantService, { allowInactive: true });
+
+        await middleware(mockReq, mockRes, mockNext);
+
+        expect(mockTenantService.validateTenantAccess).toHaveBeenCalledWith(
+          'user-id',
+          'student',
+          tenantId,
+          { allowInactive: true },
+        );
+        expect(mockNext).toHaveBeenCalled();
+        expect(mockRes.status).not.toHaveBeenCalled();
       });
 
       it('should return 500 when validation throws error', async () => {
@@ -334,6 +362,150 @@ describe('Tenant Middleware Tests', () => {
         expect(mockRes.status).toHaveBeenCalledWith(403);
         expect(mockNext).not.toHaveBeenCalled();
       });
+    });
+  });
+
+  describe('requireActiveTenant', () => {
+    beforeEach(() => {
+      invalidateTenantStatusCache();
+    });
+
+    it('should allow an active tenant', async () => {
+      const tenantId = new Types.ObjectId().toString();
+      mockReq.tenantId = tenantId;
+      mockTenantService.getTenantStatus.mockResolvedValue({ id: tenantId, isActive: true });
+      const middleware = requireActiveTenant(mockTenantService);
+
+      await middleware(mockReq, mockRes, mockNext);
+
+      expect(mockTenantService.getTenantStatus).toHaveBeenCalledWith(tenantId);
+      expect(mockNext).toHaveBeenCalled();
+      expect(mockRes.status).not.toHaveBeenCalled();
+    });
+
+    it('should return 403 with TENANT_SUSPENDED body when tenant is inactive', async () => {
+      const tenantId = new Types.ObjectId().toString();
+      mockReq.tenantId = tenantId;
+      mockTenantService.getTenantStatus.mockResolvedValue({ id: tenantId, isActive: false });
+      const middleware = requireActiveTenant(mockTenantService);
+
+      await middleware(mockReq, mockRes, mockNext);
+
+      expect(mockRes.status).toHaveBeenCalledWith(403);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: false,
+        message: 'Este club está suspendido temporalmente',
+        code: 'TENANT_SUSPENDED',
+      });
+      expect(mockNext).not.toHaveBeenCalled();
+    });
+
+    it('should return 400 when tenantId is missing', async () => {
+      mockReq.tenantId = undefined;
+      const middleware = requireActiveTenant(mockTenantService);
+
+      await middleware(mockReq, mockRes, mockNext);
+
+      expect(mockTenantService.getTenantStatus).not.toHaveBeenCalled();
+      expect(mockRes.status).toHaveBeenCalledWith(400);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        error: 'Tenant ID required',
+        message: 'X-Tenant-ID header is required',
+      });
+      expect(mockNext).not.toHaveBeenCalled();
+    });
+
+    it('should return 403 when tenant does not exist', async () => {
+      const tenantId = new Types.ObjectId().toString();
+      mockReq.tenantId = tenantId;
+      mockTenantService.getTenantStatus.mockResolvedValue(null);
+      const middleware = requireActiveTenant(mockTenantService);
+
+      await middleware(mockReq, mockRes, mockNext);
+
+      expect(mockRes.status).toHaveBeenCalledWith(403);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: false,
+        message: 'Tenant no encontrado',
+      });
+      expect(mockNext).not.toHaveBeenCalled();
+    });
+
+    it('should return 500 with project error format when lookup throws', async () => {
+      const tenantId = new Types.ObjectId().toString();
+      mockReq.tenantId = tenantId;
+      mockTenantService.getTenantStatus.mockRejectedValue(new Error('Database error'));
+      const middleware = requireActiveTenant(mockTenantService);
+
+      await middleware(mockReq, mockRes, mockNext);
+
+      expect(mockRes.status).toHaveBeenCalledWith(500);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: false,
+        message: 'Error validating tenant status',
+      });
+      expect(mockNext).not.toHaveBeenCalled();
+    });
+
+    it('should cache tenant status across requests', async () => {
+      const tenantId = new Types.ObjectId().toString();
+      mockTenantService.getTenantStatus.mockResolvedValue({ id: tenantId, isActive: true });
+      const middleware = requireActiveTenant(mockTenantService);
+      const firstReq: any = MockHelper.createMockRequest();
+      const secondReq: any = MockHelper.createMockRequest();
+      firstReq.tenantId = tenantId;
+      secondReq.tenantId = tenantId;
+      const firstRes = MockHelper.createMockResponse();
+      const secondRes = MockHelper.createMockResponse();
+      const firstNext = MockHelper.createMockNextFunction();
+      const secondNext = MockHelper.createMockNextFunction();
+
+      await middleware(firstReq, firstRes, firstNext);
+      await middleware(secondReq, secondRes, secondNext);
+
+      expect(mockTenantService.getTenantStatus).toHaveBeenCalledTimes(1);
+      expect(firstNext).toHaveBeenCalled();
+      expect(secondNext).toHaveBeenCalled();
+    });
+
+    it('should query again after cache TTL expires', async () => {
+      const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(1_000);
+      try {
+        const tenantId = new Types.ObjectId().toString();
+        mockReq.tenantId = tenantId;
+        mockTenantService.getTenantStatus.mockResolvedValue({ id: tenantId, isActive: true });
+        const middleware = requireActiveTenant(mockTenantService);
+
+        await middleware(mockReq, mockRes, mockNext);
+        await middleware(mockReq, mockRes, mockNext);
+        expect(mockTenantService.getTenantStatus).toHaveBeenCalledTimes(1);
+
+        nowSpy.mockReturnValue(1_000 + TENANT_STATUS_CACHE_TTL_MS + 1);
+        await middleware(mockReq, mockRes, mockNext);
+        expect(mockTenantService.getTenantStatus).toHaveBeenCalledTimes(2);
+      } finally {
+        nowSpy.mockRestore();
+      }
+    });
+
+    it('should query again after cache invalidation', async () => {
+      const tenantId = new Types.ObjectId().toString();
+      mockReq.tenantId = tenantId;
+      mockTenantService.getTenantStatus.mockResolvedValue({ id: tenantId, isActive: false });
+      const middleware = requireActiveTenant(mockTenantService);
+
+      await middleware(mockReq, mockRes, mockNext);
+      expect(mockTenantService.getTenantStatus).toHaveBeenCalledTimes(1);
+
+      invalidateTenantStatusCache(tenantId);
+      mockTenantService.getTenantStatus.mockResolvedValue({ id: tenantId, isActive: true });
+      const resumedRes = MockHelper.createMockResponse();
+      const resumedNext = MockHelper.createMockNextFunction();
+      await middleware(mockReq, resumedRes, resumedNext);
+
+      expect(mockTenantService.getTenantStatus).toHaveBeenCalledTimes(2);
+      expect(resumedRes.status).not.toHaveBeenCalled();
+      expect(resumedNext).toHaveBeenCalled();
     });
   });
 

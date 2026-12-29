@@ -3,6 +3,12 @@ import { AnalyticsController } from '../../application/controllers/AnalyticsCont
 import { firebaseAuthMiddleware } from '../../application/middleware/firebaseAuth';
 import { requireRole } from '../../application/middleware/auth';
 import {
+  extractTenantId,
+  requireActiveTenant,
+  requireTenantAccess,
+} from '../../application/middleware/tenant';
+import { TenantService } from '../../application/services/TenantService';
+import {
   validateAnalyticsQuery,
   validatePeriod,
   validateServiceType,
@@ -17,11 +23,15 @@ import {
 
 const router = Router();
 const controller = new AnalyticsController();
+const tenantService = new TenantService();
 
 // Apply common middleware to all routes
 router.use(
   firebaseAuthMiddleware,
   requireRole('professor'),
+  extractTenantId,
+  requireTenantAccess(tenantService, { allowInactive: true }),
+  requireActiveTenant(tenantService),
   rateLimitAnalytics,
   sanitizeQueryParams,
   validateAnalyticsQuery,

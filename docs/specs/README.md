@@ -25,11 +25,11 @@ Solo el dueño cambia una spec a `Status: Approved`. Los agentes no empiezan una
 | 017 | Clases grupales con cupo | 5 | Approved | Pospuesta | M |
 | 018 | Rol de recepción | 5 | Draft | Pospuesta | M |
 | 019 | Mejoras para el estudiante | 5 | Approved | Pospuesta | M |
-| 020 | Suspensión de club | Hallazgos | Approved | Piloto | M |
+| 020 | Suspensión de club | Hallazgos | Done | Piloto | M |
 | 021 | Privacidad y datos del usuario | Hallazgos | Approved | Obligatoria antes de tiendas | L |
 | 022 | Alta simple de estudiantes y clientes | Hallazgos | Done | Piloto | M |
 
-Piloto: 001, 002, 003, 004, 005, 006, 007 (fase A), 011 y 022 en Done. Spec 008 (pospuesta) en Done. 009, 010, 013, 015, 017, 019, 020 y 021 en Approved y listas para implementar (orden recomendado: 020 → 009 → 010 → 013 → 015 → 017 → 019 → 021). 012, 014, 016 y 018 pospuestas con decisiones registradas (Draft a propósito). Agente `product-owner` adaptado en `.opencode/agents/product-owner.md` para decisiones de producto.
+Piloto: 001, 002, 003, 004, 005, 006, 007 (fase A), 011, 020 y 022 en Done. Spec 008 (pospuesta) en Done. 009, 010, 013, 015, 017, 019 y 021 en Approved y listas para implementar (orden recomendado: 009 → 010 → 013 → 015 → 017 → 019 → 021). 012, 014, 016 y 018 pospuestas con decisiones registradas (Draft a propósito). Agente `product-owner` adaptado en `.opencode/agents/product-owner.md` para decisiones de producto.
 
 Nota: la tarea 0 de 002 (hotfix de `/firebase/register`, rama `fix/002-firebase-register`) se aprueba y despliega aparte, sin esperar el resto de 002.
 

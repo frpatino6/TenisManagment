@@ -4,6 +4,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { TenantService } from '../../application/services/TenantService';
 import { BookingService } from '../../application/services/BookingService';
 import { BookingConflictError } from '../../domain/errors/BookingErrors';
+import { TenantSuspendedError } from '../../application/dtos/tenantSuspension';
 import { BookingModel } from '../../infrastructure/database/models/BookingModel';
 import { ScheduleModel } from '../../infrastructure/database/models/ScheduleModel';
 import { CourtModel } from '../../infrastructure/database/models/CourtModel';
@@ -201,9 +202,74 @@ describe('BookingService atomic bookings', () => {
   it('rejects new bookings when the club is inactive and keeps existing data', async () => {
     jest.spyOn(TenantService.prototype, 'getTenantById').mockResolvedValue({ isActive: false } as never);
     const before = await BookingModel.countDocuments({});
+    const paymentsBefore = await PaymentModel.countDocuments({});
 
-    await expect(rent(studentIds[0], 13, 14)).rejects.toThrow('El club no está activo');
+    await expect(rent(studentIds[0], 13, 14)).rejects.toBeInstanceOf(TenantSuspendedError);
+    await expect(rent(studentIds[0], 13, 14)).rejects.toMatchObject({
+      code: 'TENANT_SUSPENDED',
+      httpStatus: 403,
+    });
     expect(await BookingModel.countDocuments({})).toBe(before);
+    expect(await PaymentModel.countDocuments({})).toBe(paymentsBefore);
+  });
+
+  it('allows an approved payment to create a booking in a suspended club', async () => {
+    jest.spyOn(TenantService.prototype, 'getTenantById').mockResolvedValue({ isActive: false } as never);
+
+    const booking = await service.createBooking({
+      tenantId,
+      studentId: studentIds[0],
+      courtId,
+      startTime: at(13),
+      endTime: at(14),
+      serviceType: 'court_rental',
+      price: 0,
+      paymentAlreadyProcessed: true,
+      allowSuspendedTenant: true,
+    });
+
+    expect(booking.tenantId.toString()).toBe(tenantId.toString());
+    expect(await BookingModel.countDocuments({ _id: booking._id })).toBe(1);
+  });
+
+  it('rejects a court that belongs to another club', async () => {
+    const otherCourt = await CourtModel.create({
+      tenantId: new Types.ObjectId(),
+      name: 'Cancha ajena',
+      price: 0,
+      isActive: true,
+    });
+
+    await expect(
+      service.createBooking({
+        tenantId,
+        studentId: studentIds[0],
+        courtId: otherCourt._id,
+        startTime: at(13),
+        endTime: at(14),
+        serviceType: 'court_rental',
+        price: 0,
+      }),
+    ).rejects.toThrow('Cancha no encontrada o no está activa');
+
+    expect(await BookingModel.countDocuments({})).toBe(0);
+  });
+
+  it('rejects a schedule that belongs to another club', async () => {
+    const otherSchedule = await ScheduleModel.create({
+      tenantId: new Types.ObjectId(),
+      professorId,
+      date: at(9),
+      startTime: at(9),
+      endTime: at(10),
+      isAvailable: true,
+    });
+
+    await expect(lesson(studentIds[0], otherSchedule._id)).rejects.toBeInstanceOf(BookingConflictError);
+
+    expect(await BookingModel.countDocuments({})).toBe(0);
+    const untouched = await ScheduleModel.findById(otherSchedule._id);
+    expect(untouched?.isAvailable).toBe(true);
   });
 
   it('books a zero-price court for free without touching balance or creating payments', async () => {

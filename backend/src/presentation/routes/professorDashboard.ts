@@ -1,11 +1,19 @@
 import { Router } from 'express';
 import { ProfessorDashboardController } from '../../application/controllers/ProfessorDashboardController';
 import { firebaseAuthMiddleware } from '../../application/middleware/firebaseAuth';
-import { extractTenantId, requireTenantAccessIfPresent } from '../../application/middleware/tenant';
+import {
+  extractTenantId,
+  requireActiveTenant,
+  requireTenantAccess,
+  requireTenantAccessIfPresent,
+} from '../../application/middleware/tenant';
 import { TenantService } from '../../application/services/TenantService';
 
 const router = Router();
-const requireClubMember = requireTenantAccessIfPresent(new TenantService());
+const tenantService = new TenantService();
+const requireClubMember = requireTenantAccessIfPresent(tenantService, { allowInactive: true });
+const requireWriteClubMember = requireTenantAccess(tenantService, { allowInactive: true });
+const requireActiveTenantStatus = requireActiveTenant(tenantService);
 const professorDashboardController = new ProfessorDashboardController();
 
 // Aplicar middleware de autenticación a todas las rutas
@@ -43,36 +51,36 @@ router.post('/active-tenant', professorDashboardController.setActiveTenant);
 router.post('/tenants/join', professorDashboardController.joinTenant);
 
 // Actualizar perfil del profesor
-router.put('/profile', requireClubMember, professorDashboardController.updateProfile);
+router.put('/profile', requireWriteClubMember, requireActiveTenantStatus, professorDashboardController.updateProfile);
 
 // Confirmar clase
-router.put('/schedule/:classId/confirm', requireClubMember, professorDashboardController.confirmClass);
+router.put('/schedule/:classId/confirm', requireWriteClubMember, requireActiveTenantStatus, professorDashboardController.confirmClass);
 
 // Cancelar clase (misma lógica que cancel-booking)
-router.put('/schedule/:scheduleId/cancel', requireClubMember, professorDashboardController.cancelBooking);
+router.put('/schedule/:scheduleId/cancel', requireWriteClubMember, requireActiveTenantStatus, professorDashboardController.cancelBooking);
 
 // Create a new schedule
-router.post('/schedules', requireClubMember, professorDashboardController.createSchedule);
+router.post('/schedules', requireWriteClubMember, requireActiveTenantStatus, professorDashboardController.createSchedule);
 
 // Create multiple schedules in batch
-router.post('/schedules/batch', requireClubMember, professorDashboardController.createSchedulesBatch);
+router.post('/schedules/batch', requireWriteClubMember, requireActiveTenantStatus, professorDashboardController.createSchedulesBatch);
 
 // Get all schedules for the professor
 router.get('/schedules', requireClubMember, professorDashboardController.getMySchedules);
 
 // Delete a schedule
-router.delete('/schedules/:scheduleId', requireClubMember, professorDashboardController.deleteSchedule);
+router.delete('/schedules/:scheduleId', requireWriteClubMember, requireActiveTenantStatus, professorDashboardController.deleteSchedule);
 
 // Block a schedule
-router.put('/schedules/:scheduleId/block', requireClubMember, professorDashboardController.blockSchedule);
+router.put('/schedules/:scheduleId/block', requireWriteClubMember, requireActiveTenantStatus, professorDashboardController.blockSchedule);
 
 // Unblock a schedule
-router.put('/schedules/:scheduleId/unblock', requireClubMember, professorDashboardController.unblockSchedule);
+router.put('/schedules/:scheduleId/unblock', requireWriteClubMember, requireActiveTenantStatus, professorDashboardController.unblockSchedule);
 
 // Complete a class
-router.put('/schedules/:scheduleId/complete', requireClubMember, professorDashboardController.completeClass);
+router.put('/schedules/:scheduleId/complete', requireWriteClubMember, requireActiveTenantStatus, professorDashboardController.completeClass);
 
 // Cancel a booking
-router.put('/schedules/:scheduleId/cancel-booking', requireClubMember, professorDashboardController.cancelBooking);
+router.put('/schedules/:scheduleId/cancel-booking', requireWriteClubMember, requireActiveTenantStatus, professorDashboardController.cancelBooking);
 
 export default router;

@@ -48,7 +48,7 @@ final class PaymentServiceProvider
   }
 }
 
-String _$paymentServiceHash() => r'e7c36b959921562fad4961fbe41a8f0eb9fb92c4';
+String _$paymentServiceHash() => r'9c0139021c2b9d7580e66f7b6175f1fe9f2f15f0';
 
 @ProviderFor(PaymentController)
 const paymentControllerProvider = PaymentControllerProvider._();

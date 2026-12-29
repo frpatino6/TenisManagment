@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/providers/tenant_provider.dart';
+import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../providers/professor_provider.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
@@ -66,6 +68,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final isSuspended = ref.watch(currentTenantSuspendedProvider);
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
@@ -86,7 +89,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: _isLoading ? null : _saveProfile,
+            onPressed: _isLoading || isSuspended ? null : _saveProfile,
             child: Text(
               'Guardar',
               style: GoogleFonts.inter(
@@ -106,6 +109,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (isSuspended) ...[
+                      const TenantSuspendedBanner(),
+                      const Gap(16),
+                    ],
                     _buildSection(
                       context,
                       'Información Personal',
@@ -256,7 +263,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: _isLoading ? null : _saveProfile,
+                        onPressed: _isLoading || isSuspended
+                            ? null
+                            : _saveProfile,
                         style: ElevatedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(
@@ -382,6 +391,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   }
 
   Future<void> _saveProfile() async {
+    if (ref.read(currentTenantSuspendedProvider)) return;
     if (!_formKey.currentState!.validate()) {
       return;
     }

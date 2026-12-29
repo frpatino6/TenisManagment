@@ -17,6 +17,7 @@ import { StudentModel } from '../../infrastructure/database/models/StudentModel'
 import { Logger } from '../../infrastructure/services/Logger';
 import { MAX_ACTIVE_TENANTS_PER_STUDENT, TenantMembershipLimitError } from './TenantMembershipLimitError';
 import { SafeTenantConfig, toSafeTenantConfig } from '../mappers/tenantResponse';
+import { invalidateTenantStatusCache } from '../middleware/tenantStatusCache';
 
 const logger = new Logger({ module: 'TenantService' });
 
@@ -42,14 +43,25 @@ export interface UserTenantInfo {
   tenantName: string;
   tenantSlug: string;
   isActive: boolean;
+  tenantActive: boolean;
   joinedAt: Date;
   role?: 'tenant_admin' | 'professor' | 'student';
   config?: SafeTenantConfig;
 }
 
+export interface TenantAccessOptions {
+  allowInactive?: boolean;
+}
+
 export interface TenantAccessResult {
   hasAccess: boolean;
   reason?: string;
+  tenantSuspended?: boolean;
+}
+
+export interface TenantStatus {
+  id: string;
+  isActive: boolean;
 }
 
 function isMaskedOrEmpty(value: unknown): boolean {
@@ -179,6 +191,20 @@ export class TenantService {
   }
 
   /**
+   * Obtener estado de activación del tenant (null si no existe)
+   */
+  async getTenantStatus(tenantId: string): Promise<TenantStatus | null> {
+    try {
+      const tenant = await TenantModel.findById(tenantId).select('isActive');
+      if (!tenant) return null;
+      return { id: tenant._id.toString(), isActive: tenant.isActive };
+    } catch (error) {
+      logger.error('Error obteniendo estado del tenant', { tenantId, error: (error as Error).message });
+      throw error;
+    }
+  }
+
+  /**
    * Actualizar tenant (Tenant Admin o Super Admin)
    */
   async updateTenant(
@@ -228,6 +254,7 @@ export class TenantService {
         { new: true, runValidators: true },
       );
 
+      invalidateTenantStatusCache(tenantId);
       logger.info('Tenant actualizado', { tenantId, updatedBy: userId });
       return updated;
     } catch (error) {
@@ -252,12 +279,13 @@ export class TenantService {
 
         for (const ta of tenantAdmins) {
           const tenant = ta.tenantId as any;
-          if (tenant && tenant.isActive) {
+          if (tenant) {
             tenants.push({
               tenantId: tenant._id.toString(),
               tenantName: tenant.name,
               tenantSlug: tenant.slug,
               isActive: ta.isActive,
+              tenantActive: tenant.isActive,
               joinedAt: ta.joinedAt,
               role: 'tenant_admin',
               config: toSafeTenantConfig(tenant.config),
@@ -275,12 +303,13 @@ export class TenantService {
 
           for (const pt of professorTenants) {
             const tenant = pt.tenantId as any;
-            if (tenant && tenant.isActive) {
+            if (tenant) {
               tenants.push({
                 tenantId: tenant._id.toString(),
                 tenantName: tenant.name,
                 tenantSlug: tenant.slug,
                 isActive: pt.isActive,
+                tenantActive: tenant.isActive,
                 joinedAt: pt.joinedAt,
                 role: 'professor',
                 config: toSafeTenantConfig(tenant.config),
@@ -299,12 +328,13 @@ export class TenantService {
 
           for (const st of studentTenants) {
             const tenant = st.tenantId as any;
-            if (tenant && tenant.isActive) {
+            if (tenant) {
               tenants.push({
                 tenantId: tenant._id.toString(),
                 tenantName: tenant.name,
                 tenantSlug: tenant.slug,
                 isActive: st.isActive,
+                tenantActive: tenant.isActive,
                 joinedAt: st.joinedAt,
                 role: 'student',
                 config: toSafeTenantConfig(tenant.config),
@@ -321,6 +351,61 @@ export class TenantService {
     }
   }
 
+  /** Resuelve si el usuario pertenece al club sin revelar su estado de suspensión. */
+  private async resolveTenantMembership(
+    userId: string,
+    userRole: UserRole,
+    tenantId: string,
+  ): Promise<TenantAccessResult> {
+    if (userRole === 'super_admin') {
+      return { hasAccess: true };
+    }
+
+    if (userRole === 'tenant_admin') {
+      const tenantAdmin = await TenantAdminModel.findOne({
+        tenantId,
+        adminUserId: userId,
+        isActive: true,
+      });
+      if (tenantAdmin) {
+        return { hasAccess: true };
+      }
+      return { hasAccess: false, reason: 'No eres admin de este tenant' };
+    }
+
+    if (userRole === 'professor') {
+      const professor = await ProfessorModel.findOne({ authUserId: userId });
+      if (professor) {
+        const professorTenant = await ProfessorTenantModel.findOne({
+          professorId: professor._id,
+          tenantId,
+          isActive: true,
+        });
+        if (professorTenant) {
+          return { hasAccess: true };
+        }
+      }
+      return { hasAccess: false, reason: 'No estás registrado en este tenant' };
+    }
+
+    if (userRole === 'student') {
+      const student = await StudentModel.findOne({ authUserId: userId });
+      if (student) {
+        const studentTenant = await StudentTenantModel.findOne({
+          studentId: student._id,
+          tenantId,
+          isActive: true,
+        });
+        if (studentTenant) {
+          return { hasAccess: true };
+        }
+      }
+      return { hasAccess: false, reason: 'No tienes relación con este tenant' };
+    }
+
+    return { hasAccess: false, reason: 'Rol no válido' };
+  }
+
   /**
    * Validar acceso de un usuario a un tenant
    */
@@ -328,68 +413,24 @@ export class TenantService {
     userId: string,
     userRole: UserRole,
     tenantId: string,
+    options?: TenantAccessOptions,
   ): Promise<TenantAccessResult> {
     try {
-      const tenant = await TenantModel.findById(tenantId);
-      if (!tenant) {
+      const tenantStatus = await this.getTenantStatus(tenantId);
+      if (!tenantStatus) {
         return { hasAccess: false, reason: 'Tenant no encontrado' };
       }
 
-      if (!tenant.isActive) {
-        return { hasAccess: false, reason: 'Tenant inactivo' };
+      const membership = await this.resolveTenantMembership(userId, userRole, tenantStatus.id);
+      if (!membership.hasAccess) {
+        return membership;
       }
 
-      // Super Admin tiene acceso a todos los tenants
-      if (userRole === 'super_admin') {
-        return { hasAccess: true };
+      if (!tenantStatus.isActive && !options?.allowInactive) {
+        return { hasAccess: false, reason: 'Tenant inactivo', tenantSuspended: true };
       }
 
-      // Tenant Admin tiene acceso a su propio tenant
-      if (userRole === 'tenant_admin') {
-        const tenantAdmin = await TenantAdminModel.findOne({
-          tenantId: tenant._id,
-          adminUserId: userId,
-          isActive: true,
-        });
-        if (tenantAdmin) {
-          return { hasAccess: true };
-        }
-        return { hasAccess: false, reason: 'No eres admin de este tenant' };
-      }
-
-      // Professor tiene acceso si está activo en el tenant
-      if (userRole === 'professor') {
-        const professor = await ProfessorModel.findOne({ authUserId: userId });
-        if (professor) {
-          const professorTenant = await ProfessorTenantModel.findOne({
-            professorId: professor._id,
-            tenantId: tenant._id,
-            isActive: true,
-          });
-          if (professorTenant) {
-            return { hasAccess: true };
-          }
-        }
-        return { hasAccess: false, reason: 'No estás registrado en este tenant' };
-      }
-
-      // Student tiene acceso si tiene relación con el tenant
-      if (userRole === 'student') {
-        const student = await StudentModel.findOne({ authUserId: userId });
-        if (student) {
-          const studentTenant = await StudentTenantModel.findOne({
-            studentId: student._id,
-            tenantId: tenant._id,
-            isActive: true,
-          });
-          if (studentTenant) {
-            return { hasAccess: true };
-          }
-        }
-        return { hasAccess: false, reason: 'No tienes relación con este tenant' };
-      }
-
-      return { hasAccess: false, reason: 'Rol no válido' };
+      return { hasAccess: true };
     } catch (error) {
       logger.error('Error validando acceso a tenant', { userId, tenantId, error: (error as Error).message });
       return { hasAccess: false, reason: 'Error validando acceso' };

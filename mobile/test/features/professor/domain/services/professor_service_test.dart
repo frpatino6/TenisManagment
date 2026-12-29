@@ -1,11 +1,15 @@
 import 'dart:convert';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 import 'package:tennis_management/features/professor/domain/services/professor_service.dart';
 import 'package:tennis_management/core/exceptions/exceptions.dart';
+import 'package:tennis_management/core/providers/tenant_provider.dart';
+import 'package:tennis_management/core/providers/tenant_suspension_provider.dart';
+import 'package:tennis_management/core/services/http_client.dart';
 import 'package:tennis_management/features/professor/domain/models/professor_model.dart';
 import 'package:tennis_management/features/professor/domain/models/student_summary_model.dart';
 import 'package:tennis_management/features/professor/domain/models/professor_schedule_model.dart';
@@ -29,16 +33,30 @@ void main() {
     late MockFirebaseAuth mockFirebaseAuth;
     late MockHttpClient mockHttpClient;
     late MockUser mockUser;
+    late ProviderContainer container;
 
     setUp(() {
       mockFirebaseAuth = MockFirebaseAuth();
       mockHttpClient = MockHttpClient();
       mockUser = MockUser();
 
+      container = ProviderContainer(
+        overrides: [
+          appHttpClientProvider.overrideWith(
+            (ref) => AppHttpClient(ref, client: mockHttpClient),
+          ),
+        ],
+      );
+      container.read(currentTenantIdProvider.notifier).update('tenant-1');
+
       professorService = ProfessorService(
         firebaseAuth: mockFirebaseAuth,
-        httpClient: mockHttpClient,
+        httpClient: container.read(appHttpClientProvider),
       );
+    });
+
+    tearDown(() {
+      container.dispose();
     });
 
     group('getProfessorInfo', () {
@@ -279,6 +297,7 @@ void main() {
             any(that: isA<Uri>()),
             headers: any(named: 'headers', that: isA<Map<String, String>>()),
             body: any(named: 'body'),
+            encoding: any(named: 'encoding'),
           ),
         ).thenAnswer((_) async => response);
 
@@ -308,6 +327,7 @@ void main() {
             any(that: isA<Uri>()),
             headers: any(named: 'headers', that: isA<Map<String, String>>()),
             body: any(named: 'body'),
+            encoding: any(named: 'encoding'),
           ),
         ).thenAnswer((_) async => response);
 
@@ -350,6 +370,8 @@ void main() {
           () => mockHttpClient.delete(
             any(that: isA<Uri>()),
             headers: any(named: 'headers', that: isA<Map<String, String>>()),
+            body: any(named: 'body'),
+            encoding: any(named: 'encoding'),
           ),
         ).thenAnswer((_) async => response);
 
@@ -359,6 +381,8 @@ void main() {
           () => mockHttpClient.delete(
             any(that: isA<Uri>()),
             headers: any(named: 'headers', that: isA<Map<String, String>>()),
+            body: any(named: 'body'),
+            encoding: any(named: 'encoding'),
           ),
         ).called(1);
       });
@@ -375,6 +399,8 @@ void main() {
           () => mockHttpClient.delete(
             any(that: isA<Uri>()),
             headers: any(named: 'headers', that: isA<Map<String, String>>()),
+            body: any(named: 'body'),
+            encoding: any(named: 'encoding'),
           ),
         ).thenAnswer((_) async => response);
 
@@ -392,6 +418,76 @@ void main() {
           expect(
             () => professorService.deleteSchedule('schedule-1'),
             throwsA(isA<AuthException>()),
+          );
+        },
+      );
+    });
+
+    group('tenant handling', () {
+      test('createSchedule sends the active tenant header', () async {
+        final response = http.Response(json.encode({'id': 'schedule-1'}), 201);
+        when(() => mockFirebaseAuth.currentUser).thenReturn(mockUser);
+        when(
+          () => mockUser.getIdToken(true),
+        ).thenAnswer((_) async => 'test-token');
+        when(
+          () => mockHttpClient.post(
+            any(that: isA<Uri>()),
+            headers: captureAny(named: 'headers'),
+            body: any(named: 'body'),
+            encoding: any(named: 'encoding'),
+          ),
+        ).thenAnswer((_) async => response);
+
+        await professorService.createSchedule(
+          date: DateTime(2024, 1, 1),
+          startTime: DateTime(2024, 1, 1, 10),
+          endTime: DateTime(2024, 1, 1, 11),
+        );
+
+        final captured = verify(
+          () => mockHttpClient.post(
+            any(that: isA<Uri>()),
+            headers: captureAny(named: 'headers'),
+            body: any(named: 'body'),
+            encoding: any(named: 'encoding'),
+          ),
+        ).captured;
+        final headers = captured.single as Map<String, String>;
+        expect(headers['X-Tenant-ID'], equals('tenant-1'));
+      });
+
+      test(
+        'cancelClass throws TenantSuspendedException on TENANT_SUSPENDED',
+        () async {
+          final response = http.Response(
+            json.encode({
+              'success': false,
+              'message': 'Este club está suspendido temporalmente',
+              'code': 'TENANT_SUSPENDED',
+            }),
+            403,
+          );
+          when(() => mockFirebaseAuth.currentUser).thenReturn(mockUser);
+          when(
+            () => mockUser.getIdToken(true),
+          ).thenAnswer((_) async => 'test-token');
+          when(
+            () => mockHttpClient.put(
+              any(that: isA<Uri>()),
+              headers: any(named: 'headers'),
+              body: any(named: 'body'),
+              encoding: any(named: 'encoding'),
+            ),
+          ).thenAnswer((_) async => response);
+
+          await expectLater(
+            professorService.cancelClass('class-1', 'reason'),
+            throwsA(isA<TenantSuspendedException>()),
+          );
+          expect(
+            container.read(tenantSuspendedProvider),
+            equals('Este club está suspendido temporalmente'),
           );
         },
       );

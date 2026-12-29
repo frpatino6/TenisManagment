@@ -69,7 +69,7 @@ describe('club membership per route', () => {
   it('checks the club from the URL, not the header', async () => {
     await request(app).get(`/student-dashboard/tenants/${OTHER}/schedules`).set('X-Tenant-ID', CLUB);
 
-    expect(mockValidate).toHaveBeenLastCalledWith('user-1', 'student', OTHER);
+    expect(mockValidate).toHaveBeenLastCalledWith('user-1', 'student', OTHER, { allowInactive: true });
   });
 
   it.each([

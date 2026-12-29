@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/tenant_provider.dart';
+import '../providers/tenant_suspension_provider.dart';
 import '../constants/timeouts.dart';
 import '../exceptions/exceptions.dart';
 
@@ -15,8 +16,10 @@ import '../exceptions/exceptions.dart';
 /// ```
 class AppHttpClient {
   final Ref _ref;
+  final http.Client _client;
 
-  AppHttpClient(this._ref);
+  AppHttpClient(this._ref, {http.Client? client})
+    : _client = client ?? http.Client();
 
   /// Get the current tenant ID from the provider
   /// Service is stateless, so we only use the provider
@@ -55,7 +58,7 @@ class AppHttpClient {
     Map<String, String>? headers,
     Duration? timeout,
   }) async {
-    return http
+    final response = await _client
         .get(url, headers: _buildHeaders(headers))
         .timeout(
           timeout ?? Timeouts.httpRequest,
@@ -63,6 +66,7 @@ class AppHttpClient {
             throw NetworkException.timeout();
           },
         );
+    return _checkTenantSuspended(response);
   }
 
   /// POST request with automatic X-Tenant-ID header and timeout
@@ -73,7 +77,7 @@ class AppHttpClient {
     Encoding? encoding,
     Duration? timeout,
   }) async {
-    return http
+    final response = await _client
         .post(
           url,
           headers: _buildHeaders(headers),
@@ -86,6 +90,7 @@ class AppHttpClient {
             throw NetworkException.timeout();
           },
         );
+    return _checkTenantSuspended(response);
   }
 
   /// PUT request with automatic X-Tenant-ID header and timeout
@@ -96,7 +101,7 @@ class AppHttpClient {
     Encoding? encoding,
     Duration? timeout,
   }) async {
-    return http
+    final response = await _client
         .put(
           url,
           headers: _buildHeaders(headers),
@@ -109,6 +114,7 @@ class AppHttpClient {
             throw NetworkException.timeout();
           },
         );
+    return _checkTenantSuspended(response);
   }
 
   /// PATCH request with automatic X-Tenant-ID header and timeout
@@ -119,7 +125,7 @@ class AppHttpClient {
     Encoding? encoding,
     Duration? timeout,
   }) async {
-    return http
+    final response = await _client
         .patch(
           url,
           headers: _buildHeaders(headers),
@@ -132,6 +138,7 @@ class AppHttpClient {
             throw NetworkException.timeout();
           },
         );
+    return _checkTenantSuspended(response);
   }
 
   /// DELETE request with automatic X-Tenant-ID header and timeout
@@ -142,7 +149,7 @@ class AppHttpClient {
     Encoding? encoding,
     Duration? timeout,
   }) async {
-    return http
+    final response = await _client
         .delete(
           url,
           headers: _buildHeaders(headers),
@@ -155,6 +162,7 @@ class AppHttpClient {
             throw NetworkException.timeout();
           },
         );
+    return _checkTenantSuspended(response);
   }
 
   /// HEAD request with automatic X-Tenant-ID header and timeout
@@ -163,7 +171,7 @@ class AppHttpClient {
     Map<String, String>? headers,
     Duration? timeout,
   }) async {
-    return http
+    final response = await _client
         .head(url, headers: _buildHeaders(headers))
         .timeout(
           timeout ?? Timeouts.httpRequest,
@@ -171,6 +179,23 @@ class AppHttpClient {
             throw NetworkException.timeout();
           },
         );
+    return _checkTenantSuspended(response);
+  }
+
+  http.Response _checkTenantSuspended(http.Response response) {
+    if (response.statusCode != 403) {
+      return response;
+    }
+
+    final exception = TenantSuspendedException.tryFromResponseBody(
+      response.body,
+    );
+    if (exception == null) {
+      return response;
+    }
+
+    _ref.read(tenantSuspendedProvider.notifier).show(exception.message);
+    throw exception;
   }
 }
 

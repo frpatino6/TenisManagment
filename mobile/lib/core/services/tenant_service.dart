@@ -10,10 +10,13 @@ import '../exceptions/exceptions.dart';
 /// Stateless service - all state is managed by Riverpod providers
 class TenantService {
   final FirebaseAuth _auth;
+  final http.Client _httpClient;
   final String _baseUrl = AppConfig.apiBaseUrl;
 
   /// Constructor with optional FirebaseAuth for testing
-  TenantService({FirebaseAuth? auth}) : _auth = auth ?? FirebaseAuth.instance;
+  TenantService({FirebaseAuth? auth, http.Client? httpClient})
+    : _auth = auth ?? FirebaseAuth.instance,
+      _httpClient = httpClient ?? http.Client();
 
   /// Load the tenant ID from backend
   /// Returns the first favorite tenant ID (no longer uses activeTenantId)
@@ -39,7 +42,7 @@ class TenantService {
       // Route based on role to avoid 403 errors
       if (role == 'tenant_admin') {
         // Try tenant_admin endpoint (GET /api/tenant/me)
-        final response = await http
+        final response = await _httpClient
             .get(
               Uri.parse('$_baseUrl/tenant/me'),
               headers: {
@@ -62,7 +65,7 @@ class TenantService {
         return null;
       } else if (role == 'professor') {
         // Try professor endpoint
-        final response = await http
+        final response = await _httpClient
             .get(
               Uri.parse('$_baseUrl/professor-dashboard/active-tenant'),
               headers: {
@@ -80,12 +83,20 @@ class TenantService {
         if (response.statusCode == 200) {
           final data = json.decode(response.body) as Map<String, dynamic>;
           final tenantId = data['tenantId'] as String?;
-          return tenantId;
+          if (tenantId != null && tenantId.isNotEmpty) {
+            return tenantId;
+          }
+          return _resolveDefaultProfessorTenant(token);
         }
+
+        if (response.statusCode == 404) {
+          return _resolveDefaultProfessorTenant(token);
+        }
+
         return null;
       } else {
         // Default to student endpoint for 'student' role or others
-        final response = await http
+        final response = await _httpClient
             .get(
               Uri.parse('$_baseUrl/student-dashboard/active-tenant'),
               headers: {
@@ -131,6 +142,69 @@ class TenantService {
     }
   }
 
+  /// Resolves the first active club for a professor without favorite tenant
+  /// and persists it as the active tenant
+  Future<String?> _resolveDefaultProfessorTenant(String token) async {
+    final response = await _httpClient
+        .get(
+          Uri.parse('$_baseUrl/professor-dashboard/tenants'),
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+          },
+        )
+        .timeout(
+          Timeouts.httpRequest,
+          onTimeout: () {
+            throw NetworkException.timeout();
+          },
+        );
+
+    if (response.statusCode != 200) {
+      return null;
+    }
+
+    final data = json.decode(response.body) as Map<String, dynamic>;
+    final items = data['items'] as List<dynamic>? ?? [];
+    String? defaultTenantId;
+
+    for (final item in items) {
+      if (item is! Map<String, dynamic>) continue;
+      final membershipActive = item['isActive'] as bool? ?? true;
+      final tenantActive = item['tenantActive'] as bool? ?? true;
+      final tenantId = item['id'] as String?;
+      if (membershipActive &&
+          tenantActive &&
+          tenantId != null &&
+          tenantId.isNotEmpty) {
+        defaultTenantId = tenantId;
+        break;
+      }
+    }
+
+    if (defaultTenantId == null) {
+      return null;
+    }
+
+    final saveResponse = await _httpClient
+        .post(
+          Uri.parse('$_baseUrl/professor-dashboard/active-tenant'),
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+          },
+          body: json.encode({'tenantId': defaultTenantId}),
+        )
+        .timeout(
+          Timeouts.httpRequest,
+          onTimeout: () {
+            throw NetworkException.timeout();
+          },
+        );
+
+    return saveResponse.statusCode == 200 ? defaultTenantId : null;
+  }
+
   /// Set the tenant (adds to favorites and makes it first)
   /// No longer uses activeTenantId, uses favorites instead
   /// Returns true if successful, false otherwise
@@ -148,7 +222,7 @@ class TenantService {
       }
 
       // Try professor endpoint first
-      var response = await http
+      var response = await _httpClient
           .post(
             Uri.parse('$_baseUrl/professor-dashboard/active-tenant'),
             headers: {
@@ -170,7 +244,7 @@ class TenantService {
 
       // If professor endpoint returns 404 or 403, try student endpoint
       if (response.statusCode == 404 || response.statusCode == 403) {
-        response = await http
+        response = await _httpClient
             .post(
               Uri.parse('$_baseUrl/student-dashboard/active-tenant'),
               headers: {

@@ -10,6 +10,7 @@ import '../../../../core/utils/friendly_error_message.dart';
 import '../providers/student_provider.dart';
 
 import '../../../../core/providers/tenant_provider.dart';
+import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../../../../core/logging/logger.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/constants/timeouts.dart';
@@ -217,11 +218,14 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
     final totalClasses = studentInfo['totalClasses'] as int? ?? 0;
     final totalPayments = studentInfo['totalPayments'] as int? ?? 0;
 
+    final isSuspended = ref.watch(currentTenantSuspendedProvider);
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (isSuspended) ...[const TenantSuspendedBanner(), const Gap(16)],
           _buildBalanceCard(
                 context,
                 balance,
@@ -594,9 +598,12 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
   }
 
   Widget _buildActionButtons(BuildContext context) {
+    final isSuspended = ref.watch(currentTenantSuspendedProvider);
+    final canWrite = !isSuspended;
+
     return Column(
       children: [
-        if (_hasWompiConfigured)
+        if (canWrite && _hasWompiConfigured)
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
@@ -613,7 +620,7 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
               ),
             ),
           ),
-        if (_hasWompiConfigured) const Gap(12),
+        if (canWrite && _hasWompiConfigured) const Gap(12),
         SizedBox(
           width: double.infinity,
           child: OutlinedButton.icon(
@@ -628,21 +635,23 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
             ),
           ),
         ),
-        const Gap(12),
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton.icon(
-            onPressed: () => context.push('/book-class'),
-            icon: const Icon(Icons.book_online),
-            label: const Text('Reservar Nueva Clase'),
-            style: ElevatedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+        if (canWrite) ...[
+          const Gap(12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () => context.push('/book-class'),
+              icon: const Icon(Icons.book_online),
+              label: const Text('Reservar Nueva Clase'),
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
             ),
           ),
-        ),
+        ],
         const Gap(12),
         SizedBox(
           width: double.infinity,

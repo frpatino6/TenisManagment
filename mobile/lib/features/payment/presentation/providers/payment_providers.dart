@@ -2,13 +2,14 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../domain/services/payment_service.dart';
 import '../../../../core/providers/tenant_provider.dart';
+import '../../../../core/services/http_client.dart';
 import 'dart:async';
 
 part 'payment_providers.g.dart';
 
 @Riverpod(keepAlive: true)
 PaymentService paymentService(Ref ref) {
-  return PaymentService();
+  return PaymentService(httpClient: ref.watch(appHttpClientProvider));
 }
 
 @riverpod

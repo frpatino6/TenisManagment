@@ -11,6 +11,10 @@ class TenantModel implements ITenantInfo {
   final String? domain;
   final bool isActive;
   @override
+  final bool tenantActive;
+  @override
+  bool get isSuspended => !tenantActive;
+  @override
   final String? logo;
   @override
   final Map<String, dynamic>? config;
@@ -23,6 +27,7 @@ class TenantModel implements ITenantInfo {
     required this.slug,
     this.domain,
     required this.isActive,
+    this.tenantActive = true,
     this.logo,
     this.config,
     this.createdAt,
@@ -36,6 +41,7 @@ class TenantModel implements ITenantInfo {
       slug: json['slug'] as String? ?? json['tenantSlug'] as String? ?? '',
       domain: json['domain'] as String?,
       isActive: json['isActive'] as bool? ?? true,
+      tenantActive: json['tenantActive'] as bool? ?? true,
       logo: json['logo'] as String? ?? json['config']?['logo'] as String?,
       config: json['config'] as Map<String, dynamic>?,
       createdAt: json['createdAt'] != null
@@ -54,6 +60,7 @@ class TenantModel implements ITenantInfo {
       'slug': slug,
       'domain': domain,
       'isActive': isActive,
+      'tenantActive': tenantActive,
       'logo': logo,
       'config': config,
       'createdAt': createdAt?.toIso8601String(),

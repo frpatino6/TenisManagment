@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../providers/payment_providers.dart';
 import '../../../../core/utils/friendly_error_message.dart';
+import '../../../../core/providers/tenant_provider.dart';
+import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../../../student/presentation/providers/student_provider.dart';
 import '../../../booking/presentation/providers/booking_provider.dart';
 import '../../../../core/constants/timeouts.dart';
@@ -90,6 +92,7 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
   }
 
   Future<void> _initiatePayment(double amount) async {
+    if (ref.read(currentTenantSuspendedProvider)) return;
     final command = InitiatePaymentCommand(
       ref: ref,
       amount: amount,
@@ -159,6 +162,8 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final isSuspended = ref.watch(currentTenantSuspendedProvider);
+
     return AlertDialog(
       title: const Text('Recargar Saldo'),
       content: Form(
@@ -166,6 +171,10 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (isSuspended) ...[
+              const TenantSuspendedBanner(),
+              const SizedBox(height: 12),
+            ],
             TextFormField(
               controller: _amountController,
               keyboardType: TextInputType.number,
@@ -202,10 +211,13 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
         Consumer(
           builder: (context, ref, child) {
             final paymentState = ref.watch(paymentControllerProvider);
+            final suspended = ref.watch(currentTenantSuspendedProvider);
 
             if (kIsWeb && _checkoutUrl != null) {
               return FilledButton.icon(
-                onPressed: _isWaitingForWebResult ? null : _processWebPayment,
+                onPressed: suspended || _isWaitingForWebResult
+                    ? null
+                    : _processWebPayment,
                 icon: const Icon(Icons.open_in_new),
                 label: Text(
                   _isWaitingForWebResult
@@ -220,7 +232,7 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
             }
 
             return FilledButton(
-              onPressed: paymentState.isLoading
+              onPressed: paymentState.isLoading || suspended
                   ? null
                   : () async {
                       if (_formKey.currentState!.validate()) {

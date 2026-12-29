@@ -34,6 +34,7 @@ Ejecutar un test (deja datos de prueba en biosalud):
 - Al mergear una spec, marcarla `Done`. Antes de decir qué sigue, revisar los PR mergeados.
 - No pedir al usuario que compruebe cosas; verificarlas uno mismo. Hacer solo lo pedido.
 - CodeGraph: usar `codegraph explore` en vez de grep/find.
+- Subagentes de implementación de specs: usar `general` con `opencode-go/deepseek-v4.1-flash` (fijado en `.opencode/opencode.jsonc`; `code-reviewer` usa `opencode-go/deepseek-v4-pro` y `product-owner` `opencode-go/qwen3.7-plus`).
 - **Decisiones del PO (2026-12-28):** specs 009, 010, 013, 015, 017, 019, 020, 021 Approved y listas para implementar; 012, 014, 016, 018 Draft pospuestas con decisiones registradas. Orden recomendado: 020 → 009 → 010 → 013 → 015 → 017 → 019 → 021.
 
 ## Pendientes

@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/exceptions/exceptions.dart';
+import '../../../../core/services/http_client.dart';
 import '../../../../core/logging/logger.dart';
 import '../../../../core/constants/error_messages.dart';
 import '../../../../core/constants/timeouts.dart';
@@ -21,11 +21,13 @@ class ProfessorRepositoryImpl implements ProfessorRepository {
   final String _baseUrl = AppConfig.apiBaseUrl;
   final FirebaseAuth _firebaseAuth;
   final _logger = AppLogger.tag('ProfessorRepositoryImpl');
-  final http.Client _httpClient;
+  final AppHttpClient _httpClient;
 
-  ProfessorRepositoryImpl({FirebaseAuth? firebaseAuth, http.Client? httpClient})
-    : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
-      _httpClient = httpClient ?? http.Client();
+  ProfessorRepositoryImpl({
+    FirebaseAuth? firebaseAuth,
+    required AppHttpClient httpClient,
+  }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
+       _httpClient = httpClient;
 
   @override
   Future<ProfessorModel> getProfessorInfo() async {
@@ -128,7 +130,7 @@ class ProfessorRepositoryImpl implements ProfessorRepository {
       }
 
       final idToken = await user.getIdToken(true); // Force refresh
-      final response = await http
+      final response = await _httpClient
           .get(
             Uri.parse('$_baseUrl/professor-dashboard/schedule/today'),
             headers: {
@@ -179,7 +181,7 @@ class ProfessorRepositoryImpl implements ProfessorRepository {
       final dateStr =
           '${localDate.year}-${localDate.month.toString().padLeft(2, '0')}-${localDate.day.toString().padLeft(2, '0')}';
 
-      final response = await http
+      final response = await _httpClient
           .get(
             Uri.parse(
               '$_baseUrl/professor-dashboard/schedule/by-date?date=$dateStr',
@@ -227,7 +229,7 @@ class ProfessorRepositoryImpl implements ProfessorRepository {
       }
 
       final idToken = await user.getIdToken(true); // Force refresh
-      final response = await http
+      final response = await _httpClient
           .get(
             Uri.parse('$_baseUrl/professor-dashboard/schedule/week'),
             headers: {

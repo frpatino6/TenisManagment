@@ -5,6 +5,9 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/utils/friendly_error_message.dart';
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/providers/tenant_provider.dart';
+import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../providers/professor_provider.dart';
 
 class ScheduleWidget extends ConsumerStatefulWidget {
@@ -220,6 +223,13 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
           ),
           child: Column(
             children: [
+              if (ref.watch(currentTenantSuspendedProvider))
+                const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: TenantSuspendedBanner(
+                    message: AppStrings.clubSuspendedScheduleReadOnly,
+                  ),
+                ),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(
@@ -390,6 +400,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
   }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final isSuspended = ref.watch(currentTenantSuspendedProvider);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -525,28 +536,30 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
             ),
           ),
 
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                onPressed: () => _showCompleteDialog(context, classData),
-                icon: const Icon(Icons.check_circle, color: Colors.green),
-                tooltip: 'Completar clase',
-              ),
+          if (!isSuspended)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  onPressed: () => _showCompleteDialog(context, classData),
+                  icon: const Icon(Icons.check_circle, color: Colors.green),
+                  tooltip: 'Completar clase',
+                ),
 
-              IconButton(
-                onPressed: () => _showCancelDialog(context, classData),
-                icon: const Icon(Icons.cancel, color: Colors.orange),
-                tooltip: 'Cancelar reserva',
-              ),
-            ],
-          ),
+                IconButton(
+                  onPressed: () => _showCancelDialog(context, classData),
+                  icon: const Icon(Icons.cancel, color: Colors.orange),
+                  tooltip: 'Cancelar reserva',
+                ),
+              ],
+            ),
         ],
       ),
     );
   }
 
   Future<void> _showCompleteDialog(BuildContext context, classData) async {
+    if (ref.read(currentTenantSuspendedProvider)) return;
     final paymentController = TextEditingController(
       text: classData.price > 0 ? classData.price.toStringAsFixed(0) : '',
     );
@@ -753,6 +766,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
   }
 
   Future<void> _showCancelDialog(BuildContext context, classData) async {
+    if (ref.read(currentTenantSuspendedProvider)) return;
     final reasonController = TextEditingController();
 
     final confirmed = await showDialog<bool>(

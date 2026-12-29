@@ -5,6 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/constants/timeouts.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/providers/tenant_provider.dart';
+import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../providers/professor_provider.dart';
 import '../../../booking/domain/models/court_model.dart';
 import '../../../booking/presentation/providers/booking_provider.dart';
@@ -69,6 +71,7 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final isSuspended = ref.watch(currentTenantSuspendedProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -85,6 +88,12 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (isSuspended) ...[
+                const TenantSuspendedBanner(
+                  message: AppStrings.clubSuspendedActionsDisabled,
+                ),
+                const Gap(16),
+              ],
               Center(
                 child: Column(
                   children: [
@@ -434,7 +443,7 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
                 width: double.infinity,
                 height: 56,
                 child: FilledButton(
-                  onPressed: _isCreating ? null : _handleCreate,
+                  onPressed: _isCreating || isSuspended ? null : _handleCreate,
                   style: FilledButton.styleFrom(
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -648,6 +657,7 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
   }
 
   Future<void> _handleCreate() async {
+    if (ref.read(currentTenantSuspendedProvider)) return;
     if (!_formKey.currentState!.validate()) return;
 
     final now = DateTime.now();

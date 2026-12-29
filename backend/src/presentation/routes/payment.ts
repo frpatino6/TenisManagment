@@ -2,20 +2,33 @@ import { Router } from 'express';
 import { PaymentController } from '../../application/controllers/PaymentController';
 import { TenantService } from '../../application/services/TenantService';
 import { firebaseAuthMiddleware } from '../../application/middleware/firebaseAuth';
-import { extractTenantId, requireTenantAccess } from '../../application/middleware/tenant';
+import {
+  extractTenantId,
+  requireActiveTenant,
+  requireTenantAccess,
+} from '../../application/middleware/tenant';
 import { WompiAdapter } from '../../infrastructure/services/payment/adapters/WompiAdapter';
 
 const router = Router();
-const requireClubMember = requireTenantAccess(new TenantService());
+const tenantService = new TenantService();
+const requireClubMember = requireTenantAccess(tenantService, { allowInactive: true });
+const requireActiveTenantStatus = requireActiveTenant(tenantService);
 const controller = new PaymentController(new WompiAdapter());
 
 // Inicializar pago (Usuario autenticado con Firebase)
-router.post('/init', firebaseAuthMiddleware, extractTenantId, requireClubMember, controller.initPayment);
+router.post(
+  '/init',
+  firebaseAuthMiddleware,
+  extractTenantId,
+  requireClubMember,
+  requireActiveTenantStatus,
+  controller.initPayment,
+);
 router.get(
   '/transaction-status',
   firebaseAuthMiddleware,
   extractTenantId,
-requireClubMember,
+  requireClubMember,
   controller.getTransactionStatus,
 );
 

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import '../../../../core/providers/tenant_provider.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/utils/friendly_error_message.dart';
+import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../../domain/models/booking_model.dart';
 import '../../domain/models/cancellation_models.dart';
 import '../providers/student_provider.dart';
@@ -50,7 +52,7 @@ class _CancelBookingDialogState extends ConsumerState<CancelBookingDialog> {
   String? _error;
 
   Future<void> _confirm() async {
-    if (_submitting) return;
+    if (_submitting || ref.read(currentTenantSuspendedProvider)) return;
     setState(() {
       _submitting = true;
       _error = null;
@@ -82,7 +84,9 @@ class _CancelBookingDialogState extends ConsumerState<CancelBookingDialog> {
     );
     final colorScheme = Theme.of(context).colorScheme;
     final preview = previewAsync.value;
-    final canConfirm = preview != null && preview.allowed && !_submitting;
+    final isSuspended = ref.watch(currentTenantSuspendedProvider);
+    final canConfirm =
+        preview != null && preview.allowed && !_submitting && !isSuspended;
 
     return PopScope(
       canPop: !_submitting,
@@ -92,6 +96,7 @@ class _CancelBookingDialogState extends ConsumerState<CancelBookingDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (isSuspended) ...[const TenantSuspendedBanner(), const Gap(12)],
             Text(cancellationQuestion(widget.booking)),
             const Gap(12),
             previewAsync.when(

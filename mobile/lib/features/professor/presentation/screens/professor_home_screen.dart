@@ -9,6 +9,8 @@ import '../../../../core/widgets/update_check_wrapper.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/widgets/error_widget.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/providers/tenant_provider.dart';
+import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../widgets/professor_profile_card.dart';
 import '../widgets/schedule_widget.dart';
 import '../widgets/earnings_widget.dart';
@@ -77,6 +79,7 @@ class _ProfessorHomeScreenState extends ConsumerState<ProfessorHomeScreen> {
 
   Widget _buildProfessorContent(BuildContext context, professor) {
     final tenantsAsync = ref.watch(professorTenantsProvider);
+    final isSuspended = ref.watch(currentTenantSuspendedProvider);
     final hasTenants = tenantsAsync.maybeWhen(
       data: (tenants) => tenants.isNotEmpty,
       orElse: () => false,
@@ -98,6 +101,12 @@ class _ProfessorHomeScreenState extends ConsumerState<ProfessorHomeScreen> {
 
             // Tenant selector for professors with multiple centers
             const TenantSelectorWidget(),
+            if (isSuspended) ...[
+              const Gap(12),
+              const TenantSuspendedBanner(
+                message: AppStrings.clubSuspendedScheduleReadOnly,
+              ),
+            ],
             const Gap(24),
 
             const ProfessorProfileCard(),
@@ -332,6 +341,8 @@ class _ProfessorHomeScreenState extends ConsumerState<ProfessorHomeScreen> {
   }
 
   Widget _buildQuickActionsGrid(BuildContext context) {
+    final isSuspended = ref.watch(currentTenantSuspendedProvider);
+
     return GridView.count(
       padding: EdgeInsets.zero,
       primary: false,
@@ -362,16 +373,17 @@ class _ProfessorHomeScreenState extends ConsumerState<ProfessorHomeScreen> {
             context.push('/manage-schedules');
           },
         ),
-        _buildQuickActionCard(
-          context: context,
-          icon: Icons.add_circle,
-          title: 'Crear Horario',
-          subtitle: 'Agregar disponibilidad',
-          color: Colors.orange,
-          onTap: () {
-            context.push('/create-schedule');
-          },
-        ),
+        if (!isSuspended)
+          _buildQuickActionCard(
+            context: context,
+            icon: Icons.add_circle,
+            title: 'Crear Horario',
+            subtitle: 'Agregar disponibilidad',
+            color: Colors.orange,
+            onTap: () {
+              context.push('/create-schedule');
+            },
+          ),
         _buildQuickActionCard(
           context: context,
           icon: Icons.analytics,

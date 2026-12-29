@@ -293,5 +293,54 @@ void main() {
       await tester.pumpWidget(Container());
       container.dispose();
     });
+
+    testWidgets('hides write actions when club is suspended', (tester) async {
+      final suspendedTenant = TenantModel(
+        id: 'tenant-1',
+        name: 'Test Center',
+        slug: 'test-center',
+        isActive: true,
+        tenantActive: false,
+        config: {
+          'payments': {
+            'enableOnlinePayments': true,
+            'wompi': {'pubKey': 'test-key'},
+          },
+        },
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          studentInfoProvider.overrideWith(
+            (ref) async => {
+              'balance': 10000,
+              'totalSpent': 20000,
+              'totalClasses': 3,
+              'totalPayments': 2,
+            },
+          ),
+          currentTenantProvider.overrideWith((ref) async => suspendedTenant),
+        ],
+      );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: MyBalanceScreen()),
+        ),
+      );
+
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
+
+      expect(find.text('club suspendido'), findsOneWidget);
+      expect(find.text('Recargar Saldo'), findsNothing);
+      expect(find.text('Reservar Nueva Clase'), findsNothing);
+      expect(find.text('Ver Mis Reservas'), findsOneWidget);
+      expect(find.text('Ver movimientos'), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      container.dispose();
+    });
   });
 }

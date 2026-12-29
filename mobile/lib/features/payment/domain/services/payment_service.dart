@@ -1,21 +1,23 @@
 import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:http/http.dart' as http;
 import '../../../../core/config/app_config.dart';
 
 import '../../../../core/constants/timeouts.dart';
 import '../../../../core/exceptions/exceptions.dart';
 import '../../../../core/logging/logger.dart';
+import '../../../../core/services/http_client.dart';
 
 class PaymentService {
   String get _baseUrl => AppConfig.apiBaseUrl;
   final FirebaseAuth _auth;
-  final http.Client _httpClient;
+  final AppHttpClient _httpClient;
   final _logger = AppLogger.tag('PaymentService');
 
-  PaymentService({FirebaseAuth? firebaseAuth, http.Client? httpClient})
-    : _auth = firebaseAuth ?? FirebaseAuth.instance,
-      _httpClient = httpClient ?? http.Client();
+  PaymentService({
+    FirebaseAuth? firebaseAuth,
+    required AppHttpClient httpClient,
+  }) : _auth = firebaseAuth ?? FirebaseAuth.instance,
+       _httpClient = httpClient;
 
   /// Inicia el proceso de pago.
   ///
@@ -76,7 +78,10 @@ class PaymentService {
         try {
           final errorData = jsonDecode(response.body);
           errorMessage =
-              errorData['error'] ?? errorData['details'] ?? errorMessage;
+              errorData['message'] ??
+              errorData['error'] ??
+              errorData['details'] ??
+              errorMessage;
         } catch (_) {}
 
         _logger.error('Failed to init payment', error: response.body);

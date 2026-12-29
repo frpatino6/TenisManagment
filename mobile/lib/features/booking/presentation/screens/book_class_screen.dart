@@ -7,6 +7,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/utils/friendly_error_message.dart';
 import '../../../../core/constants/timeouts.dart';
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../../domain/models/booking_model.dart';
 import '../../domain/models/service_type.dart';
 import '../providers/booking_provider.dart';
@@ -30,6 +32,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
   @override
   Widget build(BuildContext context) {
     final hasTenant = ref.watch(hasTenantProvider);
+    final isSuspended = ref.watch(currentTenantSuspendedProvider);
     final professorsAsync = ref.watch(professorsProvider);
     final preferencesAsync = ref.watch(preferencesNotifierProvider);
 
@@ -93,30 +96,44 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
         ),
         centerTitle: true,
       ),
-      body: professorsAsync.when(
-        data: (professors) {
-          if (professors.isEmpty) {
-            return _buildEmptyState(context);
-          }
-          // Sort professors: favorites first
-          final favoriteIds = preferencesAsync.maybeWhen(
-            data: (prefs) => prefs.favoriteProfessors.map((p) => p.id).toSet(),
-            orElse: () => <String>{},
-          );
+      body: Column(
+        children: [
+          if (isSuspended)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: TenantSuspendedBanner(
+                message: AppStrings.clubSuspendedActionsDisabled,
+              ),
+            ),
+          Expanded(
+            child: professorsAsync.when(
+              data: (professors) {
+                if (professors.isEmpty) {
+                  return _buildEmptyState(context);
+                }
+                // Sort professors: favorites first
+                final favoriteIds = preferencesAsync.maybeWhen(
+                  data: (prefs) =>
+                      prefs.favoriteProfessors.map((p) => p.id).toSet(),
+                  orElse: () => <String>{},
+                );
 
-          final sortedProfessors = List<ProfessorBookingModel>.from(professors)
-            ..sort((a, b) {
-              final aIsFavorite = favoriteIds.contains(a.id);
-              final bIsFavorite = favoriteIds.contains(b.id);
-              if (aIsFavorite && !bIsFavorite) return -1;
-              if (!aIsFavorite && bIsFavorite) return 1;
-              return 0;
-            });
+                final sortedProfessors =
+                    List<ProfessorBookingModel>.from(professors)..sort((a, b) {
+                      final aIsFavorite = favoriteIds.contains(a.id);
+                      final bIsFavorite = favoriteIds.contains(b.id);
+                      if (aIsFavorite && !bIsFavorite) return -1;
+                      if (!aIsFavorite && bIsFavorite) return 1;
+                      return 0;
+                    });
 
-          return _buildContent(context, sortedProfessors, favoriteIds);
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => _buildErrorState(context, error),
+                return _buildContent(context, sortedProfessors, favoriteIds);
+              },
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, stackTrace) => _buildErrorState(context, error),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -743,6 +760,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
   Widget _buildScheduleCard(AvailableScheduleModel schedule, int index) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final isSuspended = ref.watch(currentTenantSuspendedProvider);
     final isBookingThisSchedule =
         _isBooking && _selectedSchedule?.id == schedule.id;
 
@@ -840,7 +858,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                   width: double.infinity,
                   height: 44,
                   child: FilledButton.icon(
-                    onPressed: isBookingThisSchedule
+                    onPressed: isBookingThisSchedule || isSuspended
                         ? null
                         : () => _handleBookingForSchedule(schedule),
                     style: FilledButton.styleFrom(
@@ -879,7 +897,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
   Future<void> _handleBookingForSchedule(
     AvailableScheduleModel schedule,
   ) async {
-    if (_isBooking) return;
+    if (_isBooking || ref.read(currentTenantSuspendedProvider)) return;
 
     setState(() {
       _isBooking = true;

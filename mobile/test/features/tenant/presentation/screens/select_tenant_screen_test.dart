@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:tennis_management/core/providers/tenant_provider.dart';
+import 'package:tennis_management/core/services/tenant_service.dart' as core;
 import 'package:tennis_management/features/auth/domain/models/user_model.dart';
 import 'package:tennis_management/features/auth/presentation/providers/auth_provider.dart';
 import 'package:tennis_management/features/preferences/presentation/providers/preferences_provider.dart';
@@ -11,6 +14,8 @@ import 'package:tennis_management/features/tenant/domain/services/tenant_service
 import 'package:tennis_management/features/tenant/presentation/screens/select_tenant_screen.dart';
 
 class MockTenantService extends Mock implements TenantService {}
+
+class MockCoreTenantService extends Mock implements core.TenantService {}
 
 class FakeAuthNotifier extends AuthNotifier {
   int signOutCalls = 0;
@@ -26,14 +31,18 @@ class FakeAuthNotifier extends AuthNotifier {
 
 void main() {
   late MockTenantService service;
+  late MockCoreTenantService coreService;
   late FakeAuthNotifier authNotifier;
 
   setUp(() {
     service = MockTenantService();
+    coreService = MockCoreTenantService();
     authNotifier = FakeAuthNotifier();
     when(() => service.getDirectory()).thenAnswer(
       (_) async => [const DirectoryTenant(id: 'd1', name: 'Club Directorio')],
     );
+    when(() => coreService.loadTenant()).thenAnswer((_) async => null);
+    when(() => coreService.setTenant(any())).thenAnswer((_) async => true);
   });
 
   Future<void> pump(WidgetTester tester) async {
@@ -41,6 +50,7 @@ void main() {
       ProviderScope(
         overrides: [
           tenantDomainServiceProvider.overrideWithValue(service),
+          tenantServiceProvider.overrideWithValue(coreService),
           favoriteTenantsProvider.overrideWithValue(const []),
           authNotifierProvider.overrideWith(() => authNotifier),
         ],
@@ -139,6 +149,72 @@ void main() {
 
       expect(find.text('Ingresar código del centro'), findsOneWidget);
       expect(find.text('Unirme'), findsNWidgets(2));
+    });
+
+    testWidgets('should show suspended club with label', (tester) async {
+      when(() => service.getAvailableTenants()).thenAnswer((_) async => []);
+      when(() => service.getMyTenants()).thenAnswer(
+        (_) async => [
+          TenantModel(
+            id: 's1',
+            name: 'Club Suspendido',
+            slug: 'suspendido',
+            isActive: true,
+            tenantActive: false,
+          ),
+        ],
+      );
+
+      await pump(tester);
+
+      expect(find.text('Club Suspendido'), findsOneWidget);
+      expect(find.text('club suspendido'), findsOneWidget);
+    });
+
+    testWidgets('should persist suspended club selection via backend', (
+      tester,
+    ) async {
+      when(() => service.getAvailableTenants()).thenAnswer((_) async => []);
+      when(() => service.getMyTenants()).thenAnswer(
+        (_) async => [
+          TenantModel(
+            id: 's1',
+            name: 'Club Suspendido',
+            slug: 'suspendido',
+            isActive: true,
+            tenantActive: false,
+          ),
+        ],
+      );
+      final router = GoRouter(
+        initialLocation: '/',
+        routes: [
+          GoRoute(path: '/', builder: (_, _) => const SelectTenantScreen()),
+          GoRoute(
+            path: '/home',
+            builder: (_, _) => const Scaffold(body: Text('Home')),
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            tenantDomainServiceProvider.overrideWithValue(service),
+            tenantServiceProvider.overrideWithValue(coreService),
+            favoriteTenantsProvider.overrideWithValue(const []),
+            authNotifierProvider.overrideWith(() => authNotifier),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Club Suspendido'));
+      await tester.pumpAndSettle();
+
+      verify(() => coreService.setTenant('s1')).called(1);
+      expect(find.text('Home'), findsOneWidget);
     });
 
     testWidgets('should sign out when logout button is tapped', (tester) async {

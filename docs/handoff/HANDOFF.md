@@ -1,21 +1,25 @@
 # Handoff
 
-Actualizado: 2026-12-28 (specs validadas y decisiones del PO adoptadas)
+Actualizado: 2026-12-28 (spec 020 Done, fixes de UI mergeados)
 
 ## Estado
-- En `main` y en `Done`: specs 001, 002, 003, 004, 005, 006, 007, 008, 011 y 022. Versiones: backend 3.8.5 (PR #213/#214 de 006) y web 3.2.1.
+- En `main` y en `Done`: specs 001, 002, 003, 004, 005, 006, 007, 008, 011, 020 y 022.
+- Versiones: backend 3.9.0 (desplegado en Render, `/health` ok) y app 3.3.0+6 en repo; web publicada sigue en 3.2.1 (no se desplegó la web nueva).
+- Spec 020 (suspensión de club) mergeada (PR #216): 403 `TENANT_SUSPENDED` en rutas de escritura de alumno/profesor/analítica/`/payments/init`; solo lectura y etiqueta "club suspendido" para alumno; agenda de profesor en solo lectura; webhook Wompi procesa pagos previos; caché de estado con invalidación en `TenantService.updateTenant`; aviso global sin reintentos (`appProviderRetry`); `tenantActive` en listas de clubes; header `X-Tenant-ID` obligatorio en escrituras del profesor (móvil usa `AppHttpClient` y tenant por defecto). Tests: backend unit + `club-suspension.test.ts`, Flutter unit/widget, integration test `mobile/integration_test/020_club_suspended_flow_test.dart`.
+- PR #215 mergeado: menos espacio entre "Acciones rápidas" y la botonera; montos de "Mi balance" sin recortarse (FittedBox).
 - Specs validadas contra el código y decisiones del PO adoptadas (2026-12-28):
-  - **Approved** (listas para implementar): 009, 010, 013, 015, 017, 019, 020, 021. Orden recomendado: 020 → 009 → 010 → 013 → 015 → 017 → 019 → 021.
+  - **Approved** (listas para implementar): 009, 010, 013, 015, 017, 019, 021. Orden recomendado: 009 → 010 → 013 → 015 → 017 → 019 → 021.
   - **Draft** pospuestas a propósito (decisiones registradas): 012, 014, 016, 018.
 - `main` se reescribió el 2026-12-17 para quitar `Co-Authored-By` de 8 commits. Otras copias del repo deben hacer `git reset --hard origin/main`.
-- Tests de integración en `mobile/integration_test/`: `booking_flow_test`, `004_cancellation_refund_test`, `005_money_traceability_test`, `006_notifications_reminders_test` (requiere backend local con `JOBS_SECRET`), `007_*`, `011_owner_panel_test`, `ranking_flow_test` (helpers en `helpers/`).
+- Tests de integración en `mobile/integration_test/`: `booking_flow_test`, `004_cancellation_refund_test`, `005_money_traceability_test`, `006_notifications_reminders_test` (requiere backend local con `JOBS_SECRET`), `007_*`, `011_owner_panel_test`, `ranking_flow_test`, `020_club_suspended_flow_test` (helpers en `helpers/`).
 - Spec 006 mergeada (PR #209): avisos por correo (Brevo) y recordatorios con cron externo.
 
-Ejecutar un test (deja datos de prueba en biosalud):
-`cd mobile && flutter test integration_test/<archivo> -d B574A96E-9F42-4A36-B9B1-12C424C55A40 --dart-define=TEST_USER_PASSWORD='Test123!'`
+Ejecutar un test de integración en el emulador Android (AVD `Pixel_8_API_35`, encender con `~/development/android-sdk/emulator/emulator -avd Pixel_8_API_35`; el test 020 requiere `--flavor prod`):
+`cd mobile && flutter test integration_test/<archivo> --flavor prod -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:3012/api --dart-define=TEST_USER_PASSWORD='Test123!'`
+Antes: backend local `cd backend && PORT=3012 RATE_LIMIT_MAX=1000000 RATE_LIMIT_AUTH_MAX=1000000 npm run dev`.
 
 ## Siguiente
-- Implementar specs Approved en orden recomendado: 020 → 009 → 010 → 013 → 015 → 017 → 019 → 021.
+- Implementar specs Approved en orden recomendado: 009 → 010 → 013 → 015 → 017 → 019 → 021.
 - Una tarea pequeña por agente, anunciando el costo.
 - Specs 012, 014, 016, 018 pospuestas con decisiones registradas; no implementar.
 - 008 ya Done (pospuesta); Wompi se configura a mano en el piloto.
@@ -30,12 +34,13 @@ Ejecutar un test (deja datos de prueba en biosalud):
 - **Nunca** poner `Co-Authored-By` en commits.
 - Tras un despliegue pedido, subir y mergear la versión y la caché de hosting sin preguntar.
 - Dudas de producto: agentes `product-owner`/`ceo`, no al usuario. No mencionar rotación de contraseñas de Atlas.
-- Trabajar en el repo principal, sin worktrees. Agentes nuevos (no fork), brief corto con archivos exactos.
+- Trabajar en el repo principal; worktrees solo si el usuario lo pide, y borrarlo al terminar con el PR abierto.
 - Al mergear una spec, marcarla `Done`. Antes de decir qué sigue, revisar los PR mergeados.
 - No pedir al usuario que compruebe cosas; verificarlas uno mismo. Hacer solo lo pedido.
 - CodeGraph: usar `codegraph explore` en vez de grep/find.
-- Subagentes de implementación de specs: usar `general` con `opencode-go/deepseek-v4.1-flash` (fijado en `.opencode/opencode.jsonc`; `code-reviewer` usa `opencode-go/deepseek-v4-pro` y `product-owner` `opencode-go/qwen3.7-plus`).
-- **Decisiones del PO (2026-12-28):** specs 009, 010, 013, 015, 017, 019, 020, 021 Approved y listas para implementar; 012, 014, 016, 018 Draft pospuestas con decisiones registradas. Orden recomendado: 020 → 009 → 010 → 013 → 015 → 017 → 019 → 021.
+- Subagentes de implementación de specs: usar `general` con `opencode-go/deepseek-v4.1-flash` (fijado en `.opencode/opencode.jsonc`). `code-reviewer` está configurado con `opencode-go/deepseek-v4-pro`, pero falla por región ("Allow models hosted in China"); si falla, usar `general` con `opencode-go/deepseek-v4.1-flash` como revisor de solo lectura, o activar la opción en OpenCode.
+- Cada spec en su rama desde `main`; al terminarla completo: code review (bloqueantes corregidos), integration test nuevo que corra en el emulador Android validando todo el flujo, luego commit/push/PR/merge cuando el dueño lo pida. Tras mergear, bump de versiones (backend y app) y comprobar `/health`.
+- Decisiones del PO en `docs/strategy/decisiones-del-dueno.md` (sección "Decisiones del PO (2026-12-28)").
 
 ## Pendientes
 1. Fallos vistos al probar la 005: tarjeta de ganancias dice "Noviembre 2024" fijo; "Selecciona el método de pago" sigue visible tras elegirlo; negativos como "$-50.000"; "Promedio por Clase" parece contar canceladas (sin confirmar); "Por cobrar" solo probado en $0.
@@ -47,22 +52,24 @@ Ejecutar un test (deja datos de prueba en biosalud):
 7. Botón de reenviar bienvenida en el panel del dueño (`/Users/fernando/Developer/Apps/admin-environments`) con `POST /api/admin/tenants/:id/admin-invite`.
 8. Arreglar `ng build` de la landing (presupuesto de `dashboard-preview.scss`; ruta `blog/:slug` sin `getPrerenderParams`).
 9. Menores: `requireRole` responde `{error:'Forbidden'}`; `details: error.message` en `FirebaseAuthController`; 001 (500 en pago sin `eventsKey`, `any` en `verifyWebhookSignature`); 003 (mensajes crudos del backend, `catch (_)` en `sendPasswordResetEmail`, restos de `/ranking`).
+10. 020, observaciones no bloqueantes del review: `_buildHeaders` pisa `X-Tenant-ID` explícito; aviso global de suspensión no se limpia al cerrar sesión; caché de estado por proceso; `validateTenantAccess` lee BD en cada request; tenant inexistente responde 403 sin `code`.
 
 ## Contexto crítico
-- Entorno local: `cd backend && npm run dev` (Atlas `tennis_mgmt`, lee `backend/.env`); simulador: abrir `/Applications/Xcode.app/Contents/Applications/DeviceHub.app` y `cd mobile && flutter run -d B574A96E-9F42-4A36-B9B1-12C424C55A40 -t lib/main_dev.dart`; landing `cd landing && npm start`.
+- Entorno local: `cd backend && npm run dev` (Atlas `tennis_mgmt`, lee `backend/.env`); emulador Android API 35 (`Pixel_8_API_35`, binario en `~/development/android-sdk/emulator/emulator`); simulador iOS: abrir `/Applications/Xcode.app/Contents/Applications/DeviceHub.app` y `cd mobile && flutter run -d B574A96E-9F42-4A36-B9B1-12C424C55A40 -t lib/main_dev.dart`; landing `cd landing && npm start`.
 - Usuarios de prueba (`Test123!`): `est1/prof1/admin1` (biosalud), `est2/prof2/admin2` (hacienda-el-carmen), `super`, todos `@tennis.test`. `est1` pertenece a los dos clubes.
 - En Atlas tocar solo `tennis_mgmt`.
 - Render: `backend/.npmrc` (`include=dev`) es necesario para compilar; no quitarlo. Wompi rechaza direcciones de retorno con `localhost`.
 - Si un integration test falla dentro de `captureAppErrors`, el test se cuelga y no corre la limpieza: pararlo y cancelar a mano las reservas de prueba que queden en biosalud.
 - En macOS no existe `timeout`: usar `perl -e 'alarm N; exec @ARGV' <cmd>`; correr tests con `run_in_background`, sin `sleep`.
-- Los e2e del backend fallan al azar en paralelo; usar `npx jest --runInBand`.
-- `flutter analyze` muestra errores de `mobile/build/ios` y avisos previos; ignorar. Los dos avisos de nombre de archivo de los tests 004/005 son esperados.
+- Los e2e del backend fallan al azar en paralelo; usar `npx jest --runInBand`; los tests de integración del backend usan `npx jest --config config/jest/jest.integration.config.js`.
+- `flutter analyze` muestra errores de `mobile/build/ios` y avisos previos; ignorar. Los avisos de nombre de archivo de tests 004/005/020 son esperados.
 - Un hook formatea Dart al editar; formatear solo archivos tocados.
 - `ensureUser` del mailer invalida usuarios Firebase no verificados. `EmailService` es SMTP (invitar profesores); la bienvenida usa Firebase.
 - `gcloud` requiere `export CLOUDSDK_PYTHON=/opt/homebrew/bin/python3.12`.
+- El test 020 suspende `hacienda-el-carmen` y lo reactiva al final; si falla, reactivarlo a mano.
 
 ## Prompt para la próxima sesión
-Lee `AGENTS.md` y este archivo. Siguiente: confirmar el merge del PR #186 y marcar la 007 como `Done`; la 006 está en pausa. Responder en español, corto y sencillo; hacer solo lo pedido. No commitear ni desplegar sin pedirlo.
+Lee `AGENTS.md` y este archivo. Siguiente: implementar la spec 009 en rama propia `feature/009-...` desde `main`, una tarea por agente con `opencode-go/deepseek-v4.1-flash`. Responder en español, corto y sencillo; hacer solo lo pedido. No commitear ni desplegar sin pedirlo; al terminar la spec completa: code review, integration test en emulador Android y luego PR/merge si el dueño lo pide.
 
 ---
 

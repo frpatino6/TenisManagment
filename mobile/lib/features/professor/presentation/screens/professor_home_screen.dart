@@ -333,6 +333,8 @@ class _ProfessorHomeScreenState extends ConsumerState<ProfessorHomeScreen> {
 
   Widget _buildQuickActionsGrid(BuildContext context) {
     return GridView.count(
+      padding: EdgeInsets.zero,
+      primary: false,
       crossAxisCount: 2,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -416,6 +418,7 @@ class _ProfessorHomeScreenState extends ConsumerState<ProfessorHomeScreen> {
     final colorScheme = theme.colorScheme;
 
     return Card(
+      margin: EdgeInsets.zero,
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(

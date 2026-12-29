@@ -3,8 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
+import 'package:tennis_management/core/widgets/frosted_panel.dart';
 import 'package:tennis_management/core/providers/tenant_provider.dart';
 import 'package:tennis_management/core/utils/club_time.dart';
+import 'package:tennis_management/features/auth/domain/models/user_model.dart';
+import 'package:tennis_management/features/auth/presentation/providers/auth_provider.dart';
 import 'package:tennis_management/features/professor/domain/models/class_schedule_model.dart';
 import 'package:tennis_management/features/professor/domain/models/professor_model.dart';
 import 'package:tennis_management/features/professor/presentation/providers/professor_provider.dart';
@@ -12,6 +15,14 @@ import 'package:tennis_management/features/professor/presentation/screens/profes
 import 'package:tennis_management/features/professor/presentation/widgets/schedule_widget.dart';
 import 'package:tennis_management/features/professor/presentation/widgets/tenant_selector_widget.dart';
 import 'package:tennis_management/features/tenant/domain/models/tenant_model.dart';
+
+class _FailingAuthNotifier extends AuthNotifier {
+  @override
+  AsyncValue<UserModel?> build() => const AsyncValue.data(null);
+
+  @override
+  Future<void> signOut() async => throw Exception('network');
+}
 
 void main() {
   setUpAll(() => initializeDateFormatting('es'));
@@ -38,6 +49,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          authNotifierProvider.overrideWith(_FailingAuthNotifier.new),
           professorInfoProvider.overrideWith(
             (ref) async => ProfessorModel(
               id: '1',
@@ -148,6 +160,22 @@ void main() {
     expect(find.text('Editar perfil'), findsOneWidget);
   });
 
+  testWidgets('tells the user when signing out fails', (tester) async {
+    await pumpHome(tester);
+
+    await tester.tap(find.byTooltip('Mi cuenta'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cerrar Sesión'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Cerrar sesión'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('No pudimos cerrar sesión. Inténtalo de nuevo.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('empty message follows the selected day', (tester) async {
     await pumpHome(tester, classCount: 0);
     expect(find.text('No tienes clases programadas para hoy'), findsOneWidget);
@@ -160,6 +188,21 @@ void main() {
     expect(
       find.text('No tienes clases programadas para mañana'),
       findsOneWidget,
+    );
+  });
+
+  testWidgets('groups have one titled panel each', (tester) async {
+    await pumpHome(tester);
+
+    for (final title in ['Clases', 'Acciones Rápidas', 'Ganancias']) {
+      expect(find.text(title), findsOneWidget);
+    }
+    expect(
+      find.descendant(
+        of: find.byType(FrostedPanel),
+        matching: find.byType(FrostedPanel),
+      ),
+      findsNothing,
     );
   });
 

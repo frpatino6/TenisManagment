@@ -456,7 +456,7 @@ void main() {
 
       await staffRecords(tester, 'prof1', 'Cobrado total', fromTable: false);
       debugPrint('CHECK profesor: ok');
-      await staffRecords(tester, 'admin1', 'Accesos Rápidos', fromTable: true);
+      await staffRecords(tester, 'admin1', 'Día a día', fromTable: true);
       debugPrint('CHECK admin: ok');
 
       expect(find.text(_eloTab), findsNothing);

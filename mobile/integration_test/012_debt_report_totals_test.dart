@@ -15,7 +15,9 @@ void main() {
       num.parse(text.replaceAll('.', '').replaceAll(RegExp(r'[^0-9-]'), ''));
 
   List<String> textsIn(WidgetTester tester, Finder finder) => tester
-      .widgetList<Text>(find.descendant(of: finder, matching: find.byType(Text)))
+      .widgetList<Text>(
+        find.descendant(of: finder, matching: find.byType(Text)),
+      )
       .map((text) => text.data ?? '')
       .toList();
 
@@ -80,7 +82,7 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await wait(tester, 3);
     await back(tester);
-    await waitFor(tester, find.text('Accesos Rápidos'));
+    await waitFor(tester, find.text('Día a día'));
   }
 
   Future<void> confirmFromUi(WidgetTester tester, String bookingId) async {
@@ -110,7 +112,7 @@ void main() {
     await tap(tester, confirm);
     await waitFor(tester, find.text('Pago confirmado exitosamente'));
     await back(tester);
-    await waitFor(tester, find.text('Accesos Rápidos'));
+    await waitFor(tester, find.text('Día a día'));
   }
 
   testWidgets('reporte de deudas: total sin contar dos veces', (tester) async {
@@ -133,7 +135,7 @@ void main() {
 
     Object? failure;
     try {
-      await login(tester, 'admin1', 'Accesos Rápidos');
+      await login(tester, 'admin1', 'Día a día');
       await readDebts(tester, '0-inicial');
 
       final both = await bookWithPendingPayment(

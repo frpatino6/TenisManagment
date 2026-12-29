@@ -112,6 +112,10 @@ void main() {
     await tester.tap(find.text('Confirmar'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Error:'), findsOneWidget);
+    expect(
+      find.text('No se pudo guardar el resultado. Inténtalo de nuevo.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('No permitido'), findsNothing);
   });
 }

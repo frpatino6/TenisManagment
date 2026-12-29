@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/widgets/frosted_panel.dart';
+import '../../../../core/widgets/frosted_group_panel.dart';
 import '../../../../core/widgets/version_widget.dart';
 import '../../../../core/widgets/update_check_wrapper.dart';
 import '../widgets/next_class_card.dart';
@@ -112,7 +113,7 @@ class HomeScreen extends ConsumerWidget {
                   padding: const EdgeInsets.all(16),
                   sliver: SliverToBoxAdapter(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         UserProfileCard(
                           user: user,
@@ -126,11 +127,10 @@ class HomeScreen extends ConsumerWidget {
 
                         const Gap(24),
 
-                        _buildSectionTitle(context, 'Acciones Rápidas'),
-
-                        const Gap(12),
-
-                        QuickActionsGrid(user: user),
+                        FrostedGroupPanel(
+                          title: 'Acciones Rápidas',
+                          children: [QuickActionsGrid(user: user)],
+                        ),
 
                         const Gap(24),
 
@@ -159,38 +159,6 @@ class HomeScreen extends ConsumerWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSectionTitle(
-    BuildContext context,
-    String title, {
-    IconData? icon,
-  }) {
-    return Semantics(
-      header: true,
-      child: FrostedPanel(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        borderRadius: BorderRadius.circular(18),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, color: FrostedInk.of(context).danger, size: 24),
-              const Gap(8),
-            ],
-            Flexible(
-              child: Text(
-                title,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: FrostedInk.of(context).ink,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -332,15 +300,14 @@ class HomeScreen extends ConsumerWidget {
       return _buildEmptyFavoritesState(context, ref);
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return FrostedGroupPanel(
+      title: 'Favoritos',
+      icon: Icons.favorite,
       children: [
-        _buildSectionTitle(context, 'Favoritos', icon: Icons.favorite),
-        const Gap(16),
-        // Favorite Professor
         if (favoriteProfessors.isNotEmpty)
           FavoriteProfessorCard(professor: favoriteProfessors.first),
-        // Favorite Tenant
+        if (favoriteProfessors.isNotEmpty && favoriteTenants.isNotEmpty)
+          const Divider(height: 8, indent: 16, endIndent: 16),
         if (favoriteTenants.isNotEmpty)
           FavoriteTenantCard(tenant: favoriteTenants.first),
       ],

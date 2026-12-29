@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
 import '../../../../core/widgets/frosted_panel.dart';
+import '../../../../core/widgets/frosted_group_panel.dart';
+import '../../../../core/widgets/action_tile_grid.dart';
 import '../../../../core/widgets/version_widget.dart';
 import '../../../../core/widgets/update_check_wrapper.dart';
 import '../../../../core/widgets/loading_widget.dart';
@@ -13,7 +15,6 @@ import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../widgets/schedule_widget.dart';
 import '../widgets/earnings_widget.dart';
 import '../widgets/tenant_selector_widget.dart';
-import '../widgets/large_text.dart';
 import '../../../../core/utils/friendly_error_message.dart';
 import '../providers/professor_provider.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -186,10 +187,10 @@ class _ProfessorHomeScreenState extends ConsumerState<ProfessorHomeScreen> {
         ],
 
         if (hasTenants) ...[
-          _buildTodaySchedule(context),
+          const ScheduleWidget(),
           const Gap(24),
 
-          _buildQuickActionsGrid(context),
+          _buildQuickActions(context),
           const Gap(24),
 
           const EarningsWidget(),
@@ -214,182 +215,66 @@ class _ProfessorHomeScreenState extends ConsumerState<ProfessorHomeScreen> {
     );
   }
 
-  Widget _buildSectionTitle(BuildContext context, String title) {
-    return FrostedPanel(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      borderRadius: BorderRadius.circular(18),
-      child: Semantics(
-        header: true,
-        child: Text(
-          title,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            color: FrostedInk.of(context).ink,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildIconBadge(BuildContext context, IconData icon, Color color) {
-    return Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Icon(icon, color: FrostedInk.of(context).ink, size: 20),
-    );
-  }
-
-  Widget _buildQuickActionsGrid(BuildContext context) {
+  Widget _buildQuickActions(BuildContext context) {
     final isSuspended = ref.watch(currentTenantSuspendedProvider);
 
-    return _buildCardRows(context, [
-      _buildQuickActionCard(
-        context: context,
-        icon: Icons.people,
-        title: 'Mis Estudiantes',
-        subtitle: 'Ver lista completa',
-        color: Colors.blue,
-        onTap: () {
-          context.push('/students-list');
-        },
-      ),
-      _buildQuickActionCard(
-        context: context,
-        icon: Icons.calendar_today,
-        title: 'Mis Horarios',
-        subtitle: 'Gestionar disponibilidad',
-        color: Colors.green,
-        onTap: () {
-          context.push('/manage-schedules');
-        },
-      ),
-      if (!isSuspended)
-        _buildQuickActionCard(
-          context: context,
-          icon: Icons.add_circle,
-          title: 'Crear Horario',
-          subtitle: 'Agregar disponibilidad',
-          color: Colors.orange,
-          onTap: () {
-            context.push('/create-schedule');
-          },
-        ),
-      _buildQuickActionCard(
-        context: context,
-        icon: Icons.analytics,
-        title: 'Analytics',
-        subtitle: 'Dashboard de métricas',
-        color: Colors.teal,
-        onTap: () {
-          context.push('/analytics-dashboard');
-        },
-      ),
-      _buildQuickActionCard(
-        context: context,
-        icon: Icons.leaderboard,
-        title: 'Ranking',
-        subtitle: 'Posiciones y partidos',
-        color: Colors.amber,
-        onTap: () {
-          context.push('/ranking');
-        },
-      ),
-      _buildQuickActionCard(
-        context: context,
-        icon: Icons.price_change,
-        title: 'Precios',
-        subtitle: 'Configurar tarifas',
-        color: Colors.purple,
-        onTap: () {
-          context.push('/pricing-config');
-        },
-      ),
-    ]);
-  }
-
-  Widget _buildCardRows(BuildContext context, List<Widget> cards) {
-    final columns = isLargeText(context) ? 1 : 2;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return FrostedGroupPanel(
+      title: 'Acciones Rápidas',
       children: [
-        for (var start = 0; start < cards.length; start += columns) ...[
-          if (start > 0) const Gap(12),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = start; i < start + columns; i++) ...[
-                  if (i > start) const Gap(12),
-                  Expanded(
-                    child: i < cards.length ? cards[i] : const SizedBox(),
-                  ),
-                ],
-              ],
+        ActionTileGrid(
+          columnOptions: const [3, 2, 1],
+          actions: [
+            QuickAction(
+              icon: Icons.people,
+              title: 'Mis Estudiantes',
+              color: Colors.blue,
+              onTap: () {
+                context.push('/students-list');
+              },
             ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildQuickActionCard({
-    required BuildContext context,
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    final textTheme = Theme.of(context).textTheme;
-    final ink = FrostedInk.of(context).ink;
-
-    return FrostedPanel(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 120),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _buildIconBadge(context, icon, color),
-                const Gap(6),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: ink,
-                  ),
-                ),
-                const Gap(4),
-                Text(
-                  subtitle,
-                  textAlign: TextAlign.center,
-                  style: textTheme.bodySmall?.copyWith(color: ink),
-                ),
-              ],
+            QuickAction(
+              icon: Icons.calendar_today,
+              title: 'Mis Horarios',
+              color: Colors.green,
+              onTap: () {
+                context.push('/manage-schedules');
+              },
             ),
-          ),
+            if (!isSuspended)
+              QuickAction(
+                icon: Icons.add_circle,
+                title: 'Crear Horario',
+                color: Colors.orange,
+                onTap: () {
+                  context.push('/create-schedule');
+                },
+              ),
+            QuickAction(
+              icon: Icons.analytics,
+              title: 'Analytics',
+              color: Colors.teal,
+              onTap: () {
+                context.push('/analytics-dashboard');
+              },
+            ),
+            QuickAction(
+              icon: Icons.leaderboard,
+              title: 'Ranking',
+              color: Colors.amber,
+              onTap: () {
+                context.push('/ranking');
+              },
+            ),
+            QuickAction(
+              icon: Icons.price_change,
+              title: 'Precios',
+              color: Colors.purple,
+              onTap: () {
+                context.push('/pricing-config');
+              },
+            ),
+          ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildTodaySchedule(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildSectionTitle(context, 'Clases'),
-        const Gap(16),
-        const ScheduleWidget(),
       ],
     );
   }
@@ -398,7 +283,7 @@ class _ProfessorHomeScreenState extends ConsumerState<ProfessorHomeScreen> {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (context) => SafeArea(
+      builder: (sheetContext) => SafeArea(
         child: FrostedPanel(
           margin: const EdgeInsets.all(16),
           child: Column(
@@ -409,43 +294,43 @@ class _ProfessorHomeScreenState extends ConsumerState<ProfessorHomeScreen> {
                 height: 4,
                 margin: const EdgeInsets.symmetric(vertical: 12),
                 decoration: BoxDecoration(
-                  color: FrostedInk.of(context).ink.withValues(alpha: 0.3),
+                  color: FrostedInk.of(sheetContext).ink.withValues(alpha: 0.3),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
               ListTile(
                 leading: Icon(
                   Icons.person_outline,
-                  color: FrostedInk.of(context).ink,
+                  color: FrostedInk.of(sheetContext).ink,
                 ),
                 title: const Text('Editar perfil'),
                 onTap: () {
-                  Navigator.pop(context);
+                  Navigator.pop(sheetContext);
                   context.push('/edit-profile');
                 },
               ),
               ListTile(
                 leading: Icon(
                   Icons.palette_outlined,
-                  color: FrostedInk.of(context).ink,
+                  color: FrostedInk.of(sheetContext).ink,
                 ),
                 title: const Text('Tema'),
                 onTap: () {
-                  Navigator.pop(context);
+                  Navigator.pop(sheetContext);
                   context.push('/theme-settings');
                 },
               ),
               ListTile(
                 leading: Icon(
                   Icons.logout,
-                  color: FrostedInk.of(context).danger,
+                  color: FrostedInk.of(sheetContext).danger,
                 ),
                 title: Text(
                   'Cerrar Sesión',
-                  style: TextStyle(color: FrostedInk.of(context).danger),
+                  style: TextStyle(color: FrostedInk.of(sheetContext).danger),
                 ),
                 onTap: () {
-                  Navigator.pop(context);
+                  Navigator.pop(sheetContext);
                   _handleLogout(context);
                 },
               ),

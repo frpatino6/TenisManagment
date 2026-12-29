@@ -94,6 +94,7 @@ void main() {
 
       expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
       expect(find.textContaining('No se pudo actualizar'), findsOneWidget);
+      expect(find.textContaining('boom'), findsNothing);
     });
   });
 }

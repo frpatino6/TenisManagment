@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:tennis_management/core/widgets/frosted_panel.dart';
 import 'package:tennis_management/core/utils/club_time.dart';
 import 'package:tennis_management/features/auth/domain/models/user_model.dart';
 import 'package:tennis_management/features/auth/presentation/providers/auth_provider.dart';
@@ -154,6 +155,18 @@ void main() {
       );
     }
     handle.dispose();
+  });
+
+  testWidgets('groups have no nested glass', (tester) async {
+    await _pumpHome(tester);
+
+    expect(
+      find.descendant(
+        of: find.byType(FrostedPanel),
+        matching: find.byType(FrostedPanel),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('error state hides technical details', (tester) async {

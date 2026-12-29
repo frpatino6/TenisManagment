@@ -44,6 +44,17 @@ export interface TenantConfig {
   };
 }
 
+export interface TenantOnboarding {
+  steps: {
+    profile: boolean;
+    hours: boolean;
+    courts: boolean;
+    pricing: boolean;
+    professors: boolean;
+  };
+  completedAt?: Date;
+}
+
 /**
  * Tenant document interface
  * Represents a tennis/padel center (tenant) in the multi-tenant system
@@ -57,6 +68,7 @@ export interface TenantDocument {
   joinCode?: string;
   listedInDirectory: boolean;
   config?: TenantConfig;
+  onboarding?: TenantOnboarding;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -102,6 +114,20 @@ const TenantConfigSchema = new Schema<TenantConfig>(
   { _id: false },
 );
 
+const TenantOnboardingSchema = new Schema<TenantOnboarding>(
+  {
+    steps: {
+      profile: { type: Boolean, default: false },
+      hours: { type: Boolean, default: false },
+      courts: { type: Boolean, default: false },
+      pricing: { type: Boolean, default: false },
+      professors: { type: Boolean, default: false },
+    },
+    completedAt: { type: Date },
+  },
+  { _id: false },
+);
+
 const TenantSchema = new Schema<TenantDocument>(
   {
     name: { type: String, required: true, trim: true },
@@ -133,6 +159,7 @@ const TenantSchema = new Schema<TenantDocument>(
     },
     listedInDirectory: { type: Boolean, default: true },
     config: { type: TenantConfigSchema },
+    onboarding: { type: TenantOnboardingSchema },
     isActive: { type: Boolean, default: true, index: true },
   },
   { timestamps: true },

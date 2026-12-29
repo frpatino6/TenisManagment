@@ -1,6 +1,6 @@
 # 019 - Diseno
 
-Status: Draft
+Status: Approved
 Dependencias: 004 (reprogramar), 005 (recibos)
 
 - Modelo: `Booking` gana `rating` {score, createdAt} (o coleccion `Review`; Propuesta: coleccion aparte para poder recalcular promedio); recibo se genera bajo demanda desde `Payment`/`Transaction`, sin guardar archivo; reprogramar actualiza `scheduleId`/`bookingDate` con un registro de historial.

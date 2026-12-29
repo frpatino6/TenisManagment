@@ -2,7 +2,7 @@
 
 > Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/019-mejoras-estudiante` (o `fix/019-mejoras-estudiante`); nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
 
-Status: Draft
+Status: Approved
 
 1. **db-schema-designer**: Review y registro de reprogramacion. Archivos: models/, entidades. Hecho cuando: Esquema aprobado.
 2. **api-contract-writer**: Contratos de calificar, recibo, reprogramar y borrar cuenta. Archivos: routes/student.ts, schemas. Hecho cuando: Contrato documentado.

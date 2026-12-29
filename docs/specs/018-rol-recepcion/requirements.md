@@ -1,6 +1,6 @@
 # 018 - Rol de recepcion
 
-Status: Draft
+Status: Draft (pospuesta; el club piloto no la necesita; decisiones registradas)
 Ola: 5 (despues de tener un club pagando; ver handoff de priorizacion)
 
 ## Problema
@@ -22,11 +22,7 @@ Los roles actuales son super_admin, tenant_admin, professor y student (`backend/
 4. WHEN recepcion registra un cobro manual, THE SYSTEM SHALL guardar quien lo hizo en el historial de dinero (spec 005).
 5. WHEN el administrador desactiva la cuenta, THE SYSTEM SHALL cerrar su acceso de inmediato.
 
-## Propuesta (no confirmada)
-- Lista blanca: ver agenda, crear/cancelar reservas, cobro manual, bloquear canchas.
-- Una persona de recepcion pertenece a un solo club.
-
-## Preguntas abiertas
-- Puede recepcion cancelar con devolucion de dinero?
-- Puede ver datos de contacto de todos los alumnos?
-- Se decide primero si el club piloto la necesita (handoff: posponer)?
+## Decisiones del PO (2026-12-28)
+- Recepción no puede cancelar con devolución de dinero (la devolución queda para admin; si se construye, solo cancela sin devolución).
+- Solo ve datos de contacto de alumnos de las clases que tiene asignadas, no de todos.
+- Se mantiene pospuesta: el club piloto no la necesita (decisión 7).

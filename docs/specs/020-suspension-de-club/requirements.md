@@ -1,6 +1,6 @@
 # 020 Suspensión de club
 
-Status: Draft
+Status: Approved
 Ola: Hallazgos. Prioridad: Piloto. Esfuerzo: M.
 
 ## Problema
@@ -19,22 +19,24 @@ Ola: Hallazgos. Prioridad: Piloto. Esfuerzo: M.
 - Cancelar o reembolsar reservas automáticamente (ver pregunta 2).
 - Borrar datos del club.
 
-## Propuesta (pendiente de confirmar por el dueño)
-- Suspender nunca borra datos (decisión 6). **Propuesta.**
-- Alumnos y profesores siguen pudiendo autenticarse, pero reciben 403 `TENANT_SUSPENDED` en rutas operativas del club. **Propuesta.**
-- El saldo del alumno se conserva intacto. **Propuesta.**
+## Decisiones del PO (2026-12-28)
+Confirmadas las preguntas 1 a 4:
+- Reservas futuras se dejan vivas sin cancelar ni mover dinero.
+- El alumno ve el club con etiqueta "club suspendido" y reservas/saldo/historial en solo lectura.
+- El profesor ve su agenda en lectura.
+- Aviso al admin por correo si 006 existe (si no, WhatsApp).
 
 ## Criterios de aceptación
 - WHEN un alumno o profesor llama a una ruta con `X-Tenant-ID` de un club inactivo, THE SYSTEM SHALL responder 403 con código `TENANT_SUSPENDED` y mensaje "Este club está suspendido temporalmente".
 - WHEN un alumno intenta reservar cancha o clase en un club inactivo, THE SYSTEM SHALL rechazar sin crear reserva ni pago.
 - WHEN se inicia un pago (`/payments/init`) para un club inactivo, THE SYSTEM SHALL rechazarlo sin crear la transacción.
 - WHEN llega el webhook de Wompi de un pago iniciado antes de la suspensión, THE SYSTEM SHALL procesarlo y acreditar normalmente (no perder dinero ya cobrado).
-- WHEN un club está inactivo, THE SYSTEM SHALL permitir al alumno ver su historial y saldo en modo solo lectura. **Propuesta.**
+- WHEN un club está inactivo, THE SYSTEM SHALL permitir al alumno ver su historial y saldo en modo solo lectura.
 - WHEN el super admin reactiva el club, THE SYSTEM SHALL permitir de inmediato todas las operaciones sin acción extra.
 - WHEN la app recibe `TENANT_SUSPENDED`, THE SYSTEM SHALL mostrar una pantalla o aviso con el mensaje y sin reintentos automáticos.
 - WHEN un usuario pertenece a varios clubes y uno está suspendido, THE SYSTEM SHALL seguir operando los demás.
 
-## Preguntas 1 a 4: cerradas (Propuesta, pendiente de confirmar por el dueño; Ronda 2, punto 4)
+## Decisiones del PO (2026-12-28)
 1. Reservas futuras: se dejan vivas, no se cancelan solas. La cancelación y devolución de un caso concreto la hace el dueño a mano.
 2. El alumno ve el club suspendido en su lista con etiqueta "club suspendido" (hoy se oculta, `TenantService.ts:197,220,244`), con reservas, saldo e historial en solo lectura. Nadie reserva, paga ni recarga.
 3. El profesor ve su agenda en lectura.

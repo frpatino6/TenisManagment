@@ -1,6 +1,6 @@
 # 017 - Diseno
 
-Status: Draft
+Status: Approved
 Dependencias: 004, 015 (espera)
 
 - Modelo: `Schedule` gana `capacity`, `minParticipants` (opcional) y `enrolledCount`; inscripciones siguen siendo `Booking` tipo group_class con `scheduleId`. Indice por scheduleId+status.

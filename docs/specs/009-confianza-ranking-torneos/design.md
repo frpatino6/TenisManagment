@@ -1,6 +1,6 @@
 # 009 Diseño
 
-Status: Draft
+Status: Approved
 
 ## Estado actual (verificado)
 - `application/use-cases/RecordMatchResultUseCase.ts:31-56`: guarda y aplica ranking en el mismo paso.

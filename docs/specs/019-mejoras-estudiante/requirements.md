@@ -1,6 +1,6 @@
 # 019 - Mejoras para el estudiante (calificar, recibos, reprogramar, borrar cuenta)
 
-Status: Draft
+Status: Approved
 Ola: 5 (despues de tener un club pagando; ver handoff de priorizacion)
 
 ## Problema
@@ -26,12 +26,8 @@ El estudiante no puede calificar al profesor (solo se lee `rating`, sin forma de
 6. WHEN el estudiante solicita borrar su cuenta, THE SYSTEM SHALL pedir confirmacion, anonimizar sus datos personales y conservar los registros de dinero sin datos identificables.
 7. IF el estudiante tiene saldo o reservas futuras, THEN THE SYSTEM SHALL avisar y pedir resolverlos antes de borrar.
 
-## Propuesta (no confirmada)
-- Calificar solo numerico en esta version.
-- Recibo como pantalla compartible, PDF despues.
-- Borrado = anonimizar, no eliminar fisicamente los pagos.
-
-## Preguntas abiertas
-- Que tiempo de retencion de datos de pago se exige?
-- El profesor ve las calificaciones individuales o solo el promedio?
-- Se publica la app en tiendas pronto (sube la prioridad de borrar cuenta)?
+## Decisiones del PO (2026-12-28)
+- Retención de datos de pago según lo definido en 021 (se conservan anonimizados; plazo exacto a validar con contador).
+- El profesor ve solo el promedio de calificaciones del alumno, no las calificaciones individuales.
+- La app no se publica en tiendas de inmediato; borrar cuenta se prioriza junto con 021 (obligatorio antes de tiendas).
+- Reprogramar ya existe del lado admin (`PATCH /tenant/bookings/:id/reschedule`) pero falta el flujo del estudiante.

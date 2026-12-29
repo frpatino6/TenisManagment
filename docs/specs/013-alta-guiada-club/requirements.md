@@ -1,6 +1,6 @@
 # 013 Alta guiada de club: requirements
 
-Status: Draft
+Status: Approved
 Ola: 4. Prioridad: Alta. Esfuerzo: M. Depende de: 002 (bienvenida al administrador), 011.
 
 ## Problema
@@ -22,5 +22,5 @@ Importar datos de otros sistemas, cobros online (008), planes (012), marketing.
 - WHEN todos los pasos obligatorios están hechos THE SYSTEM SHALL marcar el club como listo.
 - WHEN un dato es inválido (hora de cierre antes de apertura, precio negativo) THE SYSTEM SHALL mostrar el error en lenguaje simple.
 
-## Preguntas abiertas
-- ¿El dueño crea el club con datos mínimos y el administrador completa el resto (recomendado)?
+## Decisiones del PO (2026-12-28)
+- El dueño (super admin) crea el club con datos mínimos (nombre, ciudad y primer admin) y el administrador completa canchas, horarios y política de cancelación con el asistente guiado.

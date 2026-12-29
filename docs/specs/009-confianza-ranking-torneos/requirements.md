@@ -1,6 +1,6 @@
 # 009 Confianza en ranking y torneos
 
-Status: Draft
+Status: Approved
 Prioridad: Alta en el informe; el CEO recomienda POSPONER (ocultar o neutralizar el ranking en el piloto). Esfuerzo M.
 
 ## Problema
@@ -30,7 +30,7 @@ Cambiar la fórmula de puntos, antifraude avanzado, ranking entre clubes.
 10. WHEN un usuario consulta o edita un torneo de otro club, THE SYSTEM SHALL responder 404 (consulta por id y `tenantId`).
 11. WHEN un alumno consulta torneos de su club, THE SYSTEM SHALL permitir solo lectura.
 
-## Preguntas abiertas
-- Decisión 5 del dueño: ¿confirma el rival, el profesor o el club? Propuesta: rival, con respaldo del club a las 48 h.
-- Propuesta: no recalcular el ranking histórico.
-- Alternativa mínima (S): ocultar el ranking en el piloto con una bandera por club.
+## Decisiones del PO (2026-12-28)
+- Confirma el rival; si no responde en 48 h, respalda/valida el club. Nota: la implementación actual usa 7 días; debe alinearse a 48 h.
+- No se recalcula el ranking histórico.
+- En el piloto el ranking se oculta con bandera por club (decisión 5 vigente) hasta implementar la confirmación.

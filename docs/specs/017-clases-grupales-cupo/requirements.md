@@ -1,6 +1,6 @@
 # 017 - Clases grupales con cupo y lista de inscritos
 
-Status: Draft
+Status: Approved
 Ola: 5 (despues de tener un club pagando; ver handoff de priorizacion)
 
 ## Problema
@@ -24,11 +24,7 @@ Existe el tipo `group_class` (`Booking.ts:1`) y `ScheduleType` 'group' (`Schedul
 5. WHEN el profesor abre una clase, THE SYSTEM SHALL mostrar la lista de inscritos.
 6. IF dos estudiantes toman el ultimo lugar a la vez, THEN THE SYSTEM SHALL aceptar solo a uno.
 
-## Propuesta (no confirmada)
-- Si el profesor baja el cupo por debajo de los inscritos, se bloquea el cambio.
-- Minimo de participantes solo informativo en esta version.
-
-## Preguntas abiertas
-- Si no se llega al minimo, la clase se cancela sola?
-- El precio es por persona o por clase completa?
-- Se combina con 015 en la misma entrega?
+## Decisiones del PO (2026-12-28)
+- Si no se llega al mínimo de participantes la clase se cancela sola, con aviso previo al profesor e inscritos (por 006 cuando exista) y devolución a saldo según 004; definir plazo (referencia 24 h antes).
+- Precio fijo por clase, dividido entre los asistentes confirmados al momento del cobro (alternativa considerada: precio fijo por persona).
+- Se hace después de 015.

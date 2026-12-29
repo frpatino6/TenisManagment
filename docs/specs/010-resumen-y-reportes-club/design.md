@@ -1,6 +1,6 @@
 # 010 Diseño
 
-Status: Draft
+Status: Approved
 
 ## Estado actual (verificado)
 - Rutas: `presentation/routes/tenant.ts:52-54` (metrics, analytics/overview, reports/debts), implementadas en `TenantAdminController.ts` (`getAnalyticsOverview` ~línea 1130; cálculo de ingresos por "devengado" ~1288).

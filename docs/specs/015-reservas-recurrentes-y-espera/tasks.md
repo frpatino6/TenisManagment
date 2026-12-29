@@ -2,7 +2,7 @@
 
 > Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/015-reservas-recurrentes-y-espera` (o `fix/015-reservas-recurrentes-y-espera`); nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
 
-Status: Draft
+Status: Approved
 
 1. **db-schema-designer**: Campo `seriesId` en Booking y modelo WaitlistEntry con indices. Archivos: BookingModel.ts, nuevo WaitlistEntryModel.ts, entidades. Hecho cuando: Esquema revisado, indices definidos.
 2. **api-contract-writer**: Contratos y esquemas Zod de serie y espera. Archivos: presentation/routes/student.ts, nuevo schema. Hecho cuando: Contrato documentado.

@@ -2,7 +2,7 @@
 
 > Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/013-alta-guiada-club` (o `fix/013-alta-guiada-club`); nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
 
-Status: Draft
+Status: Approved
 
 1. db-schema-designer: campo `onboarding` y migración de clubes existentes.
 2. api-contract-writer: `GET /tenant/onboarding` y bloqueo de reservas en club incompleto.

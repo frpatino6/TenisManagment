@@ -1,6 +1,6 @@
 # Diseño 021
 
-Status: Draft
+Status: Approved
 
 ## Capas
 - Casos de uso nuevos (`application/use-cases/`): `DeleteAccountUseCase`, `ExportUserDataUseCase`. Controlador delgado; repositorios existentes extendidos solo si falta una consulta por usuario.

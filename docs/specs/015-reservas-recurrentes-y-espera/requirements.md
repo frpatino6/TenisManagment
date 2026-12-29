@@ -1,6 +1,6 @@
 # 015 - Reservas recurrentes y lista de espera
 
-Status: Draft
+Status: Approved
 Ola: 5 (despues de tener un club pagando; ver handoff de priorizacion)
 
 ## Problema
@@ -25,12 +25,7 @@ Hoy cada reserva es una sola vez. Un alumno que juega todos los martes a las 7 d
 6. WHEN una reserva de ese horario se cancela, THE SYSTEM SHALL avisar al primero de la lista de espera (spec 006) y dar un plazo para reservar.
 7. IF el saldo no alcanza para toda la serie, THEN THE SYSTEM SHALL pedir reducir las semanas o recargar saldo.
 
-## Propuesta (no confirmada)
-- Maximo 12 semanas por serie.
-- Plazo de 30 minutos para confirmar tras el aviso de espera.
-- Cada fecha cobra por separado al reservarse (no se cobra toda la serie junta).
-
-## Preguntas abiertas
-- Se cobra la serie completa por adelantado o fecha por fecha?
-- El plazo y el maximo de semanas son iguales para todos los clubes o configurables?
-- Depende de 004 (cancelacion) y 006 (avisos): se construye despues de ambas?
+## Decisiones del PO (2026-12-28)
+- Cobro por fecha: cada semana se cobra al reservarse; se puede reservar la serie completa pero no cobrar todo por adelantado.
+- Máximo de semanas y plazo de confirmación configurables por club con topes globales (referencia: hasta 12 semanas y plazo de confirmación de 7 días).
+- Se construye después de 004 y 006 (ambas Done).

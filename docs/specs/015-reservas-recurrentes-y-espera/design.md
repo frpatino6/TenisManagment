@@ -1,6 +1,6 @@
 # 015 - Diseno
 
-Status: Draft
+Status: Approved
 Dependencias: 004, 006, 007 (disponibilidad)
 
 - Modelo: `Booking` gana `seriesId` (opcional, indexado) y `Booking` conserva una fecha por documento (cada fecha es una reserva normal; simple y compatible con cancelacion y pagos existentes). Nueva coleccion `WaitlistEntry` {tenantId, studentId, scheduleId|courtId+fecha+hora, status: waiting|notified|expired|fulfilled, notifiedAt}; indice unico (tenantId, studentId, slot).

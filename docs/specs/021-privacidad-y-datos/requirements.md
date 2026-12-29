@@ -1,6 +1,6 @@
 # 021 Privacidad y datos del usuario
 
-Status: Draft
+Status: Approved
 Ola: Hallazgos. Prioridad: Pospuesta mientras sea solo web y piloto; **obligatoria antes de publicar en tiendas** (Apple y Google exigen borrar la cuenta desde la app; verificar reglas vigentes antes de enviar). Esfuerzo: L.
 
 ## Problema
@@ -19,11 +19,15 @@ Ola: Hallazgos. Prioridad: Pospuesta mientras sea solo web y piloto; **obligator
 - Borrado de datos de clubes (solo cuentas de personas).
 - Asesoría legal: el texto de la política lo valida el dueño con un abogado.
 
-## Propuesta (pendiente de confirmar por el dueño)
-- Borrar = anonimizar, no eliminar filas históricas: reservas y pagos quedan con una referencia a "Usuario eliminado"; se eliminan email, nombre, teléfono, foto, mensajes, preferencias y token. **Propuesta.**
-- Los pagos y movimientos se conservan el plazo contable exigido (a validar con el dueño). **Propuesta.**
-- Borrado con gracia de 14 días reversible y luego anonimización. **Propuesta.**
-- Exportación en JSON, generada bajo demanda. **Propuesta.**
+## Decisiones del PO (2026-12-28)
+Confirmadas las preguntas 1 a 7:
+- Pagos anonimizados conservados.
+- Bloquear borrado con reservas futuras o saldo >0.
+- Profesor se desactiva y avisa al club.
+- Gracia reversible de 14 días.
+- Exportación descarga directa.
+- Mensajes anonimizados.
+- Única validación externa pendiente: plazo exacto de conservación con contador y revisión legal del texto.
 
 ## Criterios de aceptación
 - WHEN un usuario autenticado confirma "Eliminar mi cuenta" (con reautenticación reciente), THE SYSTEM SHALL anonimizar sus datos personales, eliminar su usuario en Firebase Auth e invalidar sus sesiones.
@@ -36,7 +40,7 @@ Ola: Hallazgos. Prioridad: Pospuesta mientras sea solo web y piloto; **obligator
 - WHEN se elimina una cuenta, THE SYSTEM SHALL registrar un evento de auditoría sin datos personales.
 - WHEN la política de privacidad se publica, THE SYSTEM SHALL describir los datos de la app, finalidades, plazos y cómo ejercer los derechos.
 
-## Preguntas 1 a 7: cerradas (Propuesta, pendiente de confirmar por el dueño; Ronda 2, punto 5)
+## Decisiones del PO (2026-12-28) (continuación)
 1. Pagos: se conservan sin datos personales (nombre y correo anonimizados); el plazo exacto lo valida un contador (estimación: varios años, supuesto, por verificar).
 2. Reservas futuras: no se puede borrar la cuenta hasta que terminen o el club las cancele.
 3. Saldo a favor: bloquea el borrado hasta que sea 0 (el club devuelve por fuera y el admin lo ajusta).

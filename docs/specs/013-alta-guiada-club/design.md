@@ -1,6 +1,6 @@
 # 013 Alta guiada de club: design
 
-Status: Draft
+Status: Approved
 
 ## Capas
 - Datos: en `TenantModel` agregar `onboarding { steps: { profile, hours, courts, pricing, professors }: boolean, completedAt? }`. Clubes existentes se marcan como completos (script de migración).

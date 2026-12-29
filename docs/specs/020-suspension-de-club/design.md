@@ -1,6 +1,6 @@
 # Diseño 020
 
-Status: Draft
+Status: Approved
 
 ## Capas
 - Middleware (`application/middleware/tenant.ts`): nuevo `requireActiveTenant(tenantService)` que, con `req.tenantId`, consulta el club y responde 403 `TENANT_SUSPENDED` si `isActive=false`. Reutiliza el chequeo de `TenantService.ts:280`; no duplicar la regla.

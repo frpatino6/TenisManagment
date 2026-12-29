@@ -1,33 +1,31 @@
 # Handoff
 
-Actualizado: 2026-12-18 (spec 011 panel del dueño implementada, PR #187 abierto)
+Actualizado: 2026-12-28 (specs validadas y decisiones del PO adoptadas)
 
 ## Estado
-- En `main` y en `Done`: specs 001, 002, 003, 004, 005, 007 y 022. Las demás siguen en `Draft` (011 incluida). PR mergeados hasta #187.
-- Versiones: backend 3.5.2 (Render despliega solo al mergear en `main`; `/health` no muestra versión) y web 3.1.1 publicada en Firebase Hosting.
-- Saldos iniciales: ejecutado `npm run balance:opening -- --apply` en `tennis_mgmt` (0 descuadrados, todos en 0).
-- `main` se reescribió el 2026-12-17 para quitar `Co-Authored-By` de 8 commits. Otras copias del repo deben hacer `git reset --hard origin/main` (borra lo no subido).
-- Tests de integración en `mobile/integration_test/`: `booking_flow_test`, `004_cancellation_refund_test`, `005_money_traceability_test` (helpers en `helpers/`). Pasaron en el simulador contra producción. El 004 se volvió a ejecutar tras el arreglo de zona horaria y pasa completo (clase empezada → 409; clase en 2 h → cancelable sin devolución); el #185 corrigió el test para usar la hora del club (`clubNow()`) y poner la reserva del admin a 30 días (la lista del admin pagina de 20 en 20, de la fecha más lejana a la más cercana).
-- Spec 007 mergeada (#186, `Done`), backend 3.6.0. Reserva atómica con lock por cancha, bloqueos, calendario, precio calculado en el servidor.
-- Spec 011 (panel del dueño): rama `feature/011-panel-del-dueno`, PR #187 mergeado, spec `Done`. Backend 3.7.0 (versión ya subida en commit aparte). Tras el code-review se corrigieron 3 menores (recordAudit obligatorio en `SuperAdminController`, mensajes de error amigables, esperas por condición en el test) y se rechazaron 3 a propósito. Pasan backend 76 suites/1033 tests, app 602 tests (antes de los últimos arreglos, luego owner_panel+router 24) e integración `011_owner_panel_test.dart`.
-- Limitaciones 007: cobro Wompi real solo con tests unitarios; est2 quedó unido a biosalud por el test; 52 avisos de `flutter analyze` ya existían.
-- Los tests 004/005 crean su reserva a 30 días; las reservas viejas de pruebas se acumulan en la lista del admin (borrar con script si vuelven a tapar la lista).
-- Sin probar: tarjeta de profesor favorito y grilla de canchas del admin; pago real con Wompi.
+- En `main` y en `Done`: specs 001, 002, 003, 004, 005, 006, 007, 008, 011 y 022. Versiones: backend 3.8.5 (PR #213/#214 de 006) y web 3.2.1.
+- Specs validadas contra el código y decisiones del PO adoptadas (2026-12-28):
+  - **Approved** (listas para implementar): 009, 010, 013, 015, 017, 019, 020, 021. Orden recomendado: 020 → 009 → 010 → 013 → 015 → 017 → 019 → 021.
+  - **Draft** pospuestas a propósito (decisiones registradas): 012, 014, 016, 018.
+- `main` se reescribió el 2026-12-17 para quitar `Co-Authored-By` de 8 commits. Otras copias del repo deben hacer `git reset --hard origin/main`.
+- Tests de integración en `mobile/integration_test/`: `booking_flow_test`, `004_cancellation_refund_test`, `005_money_traceability_test`, `006_notifications_reminders_test` (requiere backend local con `JOBS_SECRET`), `007_*`, `011_owner_panel_test`, `ranking_flow_test` (helpers en `helpers/`).
+- Spec 006 mergeada (PR #209): avisos por correo (Brevo) y recordatorios con cron externo.
 
 Ejecutar un test (deja datos de prueba en biosalud):
 `cd mobile && flutter test integration_test/<archivo> -d B574A96E-9F42-4A36-B9B1-12C424C55A40 --dart-define=TEST_USER_PASSWORD='Test123!'`
 
 ## Siguiente
-- Elegir la siguiente spec (008 y 006 siguen en `Draft`).
-- Spec 006 (avisos y recordatorios) en pausa por decisión del usuario. Sus decisiones ya están resueltas (correo primero y push después, SMTP Brevo, sin opción de apagar recordatorios, cron externo cada 10 min) pero sigue en `Draft`.
-- Implementar con subagentes, una tarea pequeña por agente, anunciando el costo.
+- Implementar specs Approved en orden recomendado: 020 → 009 → 010 → 013 → 015 → 017 → 019 → 021.
+- Una tarea pequeña por agente, anunciando el costo.
+- Specs 012, 014, 016, 018 pospuestas con decisiones registradas; no implementar.
+- 008 ya Done (pospuesta); Wompi se configura a mano en el piloto.
 
 ## Decisiones vigentes
 - Alta simple: elegir un club de la lista une al alumno al instante. Club oculto con "Visible en el directorio"; tope 20 clubes.
 - Profesores solo por invitación; correos con Firebase Auth; contraseña mínimo 8 con número; `email_verified` obligatorio al vincular por correo.
-- Ranking oculto en el piloto; botones "próximamente" ocultos.
+- Ranking oculto en el piloto; botones "próximamente" ocultos. Confirma el rival; 48 h → club valida (decisión 5, confirmada 2026-12-28).
 - Cancelación (004): plazo por club 2-72 h (defecto 24), devolución al saldo, profesor/admin devuelven todo, sin multas.
-- Dinero (005): saldo suficiente solo en clubes con pago en línea; "cobrado" excluye `wallet`; al profesor sí le cuentan las clases pagadas con saldo; "gastado" del alumno excluye `wallet`; el profesor no gana la clase devuelta.
+- Dinero (005): saldo suficiente solo en clubes con pago en línea; "cobrado" excluye `wallet`; al profesor sí le cuentan las clases pagadas con saldo; "gastado" del alumno excluye `wallet`; el profesor no gana la clase devuelta. Fórmula confirmada: `MoneyReportService`, cobrado = `paid` sin `wallet`, "saldo a favor" aparte.
 - Horas de reservas y horarios: se guardan como hora del club etiquetada UTC; comparar con `ClubTime` (backend) y `clubNow()` (app). Zona fija America/Bogota.
 - **Nunca** poner `Co-Authored-By` en commits.
 - Tras un despliegue pedido, subir y mergear la versión y la caché de hosting sin preguntar.
@@ -36,6 +34,7 @@ Ejecutar un test (deja datos de prueba en biosalud):
 - Al mergear una spec, marcarla `Done`. Antes de decir qué sigue, revisar los PR mergeados.
 - No pedir al usuario que compruebe cosas; verificarlas uno mismo. Hacer solo lo pedido.
 - CodeGraph: usar `codegraph explore` en vez de grep/find.
+- **Decisiones del PO (2026-12-28):** specs 009, 010, 013, 015, 017, 019, 020, 021 Approved y listas para implementar; 012, 014, 016, 018 Draft pospuestas con decisiones registradas. Orden recomendado: 020 → 009 → 010 → 013 → 015 → 017 → 019 → 021.
 
 ## Pendientes
 1. Fallos vistos al probar la 005: tarjeta de ganancias dice "Noviembre 2024" fijo; "Selecciona el método de pago" sigue visible tras elegirlo; negativos como "$-50.000"; "Promedio por Clase" parece contar canceladas (sin confirmar); "Por cobrar" solo probado en $0.
@@ -361,3 +360,18 @@ f2650403 Merge pull request #209 from frpatino6/feature/006-avisos-y-recordatori
 (TODO: fill after compaction — 10–20 lines of concrete resume instructions)
 
 ---
+
+## Handoff: 2026-12-28 (specs validadas y decisiones del PO)
+
+- Validación contra código de las 12 specs pendientes (009–021 excepto 011): se confirmó que el código coincide con lo documentado y se anotaron las discrepancias.
+- Agente `product-owner` adaptado desde OnPoint en `.opencode/agents/product-owner.md`; el dueño delegó las respuestas al PO y sus recomendaciones se adoptan como decisión confirmada.
+- Specs Approved (listas para implementar): 009, 010, 013, 015, 017, 019, 020, 021. Orden recomendado: 020 → 009 → 010 → 013 → 015 → 017 → 019 → 021.
+- Specs Draft pospuestas (decisiones registradas): 012, 014, 016, 018. No implementar hasta que se cumplan las condiciones.
+- Hallazgos de código desactualizado en docs: 009 usa 7 días en vez de 48 h; 010 `/analytics/overview` aún mezcla cifras; 019 reprogramar admin ya existe (`PATCH /tenant/bookings/:id/reschedule`); 020 `BookingService` ya revisa `isActive` con error genérico; 014 ya tiene `Court.type` y precios por tipo.
+- Siguiente paso: implementar 020 (suspensión de club) como primera tarea, una tarea pequeña por agente.
+- Advertencia: no tocar 012, 014, 016, 018 hasta que el dueño lo pida; sus decisiones están registradas pero pospuestas a propósito.
+- Decisiones del PO en `docs/strategy/decisiones-del-dueno.md` (sección "Decisiones del PO (2026-12-28)").
+- Specs README actualizado: `docs/specs/README.md`.
+- Tests de integración 006 requieren backend local con `JOBS_SECRET`.
+- Versión backend: 3.8.5 (PR #213/#214).
+- No commitear ni desplegar sin pedirlo.

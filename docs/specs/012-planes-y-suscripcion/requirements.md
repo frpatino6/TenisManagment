@@ -1,6 +1,6 @@
 # 012 Planes y suscripción: requirements
 
-Status: Draft (PROPUESTA: depende de decisión del dueño)
+Status: Draft (pospuesta hasta tener 3 clubes pagando; decisiones registradas)
 Ola: 4. Prioridad: Pospuesta hasta tener 3 clubes pagando (Ronda 2, 8a; con 1 a 3 clubes basta una hoja de cálculo). Antes: Alta. Esfuerzo: L. Depende de: 011.
 
 ## Problema
@@ -9,12 +9,12 @@ No hay forma de saber si un club está en prueba, pagando o vencido. `TenantMode
 ## Aviso del CEO
 Construir esto antes de tener 3 clubes es riesgoso (handoff 2026-12-10). Esta spec queda lista pero NO debe implementarse hasta que el dueño decida.
 
-## Preguntas abiertas y respuestas por defecto (Propuesta, pendiente de confirmar por el dueño)
-Se activan solo cuando haya 3 clubes pagando. Respuesta por defecto entre paréntesis:
-1. ¿Cuántos planes y qué precio? ¿Fijo por club o por cantidad de canchas? (Precio fijo por club; la cifra la define el dueño tras 5 conversaciones.)
-2. ¿Cuántos días de prueba? (30 días.)
-3. ¿El cobro es automático (tarjeta) o manual (transferencia que el dueño marca como pagada)? (Manual por transferencia.)
-4. ¿Qué pasa al vencer? Recomendación: solo bloquear reservas nuevas, nunca borrar datos, con días de gracia. (7 días de gracia y luego bloquear reservas nuevas con la guardia de 020; nunca borrar datos.)
+## Decisiones del PO (2026-12-28)
+Se mantiene pospuesta hasta tener 3 clubes pagando. Respuestas por defecto adoptadas:
+- Precio fijo por club (la cifra la define el dueño tras 5 conversaciones).
+- Prueba de 30 días.
+- Cobro manual por transferencia.
+- 7 días de gracia y luego bloquear solo reservas nuevas con la guardia de 020; nunca borrar datos.
 
 ## Nota: suspensión por falta de pago
 La suspensión efectiva del club por falta de pago (middleware único que rechaza con 403 en rutas de alumno, profesor y pagos, y tratamiento de reservas futuras y saldos) se implementa en la spec 020-suspension-de-club. Esta spec solo calcula y expone el estado de suscripción; la guardia de reservas descrita abajo es mínima y se reemplaza por la de 020 cuando exista.

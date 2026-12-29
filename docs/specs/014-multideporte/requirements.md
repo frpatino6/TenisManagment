@@ -1,6 +1,6 @@
 # 014 Multideporte: requirements
 
-Status: Draft (PROPUESTA: decisión pendiente del dueño)
+Status: Draft (pospuesta hasta validar con 5 clubes; decisiones registradas)
 Ola: 4. Prioridad: Pospuesta (no se construye hasta hablar con 5 clubes, 2 de pádel; Ronda 2, 8b). Antes: Media. Esfuerzo: L. Depende de: 007 (canchas).
 
 ## Problema
@@ -9,8 +9,9 @@ El producto habla solo de tenis (landing, textos, especialidades) aunque la canc
 ## Aviso del CEO
 No construir hasta validar pádel con conversaciones con clubes. Solo textos neutros baratos se pueden adelantar.
 
-## Pregunta abierta para el dueño
-Respuesta propuesta (pendiente de confirmar por el dueño): el deporte es **por cancha y por clase**, y el club muestra la unión; no se construye hasta validar con clubes. Pregunta original: ¿El deporte es dato del club (tenis, pádel o ambos) o de cada cancha y clase? Recomendación provisional: de la cancha y la clase, con el club mostrando la unión. ¿Hay precios distintos por deporte? ¿Hay al menos un club de pádel interesado?
+## Decisiones del PO (2026-12-28)
+- El deporte es dato de la cancha y de la clase (con `tennis` por defecto en datos existentes); precio por tipo de cancha; textos neutros.
+- Se mantiene pospuesta hasta validar con 5 clubes (2 de pádel).
 
 ## Objetivos (propuesta)
 Textos neutros, especialidades por deporte, precios por tipo de cancha y landing neutral.

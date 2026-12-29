@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/models/tenant_booking_model.dart';
 import '../providers/tenant_admin_provider.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 
 class TenantBookingsPaginationFooter extends ConsumerWidget {
   const TenantBookingsPaginationFooter({super.key});
@@ -14,8 +15,9 @@ class TenantBookingsPaginationFooter extends ConsumerWidget {
         .when(
           data: (d) {
             final p = d['pagination'] as BookingPagination;
-            return Padding(
-              padding: const EdgeInsets.all(16),
+            return FrostedSurface(
+              margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [

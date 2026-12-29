@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tennis_management/features/tenant_admin/domain/models/booking_stats_model.dart';
 import 'package:tennis_management/features/tenant_admin/presentation/providers/tenant_admin_provider.dart';
 import 'package:tennis_management/features/tenant_admin/presentation/screens/tenant_booking_stats_screen.dart';
+import 'package:tennis_management/core/widgets/frosted_palette.dart';
+import 'package:tennis_management/core/widgets/frosted_palette_provider.dart';
 
 void main() {
   testWidgets('shows executive billing summary', (tester) async {
@@ -28,6 +30,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          frostedPaletteProvider.overrideWithValue(FrostedPalette.admin),
           bookingStatsProvider.overrideWithValue(AsyncValue.data(stats)),
         ],
         child: const MaterialApp(home: TenantBookingStatsScreen()),

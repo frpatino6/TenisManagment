@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/widgets/error_widget.dart';
 import '../../../../core/exceptions/exceptions.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 import '../providers/tenant_admin_provider.dart';
 import '../../domain/models/tenant_court_model.dart';
 
@@ -125,152 +126,134 @@ class _TenantEditCourtScreenState extends ConsumerState<TenantEditCourtScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     final courtsAsync = ref.watch(tenantCourtsProvider);
 
-    return Scaffold(
-      backgroundColor: colorScheme.surface,
-      appBar: AppBar(
-        title: Text(
-          'Editar Cancha',
-          style: GoogleFonts.inter(
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-            color: colorScheme.onSurface,
-          ),
-        ),
-        backgroundColor: colorScheme.surface,
-        elevation: 0,
-        leading: IconButton(
-          onPressed: () => context.pop(),
-          icon: Icon(Icons.arrow_back, color: colorScheme.onSurface),
-        ),
-        actions: [
-          TextButton(
-            onPressed: _isLoading || !_hasChanges ? null : _saveCourt,
-            child: Text(
-              'Guardar',
-              style: GoogleFonts.inter(
-                color: _hasChanges
-                    ? colorScheme.primary
-                    : colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
+    return FrostedScaffold(
+      title: const Text('Editar Cancha'),
+      leading: IconButton(
+        onPressed: () => context.pop(),
+        icon: const Icon(Icons.arrow_back),
       ),
-      body: courtsAsync.when(
-        data: (courts) {
-          final court = courts.firstWhere(
-            (c) => c.id == widget.courtId,
-            orElse: () => throw Exception('Cancha no encontrada'),
-          );
+      actions: [
+        TextButton(
+          onPressed: _isLoading || !_hasChanges ? null : _saveCourt,
+          child: Text(
+            'Guardar',
+            style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+      body: Builder(
+        builder: (context) => courtsAsync.when(
+          data: (courts) {
+            final court = courts.firstWhere(
+              (c) => c.id == widget.courtId,
+              orElse: () => throw Exception('Cancha no encontrada'),
+            );
 
-          if (_nameController.text.isEmpty) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              _loadCourtData(court);
-            });
-          }
+            if (_nameController.text.isEmpty) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                _loadCourtData(court);
+              });
+            }
 
-          return _buildForm(context);
-        },
-        loading: () => const LoadingWidget(message: 'Cargando cancha...'),
-        error: (error, stackTrace) {
-          if (error is AuthException) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (context.mounted) {
-                context.go('/login');
-              }
-            });
-            return const SizedBox.shrink();
-          }
-          return AppErrorWidget.fromError(
-            error,
-            onRetry: () => ref.invalidate(tenantCourtsProvider),
-          );
-        },
+            return _buildForm(context);
+          },
+          loading: () => const FrostedSurface(
+            margin: EdgeInsets.all(16),
+            child: LoadingWidget(message: 'Cargando cancha...'),
+          ),
+          error: (error, stackTrace) {
+            if (error is AuthException) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (context.mounted) {
+                  context.go('/login');
+                }
+              });
+              return const SizedBox.shrink();
+            }
+            return FrostedSurface(
+              margin: const EdgeInsets.all(16),
+              child: AppErrorWidget.fromError(
+                error,
+                onRetry: () => ref.invalidate(tenantCourtsProvider),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
 
   Widget _buildForm(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     return Form(
       key: _formKey,
       onChanged: _markAsChanged,
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildTextField(
-              controller: _nameController,
-              label: 'Nombre de la Cancha',
-              icon: Icons.sports_tennis,
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'El nombre es requerido';
-                }
-                return null;
-              },
-              onChanged: (_) => _markAsChanged(),
-            ),
-            const Gap(16),
-            _buildTypeDropdown(),
-            const Gap(16),
-            _buildPriceField(),
-            const Gap(16),
-            _buildTextField(
-              controller: _descriptionController,
-              label: 'Descripción (opcional)',
-              icon: Icons.description,
-              maxLines: 3,
-              onChanged: (_) => _markAsChanged(),
-            ),
-            const Gap(16),
-            _buildTextField(
-              controller: _featuresController,
-              label: 'Características (separadas por comas, opcional)',
-              icon: Icons.list,
-              hintText: 'Ej: techada, iluminación, vestuarios',
-              onChanged: (_) => _markAsChanged(),
-            ),
-            const Gap(32),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _isLoading || !_hasChanges ? null : _saveCourt,
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  backgroundColor: colorScheme.primary,
-                  foregroundColor: colorScheme.onPrimary,
-                ),
-                child: _isLoading
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            Colors.white,
+        child: FrostedSurface(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildTextField(
+                controller: _nameController,
+                label: 'Nombre de la Cancha',
+                icon: Icons.sports_tennis,
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'El nombre es requerido';
+                  }
+                  return null;
+                },
+                onChanged: (_) => _markAsChanged(),
+              ),
+              const Gap(16),
+              _buildTypeDropdown(),
+              const Gap(16),
+              _buildPriceField(),
+              const Gap(16),
+              _buildTextField(
+                controller: _descriptionController,
+                label: 'Descripción (opcional)',
+                icon: Icons.description,
+                maxLines: 3,
+                onChanged: (_) => _markAsChanged(),
+              ),
+              const Gap(16),
+              _buildTextField(
+                controller: _featuresController,
+                label: 'Características (opcional)',
+                helperText: 'Separadas por comas',
+                icon: Icons.list,
+                hintText: 'Ej: techada, iluminación, vestuarios',
+                onChanged: (_) => _markAsChanged(),
+              ),
+              const Gap(32),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _isLoading || !_hasChanges ? null : _saveCourt,
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                  ),
+                  child: _isLoading
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(
+                          'Guardar Cambios',
+                          style: GoogleFonts.inter(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                      )
-                    : Text(
-                        'Guardar Cambios',
-                        style: GoogleFonts.inter(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -283,49 +266,25 @@ class _TenantEditCourtScreenState extends ConsumerState<TenantEditCourtScreen> {
     String? Function(String?)? validator,
     int maxLines = 1,
     String? hintText,
+    String? helperText,
     void Function(String)? onChanged,
   }) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     return TextFormField(
       controller: controller,
       validator: validator,
       maxLines: maxLines,
       onChanged: onChanged,
-      style: GoogleFonts.inter(fontSize: 16, color: colorScheme.onSurface),
+      style: GoogleFonts.inter(fontSize: 16),
       decoration: InputDecoration(
         labelText: label,
         hintText: hintText,
-        prefixIcon: Icon(icon, color: colorScheme.primary),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.outline),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: colorScheme.outline.withValues(alpha: 0.5),
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.primary, width: 2),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.error),
-        ),
-        filled: true,
-        fillColor: colorScheme.surfaceContainerHighest,
+        helperText: helperText,
+        prefixIcon: Icon(icon),
       ),
     );
   }
 
   Widget _buildTypeDropdown() {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     if (_selectedType == null) {
       return const SizedBox.shrink();
     }
@@ -334,23 +293,7 @@ class _TenantEditCourtScreenState extends ConsumerState<TenantEditCourtScreen> {
       initialValue: _selectedType,
       decoration: InputDecoration(
         labelText: 'Tipo de Cancha',
-        prefixIcon: Icon(Icons.category, color: colorScheme.primary),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.outline),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: colorScheme.outline.withValues(alpha: 0.5),
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.primary, width: 2),
-        ),
-        filled: true,
-        fillColor: colorScheme.surfaceContainerHighest,
+        prefixIcon: Icon(Icons.category),
       ),
       items: const [
         DropdownMenuItem(value: 'tennis', child: Text('Tenis')),
@@ -375,40 +318,17 @@ class _TenantEditCourtScreenState extends ConsumerState<TenantEditCourtScreen> {
   }
 
   Widget _buildPriceField() {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     return TextFormField(
       controller: _priceController,
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       onChanged: (_) => _markAsChanged(),
-      style: GoogleFonts.inter(fontSize: 16, color: colorScheme.onSurface),
+      style: GoogleFonts.inter(fontSize: 16),
       decoration: InputDecoration(
         labelText: 'Precio por hora',
-        prefixIcon: Icon(Icons.attach_money, color: colorScheme.primary),
+        prefixIcon: Icon(Icons.attach_money),
         prefixText: '\$ ',
         suffixText: 'COP',
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.outline),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: colorScheme.outline.withValues(alpha: 0.5),
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.primary, width: 2),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.error),
-        ),
-        filled: true,
-        fillColor: colorScheme.surfaceContainerHighest,
       ),
       validator: (value) {
         if (value == null || value.isEmpty) {

@@ -54,6 +54,7 @@ class _BalanceAdjustmentDialogState extends State<BalanceAdjustmentDialog> {
             children: [
               DropdownButtonFormField<String>(
                 initialValue: _type,
+                isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: 'Tipo de operación',
                 ),
@@ -76,7 +77,6 @@ class _BalanceAdjustmentDialogState extends State<BalanceAdjustmentDialog> {
                 decoration: const InputDecoration(
                   labelText: 'Monto',
                   prefixText: '\$ ',
-                  border: OutlineInputBorder(),
                 ),
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
@@ -87,10 +87,7 @@ class _BalanceAdjustmentDialogState extends State<BalanceAdjustmentDialog> {
               TextFormField(
                 controller: _reasonController,
                 maxLength: 200,
-                decoration: const InputDecoration(
-                  labelText: 'Motivo',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'Motivo'),
                 validator: (value) => (value?.trim().length ?? 0) < 3
                     ? 'Escribe un motivo (mínimo 3 caracteres)'
                     : null,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../domain/models/tenant_professor_model.dart';
+import 'tenant_frosted.dart';
 
 class ProfessorStatsTab extends ConsumerWidget {
   final TenantProfessorModel professor;
@@ -10,9 +11,6 @@ class ProfessorStatsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // final theme = Theme.of(context);
-    // final colorScheme = theme.colorScheme;
-
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -33,12 +31,10 @@ class ProfessorStatsTab extends ConsumerWidget {
     required String title,
     required String value,
     required IconData icon,
-    required Color color,
+    required MaterialColor color,
   }) {
     final theme = Theme.of(context);
     return Card(
-      elevation: 0,
-      color: theme.colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
@@ -49,7 +45,7 @@ class ProfessorStatsTab extends ConsumerWidget {
                 color: color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: color),
+              child: Icon(icon, color: tenantStatusTone(context, color)),
             ),
             const SizedBox(width: 16),
             Column(

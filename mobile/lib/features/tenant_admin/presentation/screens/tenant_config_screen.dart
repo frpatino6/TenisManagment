@@ -9,6 +9,9 @@ import '../../../../core/widgets/error_widget.dart';
 import '../../../../core/exceptions/exceptions.dart';
 import '../providers/tenant_admin_provider.dart';
 import '../../domain/models/tenant_config_model.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
+import '../../../../core/widgets/frosted_theme.dart';
+import '../widgets/tenant_frosted.dart';
 
 class TenantConfigScreen extends ConsumerStatefulWidget {
   const TenantConfigScreen({super.key});
@@ -149,69 +152,61 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final tenantInfoAsync = ref.watch(tenantInfoProvider);
 
-    return Scaffold(
-      backgroundColor: colorScheme.surface,
-      appBar: AppBar(
-        title: Text(
+    return FrostedScaffold(
+      title: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
           'Configuración del Centro',
-          style: GoogleFonts.inter(
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-            color: colorScheme.onSurface,
-          ),
+          style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w600),
         ),
-        backgroundColor: colorScheme.surface,
-        elevation: 0,
-        leading: IconButton(
-          onPressed: () => context.pop(),
-          icon: Icon(Icons.arrow_back, color: colorScheme.onSurface),
-        ),
-        actions: [
-          TextButton(
-            onPressed: _isLoading || !_hasChanges ? null : _saveConfiguration,
-            child: Text(
-              'Guardar',
-              style: GoogleFonts.inter(
-                color: _hasChanges
-                    ? colorScheme.primary
-                    : colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
       ),
-      body: tenantInfoAsync.when(
-        data: (tenant) {
-          if (_nameController.text.isEmpty) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              _loadTenantInfo(tenant);
-            });
-          }
-          return _buildForm(context, tenant);
-        },
-        loading: () =>
-            const LoadingWidget(message: 'Cargando configuración...'),
-        error: (error, stackTrace) {
-          // Check if it's an authentication error
-          if (error is AuthException) {
-            // Redirect to login on auth errors
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (context.mounted) {
-                context.go('/login');
-              }
-            });
-            return const SizedBox.shrink();
-          }
-          return AppErrorWidget.fromError(
-            error,
-            onRetry: () => ref.invalidate(tenantInfoProvider),
-          );
-        },
+      leading: IconButton(
+        onPressed: () => context.pop(),
+        icon: const Icon(Icons.arrow_back),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isLoading || !_hasChanges ? null : _saveConfiguration,
+          child: Text(
+            'Guardar',
+            style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+      body: Builder(
+        builder: (context) => tenantInfoAsync.when(
+          data: (tenant) {
+            if (_nameController.text.isEmpty) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                _loadTenantInfo(tenant);
+              });
+            }
+            return _buildForm(context, tenant);
+          },
+          loading: () => const TenantStatePanel(
+            child: LoadingWidget(message: 'Cargando configuración...'),
+          ),
+          error: (error, stackTrace) {
+            // Check if it's an authentication error
+            if (error is AuthException) {
+              // Redirect to login on auth errors
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (context.mounted) {
+                  context.go('/login');
+                }
+              });
+              return const SizedBox.shrink();
+            }
+            return TenantStatePanel(
+              child: AppErrorWidget.fromError(
+                error,
+                onRetry: () => ref.invalidate(tenantInfoProvider),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -405,7 +400,8 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
                                 context,
                                 label: 'Apertura',
                                 time: openTime,
-                                onTap: () => _selectTime(dayOfWeek, true),
+                                onTap: () =>
+                                    _selectTime(context, dayOfWeek, true),
                               ),
                             ),
                             const Gap(16),
@@ -414,7 +410,8 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
                                 context,
                                 label: 'Cierre',
                                 time: closeTime,
-                                onTap: () => _selectTime(dayOfWeek, false),
+                                onTap: () =>
+                                    _selectTime(context, dayOfWeek, false),
                               ),
                             ),
                           ],
@@ -545,28 +542,13 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isExpanded
-              ? colorScheme.primary.withValues(alpha: 0.3)
-              : colorScheme.outline.withValues(alpha: 0.2),
-          width: isExpanded ? 1.5 : 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: isExpanded
-                ? colorScheme.primary.withValues(alpha: 0.1)
-                : Colors.black.withValues(alpha: 0.05),
-            blurRadius: isExpanded ? 12 : 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+    return FrostedSurface(
+      borderRadius: const BorderRadius.all(Radius.circular(16)),
       child: Theme(
-        data: theme.copyWith(dividerColor: Colors.transparent),
+        data: frostedTheme(
+          theme,
+          FrostedPalette.of(context),
+        ).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
           tilePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
           childrenPadding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
@@ -678,23 +660,18 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
   }
 
   Widget _buildCancellationWindowField() {
-    final colorScheme = Theme.of(context).colorScheme;
-
     return TextFormField(
       controller: _cancellationWindowController,
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       onChanged: (_) => _markAsChanged(),
-      style: GoogleFonts.inter(fontSize: 16, color: colorScheme.onSurface),
+      style: GoogleFonts.inter(fontSize: 16),
       decoration: InputDecoration(
         labelText: 'Horas para cancelar con devolución',
         helperText:
             'Entre $minCancellationWindowHours y $maxCancellationWindowHours horas',
-        prefixIcon: Icon(Icons.timer_outlined, color: colorScheme.primary),
+        prefixIcon: const Icon(Icons.timer_outlined),
         suffixText: 'h',
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        filled: true,
-        fillColor: colorScheme.surfaceContainerHighest,
       ),
       validator: validateCancellationWindowHours,
     );
@@ -749,39 +726,13 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
     void Function(String)? onChanged,
     TextInputType? keyboardType,
   }) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     return TextFormField(
       controller: controller,
       validator: validator,
       onChanged: onChanged,
       keyboardType: keyboardType,
-      style: GoogleFonts.inter(fontSize: 16, color: colorScheme.onSurface),
-      decoration: InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon, color: colorScheme.primary),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.outline),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: colorScheme.outline.withValues(alpha: 0.5),
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.primary, width: 2),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.error),
-        ),
-        filled: true,
-        fillColor: colorScheme.surfaceContainerHighest,
-      ),
+      style: GoogleFonts.inter(fontSize: 16),
+      decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon)),
     );
   }
 
@@ -791,40 +742,17 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
     required IconData icon,
     void Function(String)? onChanged,
   }) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     return TextFormField(
       controller: controller,
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       onChanged: onChanged,
-      style: GoogleFonts.inter(fontSize: 16, color: colorScheme.onSurface),
+      style: GoogleFonts.inter(fontSize: 16),
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: Icon(icon, color: colorScheme.primary),
+        prefixIcon: Icon(icon),
         prefixText: '\$ ',
         suffixText: 'COP',
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.outline),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: colorScheme.outline.withValues(alpha: 0.5),
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.primary, width: 2),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.error),
-        ),
-        filled: true,
-        fillColor: colorScheme.surfaceContainerHighest,
       ),
       validator: (value) {
         if (value == null || value.isEmpty) {
@@ -893,7 +821,11 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
     );
   }
 
-  Future<void> _selectTime(int dayOfWeek, bool isOpenTime) async {
+  Future<void> _selectTime(
+    BuildContext pickerContext,
+    int dayOfWeek,
+    bool isOpenTime,
+  ) async {
     // Initialize with defaults if not set
     _daySchedules[dayOfWeek] ??= (
       open: const TimeOfDay(hour: 6, minute: 0),
@@ -903,7 +835,7 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
     final schedule = _daySchedules[dayOfWeek]!;
     final currentTime = isOpenTime ? schedule.open : schedule.close;
     final picked = await showTimePicker(
-      context: context,
+      context: pickerContext,
       initialTime: currentTime,
     );
 

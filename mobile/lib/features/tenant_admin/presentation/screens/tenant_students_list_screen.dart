@@ -7,6 +7,9 @@ import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../../domain/models/tenant_student_model.dart';
 import '../providers/tenant_admin_provider.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
+import '../utils/tenant_labels.dart';
+import '../widgets/tenant_frosted.dart';
 
 class TenantStudentsListScreen extends ConsumerStatefulWidget {
   const TenantStudentsListScreen({super.key});
@@ -38,68 +41,81 @@ class _TenantStudentsListScreenState
   @override
   Widget build(BuildContext context) {
     final studentsAsync = ref.watch(tenantStudentsProvider);
+
+    return FrostedScaffold(
+      title: const Text('Estudiantes'),
+      body: Builder(builder: (context) => _buildBody(context, studentsAsync)),
+    );
+  }
+
+  Widget _buildBody(
+    BuildContext context,
+    AsyncValue<TenantStudentsResponse> studentsAsync,
+  ) {
     final theme = Theme.of(context);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Estudiantes')),
-      body: Column(
-        children: [
-          _buildSearchBar(context),
-          Expanded(
-            child: studentsAsync.when(
-              data: (data) {
-                final students = data.students;
-                final pagination = data.pagination;
+    return Column(
+      children: [
+        _buildSearchBar(context),
+        Expanded(
+          child: studentsAsync.when(
+            data: (data) {
+              final students = data.students;
+              final pagination = data.pagination;
 
-                if (students.isEmpty) {
-                  return const Center(
-                    child: Text('No se encontraron estudiantes'),
-                  );
-                }
+              if (students.isEmpty) {
+                return const TenantStatePanel(
+                  child: Text('No se encontraron estudiantes'),
+                );
+              }
 
-                return Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                      child: Row(
-                        children: [
-                          Text(
+              return Column(
+                children: [
+                  FrostedSurface(
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
                             'Mostrando ${students.length} de ${pagination.total} estudiantes',
                             style: theme.textTheme.bodySmall,
                           ),
-                          const Spacer(),
-                          Text(
-                            'Página ${pagination.page} / ${pagination.pages}',
-                            style: theme.textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
+                        ),
+                        const Gap(8),
+                        Text(
+                          'Página ${pagination.page} / ${pagination.pages}',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
                     ),
-                    Expanded(
-                      child: ListView.builder(
-                        itemCount: students.length,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        itemBuilder: (context, index) {
-                          return _buildStudentCard(context, students[index]);
-                        },
-                      ),
+                  ),
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: students.length,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemBuilder: (context, index) {
+                        return _buildStudentCard(context, students[index]);
+                      },
                     ),
-                    _buildPaginationActions(context, pagination),
-                  ],
-                );
-              },
-              loading: () => const LoadingWidget(),
-              error: (error, _) => AppErrorWidget.fromError(
+                  ),
+                  _buildPaginationActions(context, pagination),
+                ],
+              );
+            },
+            loading: () => const TenantStatePanel(child: LoadingWidget()),
+            error: (error, _) => TenantStatePanel(
+              child: AppErrorWidget.fromError(
                 error,
                 onRetry: () => ref.invalidate(tenantStudentsProvider),
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -121,7 +137,6 @@ class _TenantStudentsListScreenState
                   },
                 )
               : null,
-          border: const OutlineInputBorder(),
         ),
         onChanged: (value) {
           // Debounce could be added here, but for now simple set
@@ -156,7 +171,10 @@ class _TenantStudentsListScreenState
           children: [
             Text(student.email),
             const Gap(4),
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -173,17 +191,17 @@ class _TenantStudentsListScreenState
                     'Balance: ${CurrencyUtils.format(student.balance)}',
                     style: TextStyle(
                       fontSize: 12,
-                      color: student.balance >= 0 ? Colors.green : Colors.red,
+                      color: tenantStatusTone(
+                        context,
+                        student.balance >= 0 ? Colors.green : Colors.red,
+                      ),
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
-                const Gap(8),
                 Text(
-                  student.membershipType.toUpperCase(),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: Colors.grey,
-                  ),
+                  membershipLabel(student.membershipType),
+                  style: theme.textTheme.bodySmall,
                 ),
               ],
             ),
@@ -201,8 +219,8 @@ class _TenantStudentsListScreenState
     BuildContext context,
     StudentPagination pagination,
   ) {
-    return Padding(
-      padding: const EdgeInsets.all(8.0),
+    return FrostedSurface(
+      margin: const EdgeInsets.all(8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [

@@ -8,6 +8,7 @@ import '../../domain/models/tenant_booking_model.dart';
 import '../providers/tenant_admin_provider.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/utils/currency_utils.dart';
+import 'tenant_frosted.dart';
 
 class ProfessorScheduleTab extends ConsumerWidget {
   final TenantProfessorModel professor;
@@ -23,9 +24,9 @@ class ProfessorScheduleTab extends ConsumerWidget {
     return bookingsAsync.when(
       data: (bookings) {
         if (bookings.isEmpty) {
-          return Center(
+          return TenantStatePanel(
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
                   Icons.calendar_today_outlined,
@@ -46,7 +47,7 @@ class ProfessorScheduleTab extends ConsumerWidget {
                   'No hay reservas programadas para ${professor.name}',
                   style: GoogleFonts.inter(
                     fontSize: 14,
-                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                    color: colorScheme.onSurfaceVariant,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -102,10 +103,10 @@ class ProfessorScheduleTab extends ConsumerWidget {
           },
         );
       },
-      loading: () => const LoadingWidget(),
-      error: (error, stack) => Center(
+      loading: () => const TenantStatePanel(child: LoadingWidget()),
+      error: (error, stack) => TenantStatePanel(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               Icons.error_outline,
@@ -144,8 +145,6 @@ class ProfessorScheduleTab extends ConsumerWidget {
   }
 
   Widget _buildDateHeader(BuildContext context, DateTime date) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final tomorrow = today.add(const Duration(days: 1));
@@ -159,19 +158,10 @@ class ProfessorScheduleTab extends ConsumerWidget {
       dateLabel = DateFormat('EEEE, d MMMM', 'es').format(date);
     }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: colorScheme.primaryContainer.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(8),
-      ),
+    return TenantSectionTitle(
       child: Text(
         dateLabel,
-        style: GoogleFonts.outfit(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: colorScheme.onSurface,
-        ),
+        style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -180,7 +170,7 @@ class ProfessorScheduleTab extends ConsumerWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    Color statusColor;
+    MaterialColor statusColor;
     IconData statusIcon;
     switch (booking.status) {
       case 'confirmed':
@@ -203,6 +193,8 @@ class ProfessorScheduleTab extends ConsumerWidget {
         statusColor = Colors.grey;
         statusIcon = Icons.help_outline;
     }
+
+    final statusTone = tenantStatusTone(context, statusColor);
 
     String serviceTypeLabel;
     IconData serviceIcon;
@@ -229,9 +221,8 @@ class ProfessorScheduleTab extends ConsumerWidget {
         : 'Hora no especificada';
 
     return Card(
-      elevation: 1,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(20),
         side: BorderSide(color: statusColor.withValues(alpha: 0.3), width: 1),
       ),
       child: Padding(
@@ -243,15 +234,16 @@ class ProfessorScheduleTab extends ConsumerWidget {
               children: [
                 Icon(Icons.access_time, size: 18, color: colorScheme.primary),
                 const Gap(8),
-                Text(
-                  timeRange,
-                  style: GoogleFonts.outfit(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: colorScheme.onSurface,
+                Expanded(
+                  child: Text(
+                    timeRange,
+                    style: GoogleFonts.outfit(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: colorScheme.onSurface,
+                    ),
                   ),
                 ),
-                const Spacer(),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
@@ -267,14 +259,14 @@ class ProfessorScheduleTab extends ConsumerWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(statusIcon, size: 14, color: statusColor),
+                      Icon(statusIcon, size: 14, color: statusTone),
                       const Gap(4),
                       Text(
                         _getStatusLabel(booking.status),
                         style: GoogleFonts.inter(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: statusColor,
+                          color: statusTone,
                         ),
                       ),
                     ],

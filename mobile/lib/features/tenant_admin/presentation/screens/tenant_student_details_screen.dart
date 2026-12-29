@@ -9,7 +9,10 @@ import '../../../../core/widgets/loading_widget.dart';
 import '../../domain/models/tenant_student_model.dart';
 import '../../domain/models/tenant_booking_model.dart';
 import '../providers/tenant_admin_provider.dart';
+import '../utils/tenant_labels.dart';
 import '../widgets/balance_adjustment_dialog.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
+import '../widgets/tenant_frosted.dart';
 
 class TenantStudentDetailsScreen extends ConsumerStatefulWidget {
   final String studentId;
@@ -27,45 +30,56 @@ class _TenantStudentDetailsScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Detalles del Estudiante')),
-      body: FutureBuilder<TenantStudentDetailsModel>(
-        future: ref
-            .read(tenantAdminRepositoryProvider)
-            .getStudentDetails(widget.studentId),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const LoadingWidget();
-          }
+    return FrostedScaffold(
+      title: const FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text('Detalles del Estudiante'),
+      ),
+      body: Builder(builder: _buildBody),
+    );
+  }
 
-          if (snapshot.hasError) {
-            return AppErrorWidget.fromError(
+  Widget _buildBody(BuildContext context) {
+    return FutureBuilder<TenantStudentDetailsModel>(
+      future: ref
+          .read(tenantAdminRepositoryProvider)
+          .getStudentDetails(widget.studentId),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const TenantStatePanel(child: LoadingWidget());
+        }
+
+        if (snapshot.hasError) {
+          return TenantStatePanel(
+            child: AppErrorWidget.fromError(
               snapshot.error!,
               onRetry: () => setState(() {}),
-            );
-          }
-
-          if (!snapshot.hasData) {
-            return const Center(child: Text('Estudiante no encontrado'));
-          }
-
-          final student = snapshot.data!;
-
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildProfileCard(context, student),
-                const Gap(16),
-                _buildBalanceCard(context, student),
-                const Gap(16),
-                _buildRecentBookings(context, student.recentBookings),
-              ],
             ),
           );
-        },
-      ),
+        }
+
+        if (!snapshot.hasData) {
+          return const TenantStatePanel(
+            child: Text('Estudiante no encontrado'),
+          );
+        }
+
+        final student = snapshot.data!;
+
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildProfileCard(context, student),
+              const Gap(16),
+              _buildBalanceCard(context, student),
+              const Gap(16),
+              _buildRecentBookings(context, student.recentBookings),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -104,7 +118,7 @@ class _TenantStudentDetailsScreenState
                       Text(
                         student.email,
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          color: Colors.grey,
+                          color: colorScheme.onSurfaceVariant,
                         ),
                       ),
                       if (student.phone != null)
@@ -121,14 +135,17 @@ class _TenantStudentDetailsScreenState
                 _buildInfoBadge(
                   context,
                   label: 'Membresía',
-                  value: student.membershipType.toUpperCase(),
+                  value: membershipLabel(student.membershipType).toUpperCase(),
                   color: colorScheme.secondary,
                 ),
                 _buildInfoBadge(
                   context,
                   label: 'Estado',
                   value: student.isActive ? 'ACTIVO' : 'INACTIVO',
-                  color: student.isActive ? Colors.green : Colors.red,
+                  color: tenantStatusTone(
+                    context,
+                    student.isActive ? Colors.green : Colors.red,
+                  ),
                 ),
               ],
             ),
@@ -143,10 +160,8 @@ class _TenantStudentDetailsScreenState
     TenantStudentDetailsModel student,
   ) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
 
     return Card(
-      color: colorScheme.primaryContainer.withValues(alpha: 0.3),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -154,24 +169,28 @@ class _TenantStudentDetailsScreenState
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Balance en el Centro',
-                      style: TextStyle(fontSize: 14),
-                    ),
-                    Text(
-                      CurrencyUtils.format(student.balance),
-                      style: theme.textTheme.headlineLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: student.balance >= 0
-                            ? Colors.green[700]
-                            : Colors.red[700],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Balance en el Centro',
+                        style: TextStyle(fontSize: 14),
                       ),
-                    ),
-                  ],
+                      Text(
+                        CurrencyUtils.format(student.balance),
+                        style: theme.textTheme.headlineLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: tenantStatusTone(
+                            context,
+                            student.balance >= 0 ? Colors.green : Colors.red,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+                const Gap(8),
                 if (!_isUpdatingBalance)
                   ElevatedButton.icon(
                     onPressed: () => _showBalanceDialog(context, student),
@@ -207,14 +226,19 @@ class _TenantStudentDetailsScreenState
     List<TenantBookingModel> bookings,
   ) {
     final theme = Theme.of(context);
-    final dateFormat = DateFormat('dd MMM, yyyy');
+    final dateFormat = DateFormat('dd MMM, yyyy', 'es');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-          child: Text('Reservas Recientes', style: theme.textTheme.titleMedium),
+          child: TenantSectionTitle(
+            child: Text(
+              'Reservas Recientes',
+              style: theme.textTheme.titleMedium,
+            ),
+          ),
         ),
         if (bookings.isEmpty)
           const Card(
@@ -246,10 +270,13 @@ class _TenantStudentDetailsScreenState
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     Text(
-                      booking.status.toUpperCase(),
+                      booking.statusLabel.toUpperCase(),
                       style: TextStyle(
                         fontSize: 10,
-                        color: _getStatusColor(booking.status),
+                        color: tenantStatusTone(
+                          context,
+                          _getStatusColor(booking.status),
+                        ),
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -271,7 +298,7 @@ class _TenantStudentDetailsScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 10, color: Colors.grey)),
+        Text(label, style: const TextStyle(fontSize: 10)),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           decoration: BoxDecoration(
@@ -305,7 +332,7 @@ class _TenantStudentDetailsScreenState
     }
   }
 
-  Color _getStatusColor(String status) {
+  MaterialColor _getStatusColor(String status) {
     switch (status) {
       case 'confirmed':
         return Colors.green;

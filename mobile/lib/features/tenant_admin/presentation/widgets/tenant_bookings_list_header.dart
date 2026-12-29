@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/models/tenant_booking_model.dart';
 import '../providers/tenant_admin_provider.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 
 class TenantBookingsListHeader extends ConsumerWidget {
   final List<TenantBookingModel> items;
@@ -17,15 +18,19 @@ class TenantBookingsListHeader extends ConsumerWidget {
           data: (d) {
             final p = d['pagination'] as BookingPagination;
             final t = Theme.of(context).textTheme;
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            return FrostedSurface(
+              margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              borderRadius: const BorderRadius.all(Radius.circular(14)),
               child: Row(
                 children: [
-                  Text(
-                    'Mostrando ${items.length} de ${p.totalItems} reservas',
-                    style: t.bodySmall,
+                  Expanded(
+                    child: Text(
+                      'Mostrando ${items.length} de ${p.totalItems} reservas',
+                      style: t.bodySmall,
+                    ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 8),
                   Text(
                     'Página ${p.currentPage} / ${p.totalPages}',
                     style: t.bodySmall,

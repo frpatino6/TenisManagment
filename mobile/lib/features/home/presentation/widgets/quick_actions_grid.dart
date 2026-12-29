@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/widgets/frosted_panel.dart';
 import '../../../auth/domain/models/user_model.dart';
@@ -16,27 +15,33 @@ class QuickActionsGrid extends StatelessWidget {
         ? _getProfessorActions(context)
         : _getStudentActions(context);
 
-    return GridView.builder(
-      padding: EdgeInsets.zero,
-      primary: false,
-      shrinkWrap: true,
-      clipBehavior: Clip.none,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-        childAspectRatio: 1.2,
-      ),
-      itemCount: actions.length,
-      itemBuilder: (context, index) {
-        final action = actions[index];
-        return _buildActionCard(context, action, index);
-      },
+    final columns = MediaQuery.textScalerOf(context).scale(10) > 13 ? 1 : 2;
+
+    return Column(
+      children: [
+        for (var start = 0; start < actions.length; start += columns) ...[
+          if (start > 0) const Gap(12),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = start; i < start + columns; i++) ...[
+                  if (i > start) const Gap(12),
+                  Expanded(
+                    child: i < actions.length
+                        ? _buildActionCard(context, actions[i])
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 
-  Widget _buildActionCard(BuildContext context, QuickAction action, int index) {
+  Widget _buildActionCard(BuildContext context, QuickAction action) {
     final theme = Theme.of(context);
 
     return Card(
@@ -53,62 +58,41 @@ class QuickActionsGrid extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: action.color.withValues(alpha: 0.3),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(
-                        action.icon,
-                        size: 18,
-                        color: FrostedInk.of(context).ink,
-                      ),
-                    )
-                    .animate()
-                    .scale(
-                      duration: 400.ms,
-                      curve: Curves.easeOut,
-                      delay: (index * 50).ms,
-                    )
-                    .fadeIn(duration: 300.ms, delay: (index * 50).ms),
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: action.color.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(
+                    action.icon,
+                    size: 18,
+                    color: FrostedInk.of(context).ink,
+                  ),
+                ),
 
                 const Gap(6),
 
                 Flexible(
-                  child:
-                      Text(
-                            action.title,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: FrostedInk.of(context).ink,
-                            ),
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          )
-                          .animate()
-                          .fadeIn(
-                            duration: 300.ms,
-                            delay: (index * 50 + 100).ms,
-                          )
-                          .slideY(begin: 0.1, end: 0),
+                  child: Text(
+                    action.title,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: FrostedInk.of(context).ink,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
                 ),
 
                 const Gap(4),
 
                 Text(
-                      action.subtitle,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: FrostedInk.of(context).ink,
-                      ),
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    )
-                    .animate()
-                    .fadeIn(duration: 300.ms, delay: (index * 50 + 150).ms)
-                    .slideY(begin: 0.1, end: 0),
+                  action.subtitle,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: FrostedInk.of(context).ink,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
               ],
             ),
           ),
@@ -160,15 +144,6 @@ class QuickActionsGrid extends StatelessWidget {
 
   List<QuickAction> _getStudentActions(BuildContext context) {
     return [
-      QuickAction(
-        title: 'Reservar Clase',
-        subtitle: 'Encuentra horarios disponibles',
-        icon: Icons.book_online,
-        color: Colors.blue,
-        onTap: () {
-          context.push('/book-class');
-        },
-      ),
       QuickAction(
         title: 'Reservar Cancha',
         subtitle: 'Alquila una cancha directamente',

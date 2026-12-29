@@ -18,6 +18,7 @@ import '../../domain/models/tenant_student_model.dart';
 import '../../domain/models/tenant_payment_model.dart';
 import '../../domain/models/tenant_debt_report_model.dart';
 import '../../domain/models/tenant_payment_settings_model.dart';
+import '../../domain/models/onboarding_status_model.dart';
 
 /// Infrastructure implementation of [TenantAdminRepository]
 ///
@@ -1690,6 +1691,44 @@ class TenantAdminRepositoryImpl implements TenantAdminRepository {
         throw NetworkException.serverError(
           statusCode: response.statusCode,
           message: 'Error al crear reserva: ${response.statusCode}',
+        );
+      }
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      if (e is AppException) {
+        rethrow;
+      }
+      throw NetworkException.serverError(
+        statusCode: 0,
+        message: 'Error desconocido: ${e.toString()}',
+      );
+    }
+  }
+
+  @override
+  Future<OnboardingStatusModel> getOnboardingStatus() async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await _httpClient.get(
+        Uri.parse('$_baseUrl/tenant/onboarding'),
+        headers: headers,
+        timeout: Timeouts.httpRequest,
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body) as Map<String, dynamic>;
+        return OnboardingStatusModel.fromJson(data);
+      } else if (response.statusCode == 401 || response.statusCode == 403) {
+        throw AuthException.tokenExpired();
+      } else if (response.statusCode == 404) {
+        throw TenantException.notFound();
+      } else if (response.statusCode >= 500) {
+        throw NetworkException.serverError(statusCode: response.statusCode);
+      } else {
+        throw NetworkException.serverError(
+          statusCode: response.statusCode,
+          message: 'Error inesperado: ${response.statusCode}',
         );
       }
     } on AppException {

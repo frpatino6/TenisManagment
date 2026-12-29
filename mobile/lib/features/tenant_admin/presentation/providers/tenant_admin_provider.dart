@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../domain/models/day_summary_model.dart';
 import '../../domain/models/tenant_metrics_model.dart';
 import '../../domain/models/tenant_config_model.dart';
 import '../../domain/models/tenant_professor_model.dart';
@@ -30,6 +31,16 @@ final tenantMetricsProvider = FutureProvider<TenantMetricsModel>((ref) async {
   }
   final repository = ref.read(tenantAdminRepositoryProvider);
   return await repository.getMetrics();
+});
+
+/// Provider for today's club summary
+final daySummaryProvider = FutureProvider<DaySummaryModel>((ref) async {
+  final tenantId = ref.watch(currentTenantIdProvider);
+  if (tenantId == null || tenantId.isEmpty) {
+    throw Exception('Tenant ID requerido. Cargando tenant...');
+  }
+  final repository = ref.read(tenantAdminRepositoryProvider);
+  return await repository.getDaySummary();
 });
 
 /// Provider for tenant configuration/info

@@ -6,9 +6,9 @@ Status: Approved. Rama: `feature/010-resumen-y-reportes-club`. Bloqueada por 005
 
 v1
 1. api-contract-writer: contrato de `day-summary`.
-2. backend-implementer: `GetDaySummary` + ruta + tests; usa `MoneyReportService` (005), sin fórmula propia. Done: test de paridad con `/metrics` y `/analytics/overview` (mismos datos, mismo cobrado y por cobrar), pagos `pending`/`cancelled`/`wallet` excluidos de cobrado; test de que `studentCredit` sale aparte y coincide con 005.
-3. flutter-implementer: tarjeta de resumen del día.
-4. flutter-test-generator: tests de la tarjeta.
+2. backend-implementer: `GetDaySummary` + ruta + tests; usa `MoneyReportService` (005), sin fórmula propia. Done: test de paridad con `/metrics` y `/analytics/overview` (mismos datos, mismo cobrado y por cobrar), pagos `pending`/`cancelled`/`wallet` excluidos de cobrado; test de que `studentCredit` sale aparte y coincide con 005. **DONE 2026-12-29**
+3. flutter-implementer: tarjeta de resumen del día. **DONE 2026-12-29**
+4. flutter-test-generator: tests de la tarjeta. **DONE 2026-12-29**
 
 v2
 5. api-contract-writer: contratos de ocupación y exportar.

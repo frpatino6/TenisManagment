@@ -28,6 +28,7 @@ import { BalanceService } from '../services/BalanceService';
 import { MoneyReportService } from '../services/MoneyReportService';
 import { BookingService } from '../services/BookingService';
 import { CancelBookingUseCase } from '../use-cases/CancelBookingUseCase';
+import { GetDaySummaryUseCase } from '../use-cases/GetDaySummaryUseCase';
 import { createCancelBookingUseCase } from '../../infrastructure/di/cancelBookingFactory';
 import { BookingIdParamsSchema, CancelBookingBodySchema, CancellationPolicySchema } from '../dtos/cancellation';
 import { sendCancellationError, sendValidationError } from './cancellationHttp';
@@ -63,6 +64,7 @@ export class TenantAdminController {
   private bookingService = new BookingService();
   private readonly getPaymentStatusUseCase: GetTenantPaymentStatus;
   private readonly updatePaymentSettingsUseCase: UpdateTenantPaymentSettings;
+  private readonly getDaySummaryUseCase: GetDaySummaryUseCase;
 
   constructor(
     private readonly tenantService: TenantService,
@@ -71,10 +73,13 @@ export class TenantAdminController {
       getStatus: GetTenantPaymentStatus;
       update: UpdateTenantPaymentSettings;
     },
+    getDaySummaryUseCase?: GetDaySummaryUseCase,
   ) {
     this.getPaymentStatusUseCase = paymentSettings?.getStatus ?? new GetTenantPaymentStatus();
     this.updatePaymentSettingsUseCase =
       paymentSettings?.update ?? new UpdateTenantPaymentSettings();
+    this.getDaySummaryUseCase =
+      getDaySummaryUseCase ?? new GetDaySummaryUseCase(this.moneyReportService);
   }
 
   /**
@@ -2887,6 +2892,26 @@ export class TenantAdminController {
         error: (error as Error).message,
         tenantId: req.tenantId
       });
+      res.status(500).json({ error: 'Error interno del servidor' });
+    }
+  };
+
+  /**
+   * GET /api/tenant/reports/day-summary
+   * Resumen del día actual del club con la cifra única de dinero (005)
+   */
+  getDaySummary = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const tenantId = req.tenantId;
+      if (!tenantId) {
+        res.status(400).json({ error: 'Tenant ID requerido' });
+        return;
+      }
+
+      const summary = await this.getDaySummaryUseCase.execute(tenantId);
+      res.json(summary);
+    } catch (error) {
+      logger.error('Error obteniendo resumen del día', { error: (error as Error).message });
       res.status(500).json({ error: 'Error interno del servidor' });
     }
   };

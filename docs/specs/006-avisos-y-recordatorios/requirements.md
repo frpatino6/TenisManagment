@@ -1,6 +1,6 @@
 # 006 Avisos y recordatorios (mínimo)
 
-Status: Draft
+Status: Done
 Ola: 2 (Fase A). Esfuerzo: M (mínimo: correo de cancelación y recordatorio 24 h).
 
 ## Problema

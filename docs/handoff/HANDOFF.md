@@ -323,3 +323,41 @@ Si el usuario pasa IDs de Google, añadir el script gtag en `landing/src/index.h
 Responder en español, corto y sencillo; no commitear ni desplegar sin pedirlo.
 
 ---
+---
+
+## Handoff: 2026-12-28T17:47:04Z (auto-saved before compaction)
+
+### Compaction Metadata
+- Trigger: auto
+- Custom instructions: (none)
+- Transcript: /Users/fernando/.claude/projects/-Users-fernando-Developer-Apps-TenisManagment/ae5d2a29-1c47-4496-9a51-d0ea4bde0ebd.jsonl
+- CWD: /Users/fernando/Developer/Apps/TenisManagment
+
+### Last User Message (transcript tail)
+(unavailable)
+
+### Last Assistant Message (transcript tail)
+Usé un worktree temporal y ya lo borré; la carpeta del otro agente no la toqué.
+
+### Git Snapshot
+- Branch: test/006-integration-avisos
+- Status:
+ M backend/src/application/controllers/TournamentController.ts
+ M docs/handoff/HANDOFF.md
+?? backend/src/__tests__/unit/TournamentCreateSchema.test.ts
+?? backend/src/application/dtos/tournament.ts
+?? mobile/integration_test/006_notifications_reminders_test.dart
+- Recent commits:
+6a33d027 Merge pull request #210 from frpatino6/chore/version-3.8.5
+85e13dac chore: bump backend version to 3.8.5
+f2650403 Merge pull request #209 from frpatino6/feature/006-avisos-y-recordatorios
+26117acd docs: update handoff notes
+37e1fb20 chore: add code-reviewer agent for OpenCode
+
+### Model Summary
+(TODO: fill after compaction — 8–12 bullets)
+
+### Handoff Context (paste into next session)
+(TODO: fill after compaction — 10–20 lines of concrete resume instructions)
+
+---

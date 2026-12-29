@@ -2,7 +2,7 @@
 
 > Los agentes no deben empezar esta spec si `requirements.md` no está en `Status: Approved`. Rama propia desde `main` actualizado: `feature/006-avisos-y-recordatorios` (o `fix/006-avisos-y-recordatorios`); nunca trabajar en `main`. Sin commit, push ni merge sin que el dueño lo pida; el agente abre el PR y el dueño hace el merge.
 
-Status: Draft. Rama: `feature/006-avisos-y-recordatorios`. Cancelación depende de 004 (tarea 3).
+Status: Done. Rama: `feature/006-avisos-y-recordatorios`. Cancelación depende de 004 (tarea 3).
 
 1. El dueño (manual): crear cuenta Brevo y verificar remitente o dominio, crear el cron en cron-job.org (cada 10 min, header con secreto), y cargar `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` y `JOBS_SECRET` en Render. Done: variables cargadas.
 2. db-schema-designer: `reminderSentAt` en Booking con índice. Files: `BookingModel.ts`. Done: tsc ok.

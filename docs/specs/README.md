@@ -18,7 +18,7 @@ Solo el dueño cambia una spec a `Status: Approved`. Los agentes no empiezan una
 | 010 | Resumen y reportes del club | 3 | Approved | Pospuesta | M |
 | 011 | Panel del dueño | 4 | Done | Pospuesta | M |
 | 012 | Planes y suscripción | 4 | Draft | Pospuesta (hasta 3 clubes pagando) | M |
-| 013 | Alta guiada de club | 4 | Approved | Piloto | M |
+| 013 | Alta guiada de club | 4 | Done | Piloto | M |
 | 014 | Multideporte | 4 | Draft | Pospuesta (validar con 5 clubes) | L |
 | 015 | Reservas recurrentes y lista de espera | 5 | Approved | Pospuesta | L |
 | 016 | Jugar con otros (pádel) | 5 | Draft | Pospuesta | L |
@@ -29,7 +29,7 @@ Solo el dueño cambia una spec a `Status: Approved`. Los agentes no empiezan una
 | 021 | Privacidad y datos del usuario | Hallazgos | Approved | Obligatoria antes de tiendas | L |
 | 022 | Alta simple de estudiantes y clientes | Hallazgos | Done | Piloto | M |
 
-Piloto: 001, 002, 003, 004, 005, 006, 007 (fase A), 011, 020 y 022 en Done. Spec 008 (pospuesta) en Done. 009, 010, 013, 015, 017, 019 y 021 en Approved y listas para implementar (orden recomendado: 009 → 010 → 013 → 015 → 017 → 019 → 021). 012, 014, 016 y 018 pospuestas con decisiones registradas (Draft a propósito). Agente `product-owner` adaptado en `.opencode/agents/product-owner.md` para decisiones de producto.
+Piloto: 001, 002, 003, 004, 005, 006, 007 (fase A), 011, 013, 020 y 022 en Done. Spec 008 (pospuesta) en Done. 009, 010, 015, 017, 019 y 021 en Approved y listas para implementar (orden recomendado: 009 → 010 → 015 → 017 → 019 → 021). 012, 014, 016 y 018 pospuestas con decisiones registradas (Draft a propósito). Agente `product-owner` adaptado en `.opencode/agents/product-owner.md` para decisiones de producto.
 
 Nota: la tarea 0 de 002 (hotfix de `/firebase/register`, rama `fix/002-firebase-register`) se aprueba y despliega aparte, sin esperar el resto de 002.
 

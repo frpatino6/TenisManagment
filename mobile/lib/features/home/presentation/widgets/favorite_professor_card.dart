@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/utils/club_time.dart';
+import '../../../../core/widgets/frosted_panel.dart';
 import '../../../preferences/domain/models/user_preferences_model.dart';
 import '../../../student/presentation/providers/student_provider.dart';
 import '../../../student/domain/models/booking_model.dart';
@@ -19,8 +20,6 @@ class FavoriteProfessorCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final bookingsAsync = ref.watch(studentBookingsProvider);
 
     // Find next upcoming class with this professor
@@ -57,10 +56,8 @@ class FavoriteProfessorCard extends ConsumerWidget {
       orElse: () => null,
     );
 
-    return Card(
-      elevation: 2,
+    return FrostedPanel(
       margin: const EdgeInsets.only(bottom: 16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(
         onTap: () {
           // Navigate to professor schedules
@@ -68,19 +65,8 @@ class FavoriteProfessorCard extends ConsumerWidget {
             '/professor/${professor.id}/schedules?name=${professor.name}',
           );
         },
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                colorScheme.primaryContainer,
-                colorScheme.primaryContainer.withValues(alpha: 0.7),
-              ],
-            ),
-          ),
+        borderRadius: BorderRadius.circular(24),
+        child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,7 +78,9 @@ class FavoriteProfessorCard extends ConsumerWidget {
                     height: 60,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: colorScheme.primary.withValues(alpha: 0.2),
+                      color: FrostedInk.of(
+                        context,
+                      ).accent.withValues(alpha: 0.1),
                     ),
                     child: Center(
                       child: Text(
@@ -102,7 +90,7 @@ class FavoriteProfessorCard extends ConsumerWidget {
                         style: GoogleFonts.inter(
                           fontSize: 28,
                           fontWeight: FontWeight.w700,
-                          color: colorScheme.primary,
+                          color: FrostedInk.of(context).accent,
                         ),
                       ),
                     ),
@@ -116,7 +104,7 @@ class FavoriteProfessorCard extends ConsumerWidget {
                           children: [
                             Icon(
                               Icons.favorite,
-                              color: colorScheme.error,
+                              color: FrostedInk.of(context).danger,
                               size: 18,
                             ),
                             const Gap(4),
@@ -125,7 +113,7 @@ class FavoriteProfessorCard extends ConsumerWidget {
                               style: GoogleFonts.inter(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
-                                color: colorScheme.onPrimaryContainer,
+                                color: FrostedInk.of(context).ink,
                               ),
                             ),
                           ],
@@ -136,7 +124,7 @@ class FavoriteProfessorCard extends ConsumerWidget {
                           style: GoogleFonts.inter(
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
-                            color: colorScheme.onPrimaryContainer,
+                            color: FrostedInk.of(context).ink,
                           ),
                         ),
                         if (professor.specialties.isNotEmpty) ...[
@@ -145,9 +133,7 @@ class FavoriteProfessorCard extends ConsumerWidget {
                             professor.specialties.join(', '),
                             style: GoogleFonts.inter(
                               fontSize: 12,
-                              color: colorScheme.onPrimaryContainer.withValues(
-                                alpha: 0.7,
-                              ),
+                              color: FrostedInk.of(context).ink,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -159,7 +145,7 @@ class FavoriteProfessorCard extends ConsumerWidget {
                   IconButton(
                     icon: Icon(
                       Icons.arrow_forward_ios,
-                      color: colorScheme.onPrimaryContainer,
+                      color: FrostedInk.of(context).ink,
                       size: 20,
                     ),
                     onPressed: () {
@@ -176,7 +162,7 @@ class FavoriteProfessorCard extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: colorScheme.surface.withValues(alpha: 0.5),
+                    color: FrostedInk.of(context).well,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -184,7 +170,7 @@ class FavoriteProfessorCard extends ConsumerWidget {
                       Icon(
                         Icons.calendar_today,
                         size: 18,
-                        color: colorScheme.onPrimaryContainer,
+                        color: FrostedInk.of(context).ink,
                       ),
                       const Gap(8),
                       Expanded(
@@ -196,8 +182,7 @@ class FavoriteProfessorCard extends ConsumerWidget {
                               style: GoogleFonts.inter(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w500,
-                                color: colorScheme.onPrimaryContainer
-                                    .withValues(alpha: 0.7),
+                                color: FrostedInk.of(context).ink,
                               ),
                             ),
                             const Gap(2),
@@ -206,7 +191,7 @@ class FavoriteProfessorCard extends ConsumerWidget {
                               style: GoogleFonts.inter(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: colorScheme.onPrimaryContainer,
+                                color: FrostedInk.of(context).ink,
                               ),
                             ),
                           ],
@@ -232,19 +217,12 @@ class FavoriteProfessorCard extends ConsumerWidget {
                         'Ver horarios',
                         style: GoogleFonts.inter(fontWeight: FontWeight.w600),
                       ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: colorScheme.primary,
-                        side: BorderSide(color: colorScheme.primary),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
+                      style: FrostedPanel.buttonStyle(context),
                     ),
                   ),
                   const Gap(12),
                   Expanded(
-                    child: ElevatedButton.icon(
+                    child: OutlinedButton.icon(
                       onPressed: () {
                         context.push(
                           '/professor/${professor.id}/schedules?name=${professor.name}',
@@ -255,13 +233,9 @@ class FavoriteProfessorCard extends ConsumerWidget {
                         'Reservar ahora',
                         style: GoogleFonts.inter(fontWeight: FontWeight.w600),
                       ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: colorScheme.primary,
-                        foregroundColor: colorScheme.onPrimary,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                      style: FrostedPanel.buttonStyle(
+                        context,
+                        emphasized: true,
                       ),
                     ),
                   ),
@@ -271,7 +245,7 @@ class FavoriteProfessorCard extends ConsumerWidget {
           ),
         ),
       ),
-    ).animate().fadeIn(duration: 300.ms).slideY(begin: 0.1, end: 0);
+    ).animate().slideY(begin: 0.1, end: 0);
   }
 
   String _formatNextClassDate(BookingModel booking) {

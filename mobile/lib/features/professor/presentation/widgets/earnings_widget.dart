@@ -4,6 +4,7 @@ import 'package:gap/gap.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../providers/professor_provider.dart';
+import '../../../../core/widgets/frosted_panel.dart';
 import '../../../../core/utils/currency_utils.dart';
 
 class EarningsWidget extends ConsumerWidget {
@@ -12,7 +13,6 @@ class EarningsWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final earningsAsync = ref.watch(earningsStatsProvider);
 
     return earningsAsync.when(
@@ -33,44 +33,23 @@ class EarningsWidget extends ConsumerWidget {
             ? monthlyEarnings / classesThisMonth
             : 0.0;
 
-        return Container(
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: colorScheme.outline.withValues(alpha: 0.2),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
+        return FrostedPanel(
           child: Column(
             children: [
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Colors.green.withValues(alpha: 0.1),
-                      Colors.green.withValues(alpha: 0.05),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  color: FrostedInk.of(context).well,
                   borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(12),
+                    top: Radius.circular(24),
                   ),
                 ),
                 child: Row(
                   children: [
                     Icon(
                       Icons.attach_money_outlined,
-                      color: Colors.green,
+                      color: FrostedInk.of(context).accent,
                       size: 20,
                     ),
                     const Gap(8),
@@ -79,7 +58,7 @@ class EarningsWidget extends ConsumerWidget {
                       style: GoogleFonts.inter(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: colorScheme.onSurface,
+                        color: FrostedInk.of(context).ink,
                       ),
                     ),
                     const Spacer(),
@@ -87,7 +66,7 @@ class EarningsWidget extends ConsumerWidget {
                       'Noviembre 2024',
                       style: GoogleFonts.inter(
                         fontSize: 14,
-                        color: colorScheme.onSurfaceVariant,
+                        color: FrostedInk.of(context).ink,
                       ),
                     ),
                   ],
@@ -116,7 +95,7 @@ class EarningsWidget extends ConsumerWidget {
                             'Cobrado semana',
                             CurrencyUtils.format(weeklyEarnings),
                             Icons.calendar_today,
-                            colorScheme.primary,
+                            FrostedInk.of(context).accent,
                           ),
                         ),
                       ],
@@ -129,7 +108,9 @@ class EarningsWidget extends ConsumerWidget {
                       alignment: Alignment.centerLeft,
                       child: Text(
                         'Por cobrar',
-                        style: theme.textTheme.titleSmall,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: FrostedInk.of(context).ink,
+                        ),
                       ),
                     ),
                     _buildAmountRow(context, 'Del mes', pendingMonthly),
@@ -168,22 +149,14 @@ class EarningsWidget extends ConsumerWidget {
                         onPressed: () {
                           // TODO: Navegar a detalles de ganancias
                         },
-                        icon: Icon(
-                          Icons.bar_chart_outlined,
-                          color: colorScheme.primary,
-                        ),
+                        icon: const Icon(Icons.bar_chart_outlined),
                         label: Text(
                           'Ver detalles completos',
-                          style: GoogleFonts.inter(
-                            color: colorScheme.primary,
-                            fontWeight: FontWeight.w500,
-                          ),
+                          style: GoogleFonts.inter(fontWeight: FontWeight.w500),
                         ),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
+                        style: FrostedPanel.buttonStyle(
+                          context,
+                          emphasized: true,
                         ),
                       ),
                     ).animate().fadeIn(duration: 400.ms, delay: 300.ms),
@@ -194,12 +167,7 @@ class EarningsWidget extends ConsumerWidget {
           ),
         );
       },
-      loading: () => Container(
-        decoration: BoxDecoration(
-          color: colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: colorScheme.outline.withValues(alpha: 0.2)),
-        ),
+      loading: () => FrostedPanel(
         child: const Center(
           child: Padding(
             padding: EdgeInsets.all(32),
@@ -207,18 +175,13 @@ class EarningsWidget extends ConsumerWidget {
           ),
         ),
       ),
-      error: (error, stackTrace) => Container(
-        decoration: BoxDecoration(
-          color: colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: colorScheme.outline.withValues(alpha: 0.2)),
-        ),
+      error: (error, stackTrace) => FrostedPanel(
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
             child: Text(
               'Error al cargar ganancias: $error',
-              style: GoogleFonts.inter(color: colorScheme.error),
+              style: GoogleFonts.inter(color: FrostedInk.of(context).danger),
             ),
           ),
         ),
@@ -233,33 +196,30 @@ class EarningsWidget extends ConsumerWidget {
     IconData icon,
     Color color,
   ) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     return Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.1),
+            color: FrostedInk.of(context).well,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: color.withValues(alpha: 0.2)),
+            border: Border.all(color: color.withValues(alpha: 0.5)),
           ),
           child: Column(
             children: [
-              Icon(icon, color: color, size: 24),
+              Icon(icon, color: FrostedInk.of(context).ink, size: 24),
               const Gap(8),
               Text(
                 amount,
                 style: GoogleFonts.inter(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: colorScheme.onSurface,
+                  color: FrostedInk.of(context).ink,
                 ),
               ),
               Text(
                 title,
                 style: GoogleFonts.inter(
                   fontSize: 12,
-                  color: colorScheme.onSurfaceVariant,
+                  color: FrostedInk.of(context).ink,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -273,14 +233,18 @@ class EarningsWidget extends ConsumerWidget {
 
   Widget _buildAmountRow(BuildContext context, String label, double amount) {
     final textTheme = Theme.of(context).textTheme;
+    final ink = FrostedInk.of(context).ink;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: textTheme.bodyMedium),
-          Text(CurrencyUtils.format(amount), style: textTheme.titleMedium),
+          Text(label, style: textTheme.bodyMedium?.copyWith(color: ink)),
+          Text(
+            CurrencyUtils.format(amount),
+            style: textTheme.titleMedium?.copyWith(color: ink),
+          ),
         ],
       ),
     );
@@ -292,32 +256,29 @@ class EarningsWidget extends ConsumerWidget {
     String value,
     IconData icon,
   ) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest,
+        color: FrostedInk.of(context).well,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         children: [
-          Icon(icon, color: colorScheme.primary, size: 20),
+          Icon(icon, color: FrostedInk.of(context).accent, size: 20),
           const Gap(4),
           Text(
             value,
             style: GoogleFonts.inter(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: colorScheme.onSurface,
+              color: FrostedInk.of(context).ink,
             ),
           ),
           Text(
             title,
             style: GoogleFonts.inter(
               fontSize: 11,
-              color: colorScheme.onSurfaceVariant,
+              color: FrostedInk.of(context).ink,
             ),
             textAlign: TextAlign.center,
             maxLines: 2,

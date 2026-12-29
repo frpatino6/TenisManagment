@@ -1,60 +1,68 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/widgets/error_widget.dart';
+import '../../../../core/widgets/frosted_panel.dart';
 import '../../../../core/exceptions/exceptions.dart';
 import '../providers/tenant_admin_provider.dart';
 import '../../domain/models/tenant_metrics_model.dart';
 import '../widgets/join_code_dialog.dart';
 import '../widgets/directory_listing_switch.dart';
+import '../../../matches/presentation/widgets/club_pending_matches_panel.dart';
 
 class TenantAdminHomeScreen extends ConsumerWidget {
   const TenantAdminHomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colorScheme = Theme.of(context).colorScheme;
     final metricsAsync = ref.watch(tenantMetricsProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Panel de Administración'),
-        backgroundColor: colorScheme.surface,
-        elevation: 0,
-        actions: [
-          IconButton(
-            onPressed: () => _showProfileMenu(context, ref),
-            icon: Icon(
-              Icons.account_circle_outlined,
-              color: colorScheme.onSurface,
+    return FrostedScope(
+      palette: FrostedPalette.admin,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: metricsAsync.when(
+          data: (metrics) => Builder(
+            builder: (context) => _buildDashboard(context, metrics, ref),
+          ),
+          loading: () => const Center(
+            child: FrostedPanel(
+              margin: EdgeInsets.all(16),
+              padding: EdgeInsets.all(24),
+              child: IntrinsicHeight(
+                child: LoadingWidget(message: 'Cargando métricas...'),
+              ),
             ),
           ),
-        ],
-      ),
-      body: metricsAsync.when(
-        data: (metrics) => _buildDashboard(context, metrics, ref),
-        loading: () => const LoadingWidget(message: 'Cargando métricas...'),
-        error: (error, stackTrace) {
-          // Check if it's an authentication error
-          if (error is AuthException) {
-            // Redirect to login on auth errors
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (context.mounted) {
-                context.go('/login');
-              }
-            });
-            return const SizedBox.shrink();
-          }
-          return AppErrorWidget.fromError(
-            error,
-            onRetry: () => ref.invalidate(tenantMetricsProvider),
-          );
-        },
+          error: (error, stackTrace) {
+            // Check if it's an authentication error
+            if (error is AuthException) {
+              // Redirect to login on auth errors
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (context.mounted) {
+                  context.go('/login');
+                }
+              });
+              return const SizedBox.shrink();
+            }
+            return Center(
+              child: FrostedPanel(
+                margin: const EdgeInsets.all(16),
+                child: IntrinsicHeight(
+                  child: AppErrorWidget.fromError(
+                    error,
+                    onRetry: () => ref.invalidate(tenantMetricsProvider),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -64,123 +72,139 @@ class TenantAdminHomeScreen extends ConsumerWidget {
     TenantMetricsModel metrics,
     WidgetRef ref,
   ) {
-    return RefreshIndicator(
-      onRefresh: () async {
-        ref.invalidate(tenantMetricsProvider);
-      },
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildWelcomeSection(context),
-            const Gap(24),
-            _buildQuickActionsSection(context),
-            const Gap(24),
-            _buildTopProfessorsSection(context, metrics),
-            const Gap(24),
-            _buildMetricsGrid(context, metrics),
-            const Gap(24),
-          ],
-        ),
-      ),
-    );
-  }
+    final insets = MediaQuery.paddingOf(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-  Widget _buildWelcomeSection(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            colorScheme.primary,
-            colorScheme.primary.withValues(alpha: 0.8),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: colorScheme.primary.withValues(alpha: 0.3),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.admin_panel_settings,
-                color: colorScheme.onPrimary,
-                size: 32,
-              ),
-              const Gap(12),
-              Expanded(
-                child: Text(
-                  'Panel de Administración',
-                  style: GoogleFonts.inter(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.onPrimary,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: BackdropGroup(
+        child: RefreshIndicator(
+          edgeOffset: insets.top,
+          onRefresh: () async {
+            ref.invalidate(tenantMetricsProvider);
+          },
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverSafeArea(
+                sliver: SliverPadding(
+                  padding: const EdgeInsets.all(16),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildHeader(context, ref),
+                        const Gap(24),
+                        const ClubPendingMatchesPanel(),
+                        _buildQuickActionsSection(context),
+                        const Gap(24),
+                        _buildTopProfessorsSection(context, metrics),
+                        const Gap(24),
+                        _buildMetricsGrid(context, metrics),
+                        const Gap(24),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ],
           ),
-          const Gap(8),
-          Text(
-            'Gestiona tu centro deportivo',
-            style: GoogleFonts.inter(
-              fontSize: 14,
-              color: colorScheme.onPrimary.withValues(alpha: 0.9),
-            ),
-          ),
-          const Gap(16),
-          ElevatedButton.icon(
-            onPressed: () {
-              context.push('/tenant-admin-home/config');
-            },
-            icon: const Icon(Icons.settings_outlined),
-            label: const Text('Configurar Centro'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: colorScheme.onPrimary,
-              foregroundColor: colorScheme.primary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildMetricsGrid(BuildContext context, metrics) {
-    final colorScheme = Theme.of(context).colorScheme;
+  Widget _buildHeader(BuildContext context, WidgetRef ref) {
+    return FrostedPanel(
+      padding: const EdgeInsets.fromLTRB(20, 8, 8, 20),
+      child: Builder(
+        builder: (context) {
+          final theme = Theme.of(context);
+          final ink = FrostedInk.of(context);
 
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  if (Navigator.of(context).canPop()) const BackButton(),
+                  Icon(Icons.admin_panel_settings, color: ink.accent, size: 32),
+                  const Gap(12),
+                  Expanded(
+                    child: Text(
+                      'Panel de Administración',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: ink.ink,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => _showProfileMenu(context, ref),
+                    icon: const Icon(Icons.account_circle_outlined),
+                  ),
+                ],
+              ),
+              const Gap(8),
+              Text(
+                'Gestiona tu centro deportivo',
+                style: theme.textTheme.bodyMedium?.copyWith(color: ink.ink),
+              ),
+              const Gap(16),
+              OutlinedButton.icon(
+                onPressed: () {
+                  context.push('/tenant-admin-home/config');
+                },
+                icon: const Icon(Icons.settings_outlined),
+                label: const Text('Configurar Centro'),
+                style: FrostedPanel.buttonStyle(context, emphasized: true),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle(BuildContext context, String title) {
+    return FrostedPanel(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      borderRadius: BorderRadius.circular(18),
+      child: Builder(
+        builder: (context) => Text(
+          title,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            color: FrostedInk.of(context).ink,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildIconWell(BuildContext context, IconData icon, Color color) {
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.3),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Icon(icon, size: 18, color: FrostedInk.of(context).ink),
+    );
+  }
+
+  Widget _buildMetricsGrid(BuildContext context, metrics) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Métricas Principales',
-          style: GoogleFonts.inter(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: colorScheme.onSurface,
-          ),
-        ),
+        _buildSectionTitle(context, 'Métricas Principales'),
         const Gap(16),
         GridView.count(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          clipBehavior: Clip.none,
           crossAxisCount: 2,
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
@@ -259,88 +283,71 @@ class TenantAdminHomeScreen extends ConsumerWidget {
     VoidCallback? onTap,
     String? hint,
   }) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    return FrostedPanel(
+      child: Builder(
+        builder: (context) {
+          final theme = Theme.of(context);
+          final ink = FrostedInk.of(context);
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: colorScheme.outline.withValues(alpha: 0.2),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, color: color, size: 28),
-                const Gap(12),
-                Text(
-                  value,
-                  style: GoogleFonts.inter(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.onSurface,
-                  ),
-                ),
-                const Gap(4),
-                Text(
-                  title,
-                  style: GoogleFonts.inter(
-                    fontSize: 14,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                if (hint != null) ...[
-                  const Gap(4),
-                  Row(
-                    children: [
-                      Text(
-                        hint,
-                        style: GoogleFonts.inter(
-                          fontSize: 12,
-                          color: colorScheme.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
+          return InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(24),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _buildIconWell(context, icon, color),
+                    const Gap(12),
+                    Text(
+                      value,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        color: ink.ink,
+                        fontWeight: FontWeight.bold,
                       ),
-                      const Gap(2),
-                      Icon(
-                        Icons.chevron_right,
-                        size: 14,
-                        color: colorScheme.primary,
+                    ),
+                    const Gap(4),
+                    Text(
+                      title,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: ink.ink,
+                      ),
+                    ),
+                    if (hint != null) ...[
+                      const Gap(4),
+                      Row(
+                        children: [
+                          Text(
+                            hint,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: ink.accent,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const Gap(2),
+                          Icon(
+                            Icons.chevron_right,
+                            size: 14,
+                            color: ink.accent,
+                          ),
+                        ],
                       ),
                     ],
-                  ),
-                ],
-              ],
+                  ],
+                ),
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
 
   Widget _buildTopProfessorsSection(BuildContext context, metrics) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     if (metrics.topProfessors.isEmpty) {
       return const SizedBox.shrink();
     }
@@ -348,56 +355,47 @@ class TenantAdminHomeScreen extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Profesores Más Activos',
-          style: GoogleFonts.inter(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: colorScheme.onSurface,
-          ),
-        ),
+        _buildSectionTitle(context, 'Profesores Más Activos'),
         const Gap(16),
         ...metrics.topProfessors.map(
-          (professor) => Container(
+          (professor) => FrostedPanel(
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: colorScheme.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: colorScheme.outline.withValues(alpha: 0.2),
-              ),
-            ),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  backgroundColor: colorScheme.primary.withValues(alpha: 0.1),
-                  child: Icon(Icons.person, color: colorScheme.primary),
-                ),
-                const Gap(12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        professor.professorName,
-                        style: GoogleFonts.inter(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: colorScheme.onSurface,
-                        ),
+            child: Builder(
+              builder: (context) {
+                final theme = Theme.of(context);
+                final ink = FrostedInk.of(context);
+
+                return Row(
+                  children: [
+                    CircleAvatar(
+                      backgroundColor: ink.accent.withValues(alpha: 0.1),
+                      child: Icon(Icons.person, color: ink.accent),
+                    ),
+                    const Gap(12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            professor.professorName,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: ink.ink,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            '${professor.bookingsCount} reservas',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: ink.ink,
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        '${professor.bookingsCount} reservas',
-                        style: GoogleFonts.inter(
-                          fontSize: 14,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),
@@ -406,24 +404,16 @@ class TenantAdminHomeScreen extends ConsumerWidget {
   }
 
   Widget _buildQuickActionsSection(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Accesos Rápidos',
-          style: GoogleFonts.inter(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: colorScheme.onSurface,
-          ),
-        ),
+        _buildSectionTitle(context, 'Accesos Rápidos'),
         const Gap(16),
         GridView.count(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          clipBehavior: Clip.none,
           crossAxisCount: 2,
           crossAxisSpacing: 16,
           mainAxisSpacing: 16,
@@ -536,62 +526,51 @@ class TenantAdminHomeScreen extends ConsumerWidget {
     required Color color,
     required VoidCallback onTap,
   }) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    return FrostedPanel(
+      child: Builder(
+        builder: (context) {
+          final theme = Theme.of(context);
+          final ink = FrostedInk.of(context);
 
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: LinearGradient(
-              colors: [
-                color.withValues(alpha: 0.1),
-                color.withValues(alpha: 0.05),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, color: color, size: 28),
-                const Gap(6),
-                Text(
-                  title,
-                  style: GoogleFonts.inter(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: colorScheme.onSurface,
-                  ),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+          return InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(24),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _buildIconWell(context, icon, color),
+                    const Gap(6),
+                    Text(
+                      title,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: ink.ink,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const Gap(4),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: ink.ink,
+                      ),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
-                const Gap(2),
-                Text(
-                  subtitle,
-                  style: GoogleFonts.inter(
-                    fontSize: 11,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -600,50 +579,51 @@ class TenantAdminHomeScreen extends ConsumerWidget {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (context) => Material(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              margin: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                color: Theme.of(
-                  context,
-                ).colorScheme.outline.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(2),
-              ),
+      builder: (context) => SafeArea(
+        child: FrostedPanel(
+          margin: const EdgeInsets.all(16),
+          child: Builder(
+            builder: (context) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: BoxDecoration(
+                    color: FrostedInk.of(context).ink.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                ListTile(
+                  leading: Icon(
+                    Icons.palette_outlined,
+                    color: FrostedInk.of(context).ink,
+                  ),
+                  title: const Text('Configuración de Tema'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    context.push('/theme-settings');
+                  },
+                ),
+                ListTile(
+                  leading: Icon(
+                    Icons.logout,
+                    color: FrostedInk.of(context).danger,
+                  ),
+                  title: Text(
+                    'Cerrar Sesión',
+                    style: TextStyle(color: FrostedInk.of(context).danger),
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _handleLogout(context, ref);
+                  },
+                ),
+                const Gap(12),
+              ],
             ),
-            ListTile(
-              leading: Icon(
-                Icons.palette_outlined,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-              title: const Text('Configuración de Tema'),
-              onTap: () {
-                Navigator.pop(context);
-                context.push('/theme-settings');
-              },
-            ),
-            ListTile(
-              leading: Icon(
-                Icons.logout,
-                color: Theme.of(context).colorScheme.error,
-              ),
-              title: Text(
-                'Cerrar Sesión',
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-              onTap: () {
-                Navigator.pop(context);
-                _handleLogout(context, ref);
-              },
-            ),
-            const Gap(20),
-          ],
+          ),
         ),
       ),
     );
@@ -652,19 +632,48 @@ class TenantAdminHomeScreen extends ConsumerWidget {
   Future<void> _handleLogout(BuildContext context, WidgetRef ref) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Cerrar sesión'),
-        content: const Text('¿Estás seguro de que quieres cerrar sesión?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancelar'),
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.all(24),
+        child: FrostedPanel(
+          padding: const EdgeInsets.all(24),
+          child: Builder(
+            builder: (context) => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Cerrar sesión',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const Gap(16),
+                const Text('¿Estás seguro de que quieres cerrar sesión?'),
+                const Gap(24),
+                OverflowBar(
+                  alignment: MainAxisAlignment.end,
+                  spacing: 8,
+                  overflowSpacing: 8,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => Navigator.of(context).pop(false),
+                      style: FrostedPanel.buttonStyle(context),
+                      child: const Text('Cancelar'),
+                    ),
+                    OutlinedButton(
+                      onPressed: () => Navigator.of(context).pop(true),
+                      style: FrostedPanel.buttonStyle(
+                        context,
+                        emphasized: true,
+                      ),
+                      child: const Text('Cerrar sesión'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Cerrar sesión'),
-          ),
-        ],
+        ),
       ),
     );
 

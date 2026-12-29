@@ -15,8 +15,10 @@ export class GetPendingMatchesUseCase {
         private readonly players: IClubPlayerRepository
     ) { }
 
-    public async execute(tenantId: string, userId: string): Promise<PendingMatch[]> {
-        const matches = await this.matchRepository.findOpenByParticipant(tenantId, userId, new Date());
+    public async execute(tenantId: string, userId: string, role: string): Promise<PendingMatch[]> {
+        if (role !== 'student') return [];
+
+        const matches = await this.matchRepository.findOpenByParticipant(tenantId, userId);
         if (matches.length === 0) return [];
 
         const names = new Map(

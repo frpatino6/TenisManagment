@@ -26,6 +26,7 @@ describe('GenerateBracketUseCase', () => {
 
     const tournamentId = 'tournament-1';
     const categoryId = 'category-1';
+    const admin = { tenantId: 'tenant-1', role: 'tenant_admin' };
 
     const mockTournament: Tournament = {
         id: tournamentId,
@@ -47,6 +48,7 @@ describe('GenerateBracketUseCase', () => {
     beforeEach(() => {
         mockTournamentRepository = {
             findById: jest.fn(),
+            findByIdAndTenant: jest.fn(),
             update: jest.fn(),
         } as any;
 
@@ -72,7 +74,7 @@ describe('GenerateBracketUseCase', () => {
         mockBracketGenerationService.generateSingleEliminationBracket.mockReturnValue([]);
         mockBracketRepository.create.mockResolvedValue({ id: 'bracket-1' } as Bracket);
 
-        const result = await useCase.execute(tournamentId, categoryId);
+        const result = await useCase.execute(tournamentId, categoryId, admin);
 
         expect(mockTournamentRepository.findById).toHaveBeenCalledWith(tournamentId);
         expect(mockBracketRepository.findByTournamentAndCategory).toHaveBeenCalledWith(tournamentId, categoryId);
@@ -85,19 +87,19 @@ describe('GenerateBracketUseCase', () => {
     it('should throw error if tournament not found', async () => {
         mockTournamentRepository.findById.mockResolvedValue(null);
 
-        await expect(useCase.execute(tournamentId, categoryId)).rejects.toThrow('Torneo no encontrado');
+        await expect(useCase.execute(tournamentId, categoryId, admin)).rejects.toThrow('Torneo no encontrado');
     });
 
     it('should throw error if tournament is FINISHED', async () => {
         mockTournamentRepository.findById.mockResolvedValue({ ...mockTournament, status: 'FINISHED' });
 
-        await expect(useCase.execute(tournamentId, categoryId)).rejects.toThrow('No se pueden generar brackets para torneos en estado FINISHED');
+        await expect(useCase.execute(tournamentId, categoryId, admin)).rejects.toThrow('No se pueden generar brackets para torneos en estado FINISHED');
     });
 
     it('should throw error if category not found', async () => {
         mockTournamentRepository.findById.mockResolvedValue(mockTournament);
 
-        await expect(useCase.execute(tournamentId, 'non-existent-cat')).rejects.toThrow('Categoría no encontrada en el torneo');
+        await expect(useCase.execute(tournamentId, 'non-existent-cat', admin)).rejects.toThrow('Categoría no encontrada en el torneo');
     });
 
     it('should throw error if not enough participants', async () => {
@@ -107,13 +109,26 @@ describe('GenerateBracketUseCase', () => {
         };
         mockTournamentRepository.findById.mockResolvedValue(tournamentWithFewParticipants as any);
 
-        await expect(useCase.execute(tournamentId, categoryId)).rejects.toThrow('Se requieren al menos 2 participantes para generar un bracket');
+        await expect(useCase.execute(tournamentId, categoryId, admin)).rejects.toThrow('Se requieren al menos 2 participantes para generar un bracket');
     });
 
     it('should throw error if bracket already exists', async () => {
         mockTournamentRepository.findById.mockResolvedValue(mockTournament);
         mockBracketRepository.findByTournamentAndCategory.mockResolvedValue({ id: 'existing-b' } as Bracket);
 
-        await expect(useCase.execute(tournamentId, categoryId)).rejects.toThrow('Ya existe un bracket para esta categoría');
+        await expect(useCase.execute(tournamentId, categoryId, admin)).rejects.toThrow('Ya existe un bracket para esta categoría');
+    });
+
+    it.each(['student', 'professor'])('rejects role %s with 403', async (role) => {
+        await expect(useCase.execute(tournamentId, categoryId, { tenantId: 'tenant-1', role }))
+            .rejects.toMatchObject({ status: 403 });
+        expect(mockTournamentRepository.findById).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 when tournament belongs to another club', async () => {
+        mockTournamentRepository.findById.mockResolvedValue(mockTournament);
+
+        await expect(useCase.execute(tournamentId, categoryId, { tenantId: 'other-tenant', role: 'tenant_admin' }))
+            .rejects.toMatchObject({ status: 404 });
     });
 });

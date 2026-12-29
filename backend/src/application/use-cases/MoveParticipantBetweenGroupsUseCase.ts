@@ -1,10 +1,14 @@
 import { GroupStageRepository } from '../../domain/repositories/GroupStageRepository';
 import { GroupStage } from '../../domain/entities/GroupStage';
 import { Logger } from '../../infrastructure/services/Logger';
+import { ITournamentRepository } from '../../domain/repositories/ITournamentRepository';
+import { assertTournamentAdmin, assertTournamentInTenant } from './TournamentError';
 
 interface MoveParticipantInput {
     tournamentId: string;
     categoryId: string;
+    tenantId: string;
+    actorRole?: string;
     participantId: string;
     fromGroupId: string;
     toGroupId: string;
@@ -21,11 +25,16 @@ export class MoveParticipantBetweenGroupsUseCase {
     private readonly logger = new Logger({ service: 'MoveParticipantBetweenGroupsUseCase' });
 
     constructor(
-        private readonly groupStageRepository: GroupStageRepository
+        private readonly groupStageRepository: GroupStageRepository,
+        private readonly tournamentRepository: ITournamentRepository
     ) { }
 
     async execute(input: MoveParticipantInput): Promise<GroupStage> {
-        const { tournamentId, categoryId, participantId, fromGroupId, toGroupId } = input;
+        const { tournamentId, categoryId, tenantId, participantId, fromGroupId, toGroupId } = input;
+        assertTournamentAdmin(input.actorRole);
+
+        const tournament = await this.tournamentRepository.findById(tournamentId);
+        assertTournamentInTenant(tournament, tenantId);
 
         this.logger.info('Iniciando movimiento de participante', {
             tournamentId,

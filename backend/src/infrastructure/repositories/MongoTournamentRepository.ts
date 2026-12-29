@@ -9,8 +9,15 @@ export class MongoTournamentRepository implements ITournamentRepository {
             ...tournament,
             tenantId: new Types.ObjectId(tournament.tenantId),
             categories: tournament.categories.map(cat => ({
-                ...cat,
-                participants: cat.participants.map(p => new Types.ObjectId(p))
+                name: cat.name,
+                gender: cat.gender,
+                minElo: cat.minElo,
+                maxElo: cat.maxElo,
+                participants: cat.participants.map(p => new Types.ObjectId(p)),
+                format: cat.format,
+                groupStageConfig: cat.groupStageConfig,
+                hasGroupStage: cat.hasGroupStage,
+                hasBracket: cat.hasBracket
             }))
         });
         const saved = await doc.save();
@@ -22,15 +29,34 @@ export class MongoTournamentRepository implements ITournamentRepository {
         if (!doc) return null;
 
         const tournament = this.mapToEntity(doc as any);
-        // Enriquecer con información de brackets
+        await this.enrichBrackets(tournament);
+        return tournament;
+    }
+
+    async findByIdAndTenant(id: string, tenantId: string): Promise<Tournament | null> {
+        if (!Types.ObjectId.isValid(id) || !Types.ObjectId.isValid(tenantId)) {
+            return null;
+        }
+
+        const doc = await TournamentModel.findOne({
+            _id: new Types.ObjectId(id),
+            tenantId: new Types.ObjectId(tenantId)
+        }).lean();
+        if (!doc) return null;
+
+        const tournament = this.mapToEntity(doc as any);
+        await this.enrichBrackets(tournament);
+        return tournament;
+    }
+
+    private async enrichBrackets(tournament: Tournament): Promise<void> {
         for (const cat of tournament.categories) {
             const hasBracket = await mongoose.model('Bracket').exists({
-                tournamentId: id,
+                tournamentId: tournament.id,
                 categoryId: cat.id
             });
             cat.hasBracket = !!hasBracket;
         }
-        return tournament;
     }
 
     async findAllByTenant(tenantId: string): Promise<Tournament[]> {

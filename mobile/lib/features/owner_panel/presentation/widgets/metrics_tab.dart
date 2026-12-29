@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/widgets/frosted_panel.dart';
 import '../../domain/models/owner_models.dart';
 import '../providers/owner_panel_providers.dart';
 import 'panel_states.dart';
@@ -72,21 +73,29 @@ class _MetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
+    final ink = FrostedInk.of(context);
+    return FrostedPanel(
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Row(
           children: [
-            Icon(icon, size: 32, color: theme.colorScheme.primary),
+            Icon(icon, size: 32, color: ink.accent),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: theme.textTheme.bodyMedium),
+                  Text(
+                    label,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: ink.ink),
+                  ),
                   const SizedBox(height: 4),
-                  Text(value, style: theme.textTheme.headlineSmall),
+                  Text(
+                    value,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      color: ink.ink,
+                    ),
+                  ),
                 ],
               ),
             ),

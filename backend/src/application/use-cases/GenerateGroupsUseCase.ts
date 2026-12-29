@@ -5,10 +5,13 @@ import { GroupStageGenerationService } from '../../domain/services/GroupStageGen
 import { GroupStage } from '../../domain/entities/GroupStage';
 import { AuthUserModel } from '../../infrastructure/database/models/AuthUserModel';
 import { Types } from 'mongoose';
+import { assertTournamentAdmin, assertTournamentInTenant } from './TournamentError';
 
 interface GenerateGroupsInput {
     tournamentId: string;
     categoryId: string;
+    tenantId: string;
+    actorRole?: string;
     config?: {
         numberOfGroups: number;
         playersAdvancingPerGroup: number;
@@ -35,13 +38,12 @@ export class GenerateGroupsUseCase {
     ) { }
 
     async execute(input: GenerateGroupsInput): Promise<GroupStage> {
-        const { tournamentId, categoryId, config: inputConfig } = input;
+        const { tournamentId, categoryId, tenantId, config: inputConfig } = input;
+        assertTournamentAdmin(input.actorRole);
 
-        // 1. Obtener torneo y categoría
+        // 1. Obtener torneo y categoría, validando pertenencia al club
         const tournament = await this.tournamentRepository.findById(tournamentId);
-        if (!tournament) {
-            throw new Error('Torneo no encontrado');
-        }
+        assertTournamentInTenant(tournament, tenantId);
 
         const category = tournament.categories.find((c: any) => c.id === categoryId);
         if (!category) {

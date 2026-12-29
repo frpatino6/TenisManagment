@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/frosted_panel.dart';
 
 class PanelLoading extends StatelessWidget {
   const PanelLoading({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(
-      context,
-    ).colorScheme.onSurface.withValues(alpha: 0.08);
+    final color = FrostedInk.of(context).well;
     return ListView.separated(
       key: const Key('panel_loading'),
       physics: const NeverScrollableScrollPhysics(),
@@ -34,24 +33,28 @@ class PanelError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final ink = FrostedInk.of(context);
     return Center(
-      child: Padding(
+      child: FrostedPanel(
+        margin: const EdgeInsets.all(24),
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline, size: 48, color: theme.colorScheme.error),
+            Icon(Icons.error_outline, size: 48, color: ink.danger),
             const SizedBox(height: 12),
             Text(
               message,
-              style: theme.textTheme.bodyMedium,
+              style: theme.textTheme.bodyMedium?.copyWith(color: ink.ink),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
-            FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-              onPressed: onRetry,
-              child: const Text('Reintentar'),
+            Builder(
+              builder: (context) => FilledButton(
+                style: FrostedPanel.buttonStyle(context, emphasized: true),
+                onPressed: onRetry,
+                child: const Text('Reintentar'),
+              ),
             ),
           ],
         ),
@@ -69,24 +72,44 @@ class PanelEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final ink = FrostedInk.of(context);
     return Center(
-      child: Padding(
+      child: FrostedPanel(
+        margin: const EdgeInsets.all(24),
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
-              size: 48,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
-            ),
+            Icon(icon, size: 48, color: ink.ink),
             const SizedBox(height: 12),
             Text(
               message,
-              style: theme.textTheme.bodyLarge,
+              style: theme.textTheme.bodyLarge?.copyWith(color: ink.ink),
               textAlign: TextAlign.center,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class PanelLoadMore extends StatelessWidget {
+  const PanelLoadMore({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return FrostedPanel(
+      child: Builder(
+        builder: (context) => TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: FrostedInk.of(context).accent,
+            minimumSize: const Size(48, 48),
+          ),
+          onPressed: onPressed,
+          child: const Text('Cargar más'),
         ),
       ),
     );

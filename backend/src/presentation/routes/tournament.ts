@@ -62,17 +62,21 @@ const generateGroupsUseCase = new GenerateGroupsUseCase(
     groupStageGenerationService
 );
 const moveParticipantBetweenGroupsUseCase = new MoveParticipantBetweenGroupsUseCase(
-    groupStageRepository
+    groupStageRepository,
+    tournamentRepository
 );
 const swapParticipantsBetweenGroupsUseCase = new SwapParticipantsBetweenGroupsUseCase(
-    groupStageRepository
+    groupStageRepository,
+    tournamentRepository
 );
 const lockGroupsAndGenerateFixturesUseCase = new LockGroupsAndGenerateFixturesUseCase(
     groupStageRepository,
+    tournamentRepository,
     groupStageGenerationService
 );
 const recordGroupMatchResultUseCase = new RecordGroupMatchResultUseCase(
     groupStageRepository,
+    tournamentRepository,
     groupStageGenerationService
 );
 const advanceToKnockoutPhaseUseCase = new AdvanceToKnockoutPhaseUseCase(

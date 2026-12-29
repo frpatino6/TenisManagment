@@ -1,7 +1,10 @@
 import { IMatchRepository } from '../../domain/repositories/IMatchRepository';
 import { RankingService } from '../services/RankingService';
+import { Match } from '../../domain/entities/Match';
 import { MatchError } from './MatchError';
 import { RecordMatchResultResponse } from './RecordMatchResultUseCase';
+
+export type MatchDecision = 'confirmed' | 'disputed';
 
 export class ResolveMatchUseCase {
     constructor(
@@ -10,21 +13,42 @@ export class ResolveMatchUseCase {
     ) { }
 
     /**
-     * Solo el rival de quien reportó puede resolver un resultado pendiente. El
-     * cambio de estado es atómico para que no sume dos veces; si el ranking
-     * falla, el resultado vuelve a quedar pendiente.
+     * El rival de quien reportó puede resolver mientras el resultado siga
+     * pendiente, aunque haya vencido el plazo. El administrador del club solo
+     * puede resolver pendientes vencidos de su club. El cambio de estado es
+     * atómico para que no sume dos veces; si el ranking falla, el resultado
+     * vuelve a quedar pendiente.
      */
     public async execute(
         matchId: string,
         tenantId: string,
-        rivalId: string,
-        decision: 'confirmed' | 'rejected'
+        actorId: string,
+        actorRole: string,
+        decision: MatchDecision
     ): Promise<RecordMatchResultResponse> {
-        const match = await this.matchRepository.resolvePending(matchId, tenantId, rivalId, decision, new Date());
+        const current = await this.matchRepository.findById(matchId);
+        if (!current || current.tenantId !== tenantId || current.status !== 'pending') {
+            throw new MatchError('No hay un resultado pendiente que puedas resolver', 404);
+        }
+
+        const isParticipant = current.winnerId === actorId || current.loserId === actorId;
+        const isRival = isParticipant && current.reportedBy !== actorId;
+
+        let match: Match | null;
+        if (isRival) {
+            match = await this.matchRepository.resolvePending(matchId, tenantId, actorId, decision);
+        } else if (isParticipant) {
+            throw new MatchError('No hay un resultado pendiente que puedas resolver', 404);
+        } else if (actorRole !== 'tenant_admin') {
+            throw new MatchError('No tienes permiso para resolver este partido', 403);
+        } else {
+            match = await this.matchRepository.resolveExpiredPendingByAdmin(matchId, tenantId, decision, new Date());
+        }
+
         if (!match) {
             throw new MatchError('No hay un resultado pendiente que puedas resolver', 404);
         }
-        if (decision === 'rejected') {
+        if (decision === 'disputed') {
             return { match, rankingChanges: null };
         }
 

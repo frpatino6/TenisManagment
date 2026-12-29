@@ -5,10 +5,13 @@ import { IBracketRepository } from '../../domain/repositories/IBracketRepository
 import { Bracket } from '../../domain/entities/Bracket';
 import { AuthUserModel } from '../../infrastructure/database/models/AuthUserModel';
 import { Types } from 'mongoose';
+import { assertTournamentAdmin, assertTournamentInTenant } from './TournamentError';
 
 interface AdvanceToKnockoutInput {
     tournamentId: string;
     categoryId: string;
+    tenantId: string;
+    actorRole?: string;
 }
 
 /**
@@ -29,9 +32,14 @@ export class AdvanceToKnockoutPhaseUseCase {
     ) { }
 
     async execute(input: AdvanceToKnockoutInput): Promise<Bracket> {
-        const { tournamentId, categoryId } = input;
+        const { tournamentId, categoryId, tenantId } = input;
+        assertTournamentAdmin(input.actorRole);
 
-        // 1. Obtener GroupStage
+        // 1. Obtener torneo validando pertenencia al club
+        const tournament = await this.tournamentRepository.findById(tournamentId);
+        assertTournamentInTenant(tournament, tenantId);
+
+        // 2. Obtener GroupStage
         const groupStage = await this.groupStageRepository.findByTournamentAndCategory(
             tournamentId,
             categoryId
@@ -43,12 +51,6 @@ export class AdvanceToKnockoutPhaseUseCase {
 
         if (groupStage.status !== 'COMPLETED') {
             throw new Error('La fase de grupos no está completada');
-        }
-
-        // 2. Obtener torneo y configuración
-        const tournament = await this.tournamentRepository.findById(tournamentId);
-        if (!tournament) {
-            throw new Error('Torneo no encontrado');
         }
 
         const category = tournament.categories.find((c: any) => c.id === categoryId);

@@ -26,11 +26,15 @@ Cambiar la fórmula de puntos, antifraude avanzado, ranking entre clubes.
 7. WHEN se confirma el mismo partido dos veces, THE SYSTEM SHALL aplicar los puntos solo una vez.
 8. WHEN existían partidos antiguos sin estado, THE SYSTEM SHALL tratarlos como confirmados.
 
-9. WHEN un usuario sin rol administrador o profesor del club crea, edita, borra, genera grupos/llaves o registra resultados de un torneo, THE SYSTEM SHALL responder 403.
+9. WHEN un usuario sin rol administrador del club crea, edita, borra, genera grupos/llaves, mueve/intercambia participantes, bloquea grupos, avanza de fase o registra resultados de un torneo, THE SYSTEM SHALL responder 403. (Corregido por el PO el 2026-12-28: solo `tenant_admin`; el texto anterior decía "administrador o profesor" y contradecía el criterio 4 de 001. Inscribirse a un torneo no es mutación de admin.)
 10. WHEN un usuario consulta o edita un torneo de otro club, THE SYSTEM SHALL responder 404 (consulta por id y `tenantId`).
 11. WHEN un alumno consulta torneos de su club, THE SYSTEM SHALL permitir solo lectura.
 
 ## Decisiones del PO (2026-12-28)
-- Confirma el rival; si no responde en 48 h, respalda/valida el club. Nota: la implementación actual usa 7 días; debe alinearse a 48 h.
+- Confirma el rival; si no responde en 48 h, valida el club. La implementación actual usa 7 días; se alinea a 48 h.
+- Tras 48 h valida solo el administrador del club (`tenant_admin`); se le avisa por correo y ve una bandeja "Partidos por validar" en su inicio. El profesor no arbitra en v1.
+- Antes de 48 h solo resuelve el rival. Desde las 48 h el admin puede confirmar o rechazar pendientes vencidos; el rival puede seguir confirmando o rechazando mientras el partido siga pendiente. Gana la primera acción atómica.
+- El rechazo se guarda como `disputed` (sustituye a `rejected`). Los partidos sin estado se tratan como `confirmed`; script de migración `rejected → disputed`, sin estado → `confirmed`.
+- Mutaciones de torneos: solo `tenant_admin` (ver criterio 9 corregido). El filtro por club se aplica también en los casos de uso; otro club responde 404.
 - No se recalcula el ranking histórico.
 - En el piloto el ranking se oculta con bandera por club (decisión 5 vigente) hasta implementar la confirmación.

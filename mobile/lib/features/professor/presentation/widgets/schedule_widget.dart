@@ -9,6 +9,7 @@ import '../../../../core/constants/app_strings.dart';
 import '../../../../core/providers/tenant_provider.dart';
 import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../providers/professor_provider.dart';
+import '../../../../core/widgets/frosted_panel.dart';
 
 class ScheduleWidget extends ConsumerStatefulWidget {
   const ScheduleWidget({super.key});
@@ -73,29 +74,12 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     final scheduleAsync = ref.watch(scheduleByDateProvider(_selectedDate));
 
     return scheduleAsync.when(
       data: (todayClasses) {
         if (todayClasses.isEmpty) {
-          return Container(
-            decoration: BoxDecoration(
-              color: colorScheme.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: colorScheme.outline.withValues(alpha: 0.2),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
+          return FrostedPanel(
             child: Column(
               children: [
                 Container(
@@ -105,16 +89,16 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: colorScheme.primaryContainer.withValues(alpha: 0.3),
+                    color: FrostedInk.of(context).well,
                     borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(12),
+                      top: Radius.circular(24),
                     ),
                   ),
                   child: Row(
                     children: [
                       Icon(
                         Icons.schedule_outlined,
-                        color: colorScheme.primary,
+                        color: FrostedInk.of(context).accent,
                         size: 20,
                       ),
                       const Gap(8),
@@ -127,7 +111,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                               style: GoogleFonts.inter(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
-                                color: colorScheme.onSurfaceVariant,
+                                color: FrostedInk.of(context).ink,
                               ),
                             ),
                             Row(
@@ -138,18 +122,18 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                                     Icons.chevron_left,
                                     size: 20,
                                   ),
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(),
-                                  visualDensity: VisualDensity.compact,
-                                  color: colorScheme.primary,
+                                  style: FrostedPanel.buttonStyle(context),
                                 ),
-                                const Gap(8),
-                                Text(
-                                  _getDateLabel(),
-                                  style: GoogleFonts.inter(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                    color: colorScheme.onSurface,
+                                const Gap(4),
+                                Flexible(
+                                  child: Text(
+                                    _getDateLabel(),
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: FrostedInk.of(context).ink,
+                                    ),
                                   ),
                                 ),
                                 const Gap(8),
@@ -159,10 +143,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                                     Icons.chevron_right,
                                     size: 20,
                                   ),
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(),
-                                  visualDensity: VisualDensity.compact,
-                                  color: colorScheme.primary,
+                                  style: FrostedPanel.buttonStyle(context),
                                 ),
                               ],
                             ),
@@ -173,7 +154,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                         '0 clases',
                         style: GoogleFonts.inter(
                           fontSize: 14,
-                          color: colorScheme.onSurfaceVariant,
+                          color: FrostedInk.of(context).ink,
                         ),
                       ),
                     ],
@@ -187,14 +168,14 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                       Icon(
                         Icons.event_available_outlined,
                         size: 48,
-                        color: colorScheme.onSurfaceVariant,
+                        color: FrostedInk.of(context).ink,
                       ),
                       const Gap(16),
                       Text(
                         'No tienes clases programadas para hoy',
                         style: GoogleFonts.inter(
                           fontSize: 16,
-                          color: colorScheme.onSurfaceVariant,
+                          color: FrostedInk.of(context).ink,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -206,21 +187,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
           );
         }
 
-        return Container(
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: colorScheme.outline.withValues(alpha: 0.2),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
+        return FrostedPanel(
           child: Column(
             children: [
               if (ref.watch(currentTenantSuspendedProvider))
@@ -237,16 +204,16 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  color: colorScheme.primaryContainer.withValues(alpha: 0.3),
+                  color: FrostedInk.of(context).well,
                   borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(12),
+                    top: Radius.circular(24),
                   ),
                 ),
                 child: Row(
                   children: [
                     Icon(
                       Icons.schedule_outlined,
-                      color: colorScheme.primary,
+                      color: FrostedInk.of(context).accent,
                       size: 20,
                     ),
                     const Gap(8),
@@ -259,7 +226,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                             style: GoogleFonts.inter(
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
-                              color: colorScheme.onSurfaceVariant,
+                              color: FrostedInk.of(context).ink,
                             ),
                           ),
                           Row(
@@ -267,28 +234,25 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                               IconButton(
                                 onPressed: _previousDay,
                                 icon: const Icon(Icons.chevron_left, size: 20),
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(),
-                                visualDensity: VisualDensity.compact,
-                                color: colorScheme.primary,
+                                style: FrostedPanel.buttonStyle(context),
                               ),
                               const Gap(8),
-                              Text(
-                                _getDateLabel(),
-                                style: GoogleFonts.inter(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: colorScheme.onSurface,
+                              Flexible(
+                                child: Text(
+                                  _getDateLabel(),
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: FrostedInk.of(context).ink,
+                                  ),
                                 ),
                               ),
                               const Gap(8),
                               IconButton(
                                 onPressed: _nextDay,
                                 icon: const Icon(Icons.chevron_right, size: 20),
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(),
-                                visualDensity: VisualDensity.compact,
-                                color: colorScheme.primary,
+                                style: FrostedPanel.buttonStyle(context),
                               ),
                             ],
                           ),
@@ -299,7 +263,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                       '${todayClasses.length} clases',
                       style: GoogleFonts.inter(
                         fontSize: 14,
-                        color: colorScheme.onSurfaceVariant,
+                        color: FrostedInk.of(context).ink,
                       ),
                     ),
                   ],
@@ -333,17 +297,19 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                   decoration: BoxDecoration(
                     border: Border(
                       top: BorderSide(
-                        color: colorScheme.outline.withValues(alpha: 0.1),
+                        color: FrostedInk.of(
+                          context,
+                        ).ink.withValues(alpha: 0.15),
                         width: 1,
                       ),
                     ),
                   ),
-                  child: TextButton.icon(
+                  child: OutlinedButton.icon(
                     onPressed: _toggleShowAll,
+                    style: FrostedPanel.buttonStyle(context),
                     icon: Icon(
                       _showAll ? Icons.expand_less : Icons.expand_more,
                       size: 20,
-                      color: colorScheme.primary,
                     ),
                     label: Text(
                       _showAll
@@ -352,7 +318,6 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                       style: GoogleFonts.inter(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: colorScheme.primary,
                       ),
                     ),
                   ),
@@ -361,12 +326,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
           ),
         );
       },
-      loading: () => Container(
-        decoration: BoxDecoration(
-          color: colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: colorScheme.outline.withValues(alpha: 0.2)),
-        ),
+      loading: () => FrostedPanel(
         child: const Center(
           child: Padding(
             padding: EdgeInsets.all(32),
@@ -374,18 +334,13 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
           ),
         ),
       ),
-      error: (error, stackTrace) => Container(
-        decoration: BoxDecoration(
-          color: colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: colorScheme.outline.withValues(alpha: 0.2)),
-        ),
+      error: (error, stackTrace) => FrostedPanel(
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
             child: Text(
               'Error al cargar horarios: $error',
-              style: GoogleFonts.inter(color: colorScheme.error),
+              style: GoogleFonts.inter(color: FrostedInk.of(context).danger),
             ),
           ),
         ),
@@ -398,8 +353,6 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
     classData, {
     required bool isLast,
   }) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final isSuspended = ref.watch(currentTenantSuspendedProvider);
 
     return Container(
@@ -409,7 +362,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
             ? null
             : Border(
                 bottom: BorderSide(
-                  color: colorScheme.outline.withValues(alpha: 0.1),
+                  color: FrostedInk.of(context).ink.withValues(alpha: 0.15),
                   width: 1,
                 ),
               ),
@@ -439,7 +392,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                       style: GoogleFonts.inter(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: colorScheme.onSurface,
+                        color: FrostedInk.of(context).ink,
                       ),
                     ),
                     const Gap(8),
@@ -455,7 +408,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                                     : classData.status == 'completed'
                                     ? Colors.blue
                                     : Colors.green)
-                                .withValues(alpha: 0.1),
+                                .withValues(alpha: 0.3),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -467,11 +420,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                         style: GoogleFonts.inter(
                           fontSize: 10,
                           fontWeight: FontWeight.w500,
-                          color: classData.status == 'pending'
-                              ? Colors.orange
-                              : classData.status == 'completed'
-                              ? Colors.blue
-                              : Colors.green,
+                          color: FrostedInk.of(context).ink,
                         ),
                       ),
                     ),
@@ -483,7 +432,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                   style: GoogleFonts.inter(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: colorScheme.onSurface,
+                    color: FrostedInk.of(context).ink,
                   ),
                 ),
                 const Gap(2),
@@ -496,7 +445,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                       '${classData.typeLabel} • ${classData.formattedDuration}',
                       style: GoogleFonts.inter(
                         fontSize: 12,
-                        color: colorScheme.onSurfaceVariant,
+                        color: FrostedInk.of(context).ink,
                       ),
                     ),
                     if (classData.tenantName != null)
@@ -507,14 +456,14 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                             '•',
                             style: GoogleFonts.inter(
                               fontSize: 12,
-                              color: colorScheme.onSurfaceVariant,
+                              color: FrostedInk.of(context).ink,
                             ),
                           ),
                           const Gap(4),
                           Icon(
                             Icons.business,
                             size: 12,
-                            color: colorScheme.primary,
+                            color: FrostedInk.of(context).accent,
                           ),
                           const Gap(4),
                           Flexible(
@@ -523,7 +472,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                               style: GoogleFonts.inter(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
-                                color: colorScheme.primary,
+                                color: FrostedInk.of(context).accent,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -542,13 +491,18 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
               children: [
                 IconButton(
                   onPressed: () => _showCompleteDialog(context, classData),
-                  icon: const Icon(Icons.check_circle, color: Colors.green),
+                  icon: const Icon(Icons.check_circle),
+                  style: FrostedPanel.buttonStyle(context, emphasized: true),
                   tooltip: 'Completar clase',
                 ),
 
                 IconButton(
                   onPressed: () => _showCancelDialog(context, classData),
-                  icon: const Icon(Icons.cancel, color: Colors.orange),
+                  icon: const Icon(Icons.cancel),
+                  style: FrostedPanel.buttonStyle(
+                    context,
+                    foreground: FrostedInk.of(context).danger,
+                  ),
                   tooltip: 'Cancelar reserva',
                 ),
               ],

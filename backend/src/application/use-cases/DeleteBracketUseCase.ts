@@ -1,5 +1,6 @@
 import { ITournamentRepository } from '../../domain/repositories/ITournamentRepository';
 import { IBracketRepository } from '../../domain/repositories/IBracketRepository';
+import { assertTournamentAdmin, assertTournamentInTenant, TournamentActor } from './TournamentError';
 
 export class DeleteBracketUseCase {
     constructor(
@@ -7,12 +8,12 @@ export class DeleteBracketUseCase {
         private bracketRepository: IBracketRepository
     ) { }
 
-    async execute(tournamentId: string, categoryId: string): Promise<void> {
-        // 1. Validar que el torneo exista
+    async execute(tournamentId: string, categoryId: string, actor: TournamentActor): Promise<void> {
+        assertTournamentAdmin(actor.role);
+
+        // 1. Validar que el torneo exista y pertenezca al club
         const tournament = await this.tournamentRepository.findById(tournamentId);
-        if (!tournament) {
-            throw new Error('Torneo no encontrado');
-        }
+        assertTournamentInTenant(tournament, actor.tenantId);
 
         // 2. Buscar el bracket
         const bracket = await this.bracketRepository.findByTournamentAndCategory(tournamentId, categoryId);

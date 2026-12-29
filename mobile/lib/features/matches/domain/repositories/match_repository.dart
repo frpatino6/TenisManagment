@@ -1,3 +1,4 @@
+import '../models/club_pending_match.dart';
 import '../models/club_player.dart';
 import '../models/match_model.dart';
 import '../models/pending_match.dart';
@@ -17,6 +18,8 @@ abstract class MatchRepository {
   Future<List<ClubPlayer>> getOpponents();
 
   Future<List<PendingMatch>> getPendingMatches();
+
+  Future<List<ClubPendingMatch>> getClubPendingMatches();
 
   Future<void> resolveMatch(String matchId, {required bool confirm});
 

@@ -36,8 +36,15 @@ describe('RecordMatchResultUseCase', () => {
         const result = await useCase.execute(input);
 
         expect(result.match).toMatchObject({ status: 'pending', isTournament: false, isOffPeak: false, reportedBy: 'a' });
-        expect(result.match.expiresAt!.getTime() - result.match.date.getTime()).toBe(7 * 24 * 60 * 60 * 1000);
+        expect(result.match.expiresAt!.getTime() - result.match.date.getTime()).toBe(48 * 60 * 60 * 1000);
         expect(result.rankingChanges).toBeNull();
+        expect(ranking.processMatchResult).not.toHaveBeenCalled();
+    });
+
+    it('lets a student report a match they lost as pending', async () => {
+        const result = await useCase.execute({ ...input, reporterId: 'b', winnerId: 'a', loserId: 'b' });
+
+        expect(result.match).toMatchObject({ status: 'pending', reportedBy: 'b' });
         expect(ranking.processMatchResult).not.toHaveBeenCalled();
     });
 
@@ -45,9 +52,18 @@ describe('RecordMatchResultUseCase', () => {
         const result = await useCase.execute({ ...input, reporterId: 'staff', reporterRole: role });
 
         expect(result.match.status).toBe('confirmed');
+        expect(result.match.expiresAt).toBeUndefined();
         expect(ranking.processMatchResult).toHaveBeenCalledWith({
             tenantId: 't1', winnerId: 'a', loserId: 'b', isTournament: true, isOffPeak: true
         });
+    });
+
+    it('rejects roles that are neither student nor staff', async () => {
+        await expect(
+            useCase.execute({ ...input, reporterId: 'staff', reporterRole: 'super_admin' })
+        ).rejects.toMatchObject({ status: 403 });
+        expect(matches.save).not.toHaveBeenCalled();
+        expect(ranking.processMatchResult).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -63,6 +79,7 @@ describe('RecordMatchResultUseCase', () => {
         matches.hasOpenBetween.mockResolvedValue(true);
 
         await expect(useCase.execute(input)).rejects.toMatchObject({ status: 409 });
+        expect(matches.hasOpenBetween).toHaveBeenCalledWith('t1', 'a', 'b');
         expect(matches.save).not.toHaveBeenCalled();
     });
 });

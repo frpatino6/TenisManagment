@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/widgets/frosted_panel.dart';
 import '../../domain/models/owner_models.dart';
 import '../providers/owner_panel_providers.dart';
 import 'panel_states.dart';
@@ -15,23 +16,55 @@ class TenantsTab extends ConsumerWidget {
     final activate = !tenant.isActive;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(activate ? 'Activar club' : 'Desactivar club'),
-        content: Text(
-          activate
-              ? '¿Activar "${tenant.name}"?'
-              : '¿Desactivar "${tenant.name}"? Sus usuarios perderán el acceso.',
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.all(24),
+        child: FrostedPanel(
+          grouped: false,
+          padding: const EdgeInsets.all(24),
+          child: Builder(
+            builder: (panelContext) => SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    activate ? 'Activar club' : 'Desactivar club',
+                    style: Theme.of(panelContext).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    activate
+                        ? '¿Activar "${tenant.name}"?'
+                        : '¿Desactivar "${tenant.name}"? Sus usuarios perderán el acceso.',
+                  ),
+                  const SizedBox(height: 24),
+                  OverflowBar(
+                    alignment: MainAxisAlignment.end,
+                    spacing: 8,
+                    overflowSpacing: 8,
+                    children: [
+                      TextButton(
+                        style: FrostedPanel.buttonStyle(panelContext),
+                        onPressed: () => Navigator.of(dialogContext).pop(false),
+                        child: const Text('Cancelar'),
+                      ),
+                      FilledButton(
+                        style: FrostedPanel.buttonStyle(
+                          panelContext,
+                          emphasized: true,
+                        ),
+                        onPressed: () => Navigator.of(dialogContext).pop(true),
+                        child: Text(activate ? 'Activar' : 'Desactivar'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(activate ? 'Activar' : 'Desactivar'),
-          ),
-        ],
       ),
     );
     if (confirmed != true) return;
@@ -48,17 +81,28 @@ class TenantsTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tenants = ref.watch(ownerTenantsProvider);
     final theme = Theme.of(context);
+    final ink = FrostedInk.of(context);
 
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        FrostedPanel(
+          margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
           child: TextField(
             key: const Key('tenant_search'),
-            decoration: const InputDecoration(
+            style: theme.textTheme.bodyLarge?.copyWith(color: ink.ink),
+            cursorColor: ink.accent,
+            decoration: InputDecoration(
+              filled: false,
               hintText: 'Buscar club por nombre',
-              prefixIcon: Icon(Icons.search),
-              border: OutlineInputBorder(),
+              hintStyle: theme.textTheme.bodyLarge?.copyWith(color: ink.ink),
+              prefixIcon: Icon(Icons.search, color: ink.ink),
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: UnderlineInputBorder(
+                borderSide: BorderSide(color: ink.accent, width: 2),
+              ),
+              contentPadding: const EdgeInsets.symmetric(vertical: 16),
             ),
             textInputAction: TextInputAction.search,
             onSubmitted: ref.read(tenantSearchProvider.notifier).update,
@@ -84,11 +128,8 @@ class TenantsTab extends ConsumerWidget {
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
                   final tenant = items[index];
-                  final statusColor = tenant.isActive
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.error;
-                  return Card(
-                    margin: EdgeInsets.zero,
+                  final statusColor = tenant.isActive ? ink.accent : ink.danger;
+                  return FrostedPanel(
                     child: ListTile(
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 16,
@@ -96,7 +137,9 @@ class TenantsTab extends ConsumerWidget {
                       ),
                       title: Text(
                         tenant.name,
-                        style: theme.textTheme.titleMedium,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: ink.ink,
+                        ),
                       ),
                       subtitle: Text(
                         '${tenant.isActive ? 'Activo' : 'Inactivo'} · Alta ${formatPanelDate(tenant.createdAt)}',

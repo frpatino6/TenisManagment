@@ -1,5 +1,6 @@
 import { ITournamentRepository } from '../../domain/repositories/ITournamentRepository';
 import { IBracketRepository } from '../../domain/repositories/IBracketRepository';
+import { assertTournamentInTenant } from './TournamentError';
 
 export class EnrollPlayerUseCase {
     constructor(
@@ -7,12 +8,10 @@ export class EnrollPlayerUseCase {
         private readonly bracketRepository: IBracketRepository
     ) { }
 
-    async execute(tournamentId: string, categoryId: string, userId: string): Promise<void> {
-        // 1. Verificar que el torneo exista
+    async execute(tournamentId: string, categoryId: string, userId: string, tenantId: string): Promise<void> {
+        // 1. Verificar que el torneo exista y pertenezca al club
         const tournament = await this.tournamentRepository.findById(tournamentId);
-        if (!tournament) {
-            throw new Error('Torneo no encontrado');
-        }
+        assertTournamentInTenant(tournament, tenantId);
 
         // 2. Verificar estado del torneo (Solo DRAFT)
         if (tournament.status !== 'DRAFT') {

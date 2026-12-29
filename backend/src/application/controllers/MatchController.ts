@@ -4,6 +4,8 @@ import { z } from 'zod';
 import { RecordMatchResultUseCase } from '../use-cases/RecordMatchResultUseCase';
 import { ResolveMatchUseCase } from '../use-cases/ResolveMatchUseCase';
 import { GetPendingMatchesUseCase } from '../use-cases/GetPendingMatchesUseCase';
+import { GetClubPendingMatchesUseCase } from '../use-cases/GetClubPendingMatchesUseCase';
+import { MatchDecision } from '../use-cases/ResolveMatchUseCase';
 import { IClubPlayerRepository } from '../../domain/repositories/IClubPlayerRepository';
 import { MatchError } from '../use-cases/MatchError';
 import { Logger } from '../../infrastructure/services/Logger';
@@ -31,6 +33,7 @@ export class MatchController {
         private readonly recordMatchUseCase: RecordMatchResultUseCase,
         private readonly resolveMatchUseCase: ResolveMatchUseCase,
         private readonly getPendingUseCase: GetPendingMatchesUseCase,
+        private readonly getClubPendingUseCase: GetClubPendingMatchesUseCase,
         private readonly players: IClubPlayerRepository
     ) { }
 
@@ -50,23 +53,30 @@ export class MatchController {
 
     confirm = (req: Request, res: Response) => this.resolve(req, res, 'confirmed');
 
-    reject = (req: Request, res: Response) => this.resolve(req, res, 'rejected');
+    reject = (req: Request, res: Response) => this.resolve(req, res, 'disputed');
 
-    getPending = (req: Request, res: Response) => this.handle(req, res, async actor =>
-        res.json(await this.getPendingUseCase.execute(actor.tenantId, actor.userId)));
+    getPending = (req: Request, res: Response) => this.handle(req, res, async actor => {
+        const scope = typeof req.query.scope === 'string' ? req.query.scope : undefined;
+        if (scope === 'club') {
+            return res.json(await this.getClubPendingUseCase.execute(actor.tenantId, actor.role));
+        }
+        return res.json(await this.getPendingUseCase.execute(actor.tenantId, actor.userId, actor.role));
+    });
 
     getOpponents = (req: Request, res: Response) => this.handle(req, res, async actor => {
         const players = await this.players.findActivePlayers(actor.tenantId);
         return res.json(players.filter(player => player.userId !== actor.userId));
     });
 
-    private resolve(req: Request, res: Response, decision: 'confirmed' | 'rejected') {
+    private resolve(req: Request, res: Response, decision: MatchDecision) {
         return this.handle(req, res, async actor => {
             const id = objectId.safeParse(req.params.id);
             if (!id.success) {
                 return res.status(400).json({ error: 'Identificador inválido' });
             }
-            return res.json(await this.resolveMatchUseCase.execute(id.data, actor.tenantId, actor.userId, decision));
+            return res.json(await this.resolveMatchUseCase.execute(
+                id.data, actor.tenantId, actor.userId, actor.role, decision
+            ));
         });
     }
 

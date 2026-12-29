@@ -81,6 +81,8 @@ describe('RecordTournamentMatchResultUseCase', () => {
 
         const input = {
             tournamentId,
+            tenantId: 'tenant-1',
+            actorRole: 'tenant_admin',
             matchId,
             winnerId,
             score: '6-4, 6-4'
@@ -114,7 +116,7 @@ describe('RecordTournamentMatchResultUseCase', () => {
         mockTournamentRepository.findById.mockResolvedValue(mockTournament);
         mockBracketRepository.findByTournamentAndCategory.mockResolvedValue(bracketWithFinishedMatch);
 
-        await expect(useCase.execute({ tournamentId, matchId, winnerId, score: '6-0' }))
+        await expect(useCase.execute({ tournamentId, tenantId: 'tenant-1', actorRole: 'tenant_admin', matchId, winnerId, score: '6-0' }))
             .rejects.toThrow('Este match ya tiene un ganador registrado');
     });
 
@@ -122,7 +124,7 @@ describe('RecordTournamentMatchResultUseCase', () => {
         mockTournamentRepository.findById.mockResolvedValue(mockTournament);
         mockBracketRepository.findByTournamentAndCategory.mockResolvedValue(mockBracket);
 
-        await expect(useCase.execute({ tournamentId, matchId, winnerId: 'other-player', score: '6-0' }))
+        await expect(useCase.execute({ tournamentId, tenantId: 'tenant-1', actorRole: 'tenant_admin', matchId, winnerId: 'other-player', score: '6-0' }))
             .rejects.toThrow('El ganador debe ser uno de los jugadores del match');
     });
 
@@ -149,10 +151,25 @@ describe('RecordTournamentMatchResultUseCase', () => {
             return { ...bracket, matches: updatedMatches } as any;
         });
 
-        await useCase.execute({ tournamentId, matchId: 'final-match', winnerId: 'p1', score: '6-0' });
+        await useCase.execute({ tournamentId, tenantId: 'tenant-1', actorRole: 'tenant_admin', matchId: 'final-match', winnerId: 'p1', score: '6-0' });
 
         expect(mockBracketRepository.update).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({
             status: 'COMPLETED'
         }));
+    });
+
+    it.each(['student', 'professor'])('rejects role %s with 403', async (role) => {
+        await expect(useCase.execute({
+            tournamentId, tenantId: 'tenant-1', actorRole: role, matchId, winnerId, score: '6-0'
+        })).rejects.toMatchObject({ status: 403 });
+        expect(mockTournamentRepository.findById).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 when tournament belongs to another club', async () => {
+        mockTournamentRepository.findById.mockResolvedValue(mockTournament);
+
+        await expect(useCase.execute({
+            tournamentId, tenantId: 'other-tenant', actorRole: 'tenant_admin', matchId, winnerId, score: '6-0'
+        })).rejects.toMatchObject({ status: 404 });
     });
 });

@@ -183,4 +183,46 @@ describe('EmailService plantillas de reservas', () => {
       expect(delivered).toBe(false);
     });
   });
+
+  describe('sendMatchPendingExpiredAdminEmail', () => {
+    it('avisa al administrador con asunto de partidos por validar y datos escapados', async () => {
+      const delivered = await emailService.sendMatchPendingExpiredAdminEmail({
+        to: 'admin@test.com',
+        adminName: 'Admin <Club>',
+        winnerName: 'Ana & Luis',
+        loserName: 'Rival',
+        score: '6-2, 6-4',
+        reportedAt: STARTS_AT,
+      });
+
+      expect(delivered).toBe(true);
+      expect(mockSendMail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: 'admin@test.com',
+          subject: 'Partidos por validar - CourtHub',
+        }),
+      );
+      const html = mockSendMail.mock.calls[0]![0].html as string;
+      expect(html).toContain('48 horas');
+      expect(html).toContain('panel de administración');
+      expect(html).toContain('Admin &lt;Club&gt;');
+      expect(html).toContain('Ana &amp; Luis');
+      expect(html).not.toContain('<Club>');
+    });
+
+    it('devuelve false cuando el envío falla', async () => {
+      mockSendMail.mockRejectedValueOnce(new Error('SMTP caído'));
+
+      const delivered = await emailService.sendMatchPendingExpiredAdminEmail({
+        to: 'admin@test.com',
+        adminName: 'Admin',
+        winnerName: 'Ana',
+        loserName: 'Luis',
+        score: '6-2, 6-4',
+        reportedAt: STARTS_AT,
+      });
+
+      expect(delivered).toBe(false);
+    });
+  });
 });

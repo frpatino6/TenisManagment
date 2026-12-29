@@ -1,0 +1,8 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "agents": {
+    "general": {
+      "model": "opencode-go/deepseek-v4.1-flash"
+    }
+  }
+}

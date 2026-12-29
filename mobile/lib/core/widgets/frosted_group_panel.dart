@@ -12,12 +12,14 @@ class FrostedGroupPanel extends StatelessWidget {
     required this.children,
     this.icon,
     this.trailing,
+    this.detail,
   });
 
   final String title;
   final List<Widget> children;
   final IconData? icon;
   final Widget? trailing;
+  final String? detail;
 
   @override
   Widget build(BuildContext context) {
@@ -61,6 +63,28 @@ class FrostedGroupPanel extends StatelessWidget {
               Flexible(child: heading),
             ],
           );
+    if (detail != null) {
+      return Row(
+        children: [
+          Expanded(
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                titled,
+                Text(
+                  detail!,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(color: ink.ink),
+                ),
+              ],
+            ),
+          ),
+          ?trailing,
+        ],
+      );
+    }
     if (trailing == null) return titled;
     return Wrap(
       alignment: WrapAlignment.spaceBetween,

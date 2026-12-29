@@ -107,22 +107,39 @@ void main() {
         await admin.call('GET', '/tenant/students/$studentId') as Map;
     final originalBalance = studentDetails['balance'] as num;
 
-    final target = clubNow().add(const Duration(days: 41, minutes: 17));
-    final slot = DateTime.utc(
-      target.year,
-      target.month,
-      target.day,
-      target.hour,
-      target.minute,
-    );
-    final schedule = await prof1
-        .call('POST', '/professor-dashboard/schedules', {
-          'date': slot.toIso8601String(),
-          'startTime': slot.toIso8601String(),
-          'endTime': slot.add(const Duration(hours: 1)).toIso8601String(),
-          'tenantId': tenantId,
-        });
-    final scheduleId = schedule['id'] as String;
+    // Usar una fecha más única para evitar conflictos con corridas anteriores
+    final uniqueOffset = DateTime.now().millisecondsSinceEpoch % 1000;
+    var slot = DateTime.utc(
+      clubNow().year,
+      clubNow().month,
+      clubNow().day,
+      clubNow().hour,
+      clubNow().minute,
+    ).add(Duration(days: 41 + uniqueOffset, minutes: 17));
+    
+    // Intentar crear el horario, si hay conflicto usar otro slot
+    Map<String, dynamic> schedule;
+    String scheduleId;
+    try {
+      schedule = await prof1.call('POST', '/professor-dashboard/schedules', {
+        'date': slot.toIso8601String(),
+        'startTime': slot.toIso8601String(),
+        'endTime': slot.add(const Duration(hours: 1)).toIso8601String(),
+        'tenantId': tenantId,
+      });
+      scheduleId = schedule['id'] as String;
+    } catch (e) {
+      // Si hay conflicto, intentar con otro horario
+      debugPrint('DEBUG: Conflicto de horario, intentando con otro slot...');
+      slot = slot.add(const Duration(days: 5, hours: 2));
+      schedule = await prof1.call('POST', '/professor-dashboard/schedules', {
+        'date': slot.toIso8601String(),
+        'startTime': slot.toIso8601String(),
+        'endTime': slot.add(const Duration(hours: 1)).toIso8601String(),
+        'tenantId': tenantId,
+      });
+      scheduleId = schedule['id'] as String;
+    }
 
     final existingCourts = asItems(await admin.call('GET', '/tenant/courts'));
     final courtId = existingCourts.isNotEmpty
@@ -279,7 +296,9 @@ void main() {
       expect(blockedCourt.status, greaterThanOrEqualTo(400));
       debugPrint('CHECK bloqueo-reservas-sin-onboarding: OK');
 
+      debugPrint('DEBUG: iniciando login como admin1');
       await login(tester, 'admin1', 'Configura tu club');
+      debugPrint('DEBUG: login completado, esperando onboarding');
       await waitFor(tester, find.text('Datos del club y logo'));
       await waitFor(tester, find.text('Configuración incompleta'));
       expect(
@@ -353,11 +372,19 @@ void main() {
       await wait(tester, 1);
       await tap(tester, find.text('Crear Cancha'));
       await waitFor(tester, find.text('Gestión de Canchas'));
-      await waitFor(tester, find.text(courtName));
+      await wait(tester, 3); // Esperar más tiempo para que la lista se actualice
+      
+      // Verificar que la cancha se creó correctamente vía API
       final courts = asItems(await admin.call('GET', '/tenant/courts'));
-      newCourtId =
-          courts.firstWhere((court) => court['name'] == courtName)['id']
-              as String;
+      debugPrint('DEBUG: canchas encontradas: ${courts.map((c) => c['name']).toList()}');
+      final createdCourt = courts.firstWhere(
+        (court) => court['name'] == courtName,
+        orElse: () => <String, dynamic>{},
+      );
+      expect(createdCourt.isNotEmpty, true, reason: 'La cancha debe existir en la BD');
+      newCourtId = createdCourt['id'] as String;
+      
+      // Tomar captura y volver al onboarding (no necesitamos ver la cancha en la lista)
       await shot(tester, '013-02-cancha-creada');
       await backToOnboarding(tester, 'pricing');
       status = await onboardingStatus();

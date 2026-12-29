@@ -455,3 +455,39 @@ f2650403 Merge pull request #209 from frpatino6/feature/006-avisos-y-recordatori
 
 ### Handoff Context (paste into next session)
 Lee `AGENTS.md` y las dos últimas entradas de este archivo (009 y diseño). Responder en español, corto y sencillo; no commitear, push ni desplegar sin pedirlo; no revertir el trabajo del otro.
+
+---
+
+## Handoff: 2026-12-29 (spec 010 v1: resumen del día)
+
+### Current Task State
+- Spec 010 v1 implementada en rama `feature/010-resumen-y-reportes-club` (desde `main` en worktree `/Users/fernando/.local/share/opencode/worktree/afafdb/feature/010`), **sin commit, push ni PR**. Versiones sin tocar (backend 3.9.0 / app 3.3.0+6).
+- **Backend**: `GetDaySummaryUseCase` + ruta `GET /api/tenant/reports/day-summary` (protegida por `requireRole('tenant_admin')`). Usa `MoneyReportService` de 005 (cobrado = `paid` sin `wallet`, receivable = pendiente + devengado, `studentCredit` del club completo). Conteo de reservas del día con `bookingDate` (rango inclusivo en America/Bogota vía `clubNow()`). Tests 3/3 pasando (incluye paridad con `/metrics`).
+- **Mobile**: modelo `DaySummaryModel`, provider `daySummaryProvider`, widget `DaySummaryCard` (tarjeta con 6 valores: reservas totales, confirmadas, pendientes, cobrado, por cobrar, saldo a favor), método `getDaySummary()` en repositorio. Insertado en `tenant_admin_home_screen.dart`. Tests 3/3 pasando (carga, datos, vacío).
+- **Docs**: `tasks.md` actualizado marcando v1 como completada (2026-12-29).
+- **Verificaciones**: `flutter analyze` sin issues en archivos 010 (60 issues preexistentes en `tournament_match_result_dialog.dart`); backend `tsc --noEmit` + `lint` + tests OK.
+
+### Key Decisions
+- v1 solo resumen del día; ocupación por cancha/franja y exportación CSV quedan para v2.
+- Zona horaria fija America/Bogota con `ClubTime`/`clubNow()`.
+- Fórmula de dinero según 005: cobrado = pagos `paid` sin `wallet`; "saldo a favor de alumnos" aparte y nunca sumado a cobrado.
+- `studentCredit` es del club completo (no filtrado por rango del día), como define 005.
+- Campo de reservas usa `bookingDate` (igual que `getReceivable`/`getTenantMetrics`).
+
+### Blockers / Open Questions
+- **v2 pendiente**: ocupación por cancha/franja y exportación CSV (bloqueada por 007 fase B para bloqueos). No implementar hasta que el dueño lo pida.
+- **Paridad con `/analytics/overview`**: el use case tiene test de paridad con `/metrics`; migrar `getAnalyticsOverview` a `MoneyReportService` queda para cuando se implemente v2 (o como fix aparte si el usuario lo pide).
+
+### Next Steps
+1. Code review de la 010 (solo lectura, `general` con `deepseek-v4.1-flash`).
+2. Integration test nuevo en emulador Android: admin abre home, ve la tarjeta "Resumen del día" con valores correctos; verifica paridad con `/metrics` (mismo cobrado y receivable); verifica que alumno/profesor reciben 403 en `/reports/day-summary`.
+3. Commit/push/PR/merge solo cuando el dueño lo pida. Tras mergear: bump de versiones (backend 3.10.0 / app 3.4.0+7), `/health` y deploy web si lo piden.
+
+### Critical Context
+- **Worktree**: esta sesión usa `/Users/fernando/.local/share/opencode/worktree/afafdb/feature/010` (no el repo principal). El repo principal está en `feature/009-confianza-ranking-torneos` con la 009 sin commitear.
+- **Entorno local**: `cd backend && npm run dev` (Atlas `tennis_mgmt`, lee `backend/.env`); emulador Android API 35 (`Pixel_8_API_35`); usuarios de prueba `est1/prof1/admin1` (biosalud) y `est2/prof2/admin2` (hacienda-el-carmen), `super`, todos `@tennis.test` con `Test123!`.
+- En Atlas tocar solo `tennis_mgmt`.
+- En macOS no existe `timeout`: usar `perl -e 'alarm N; exec @ARGV' <cmd>`; tests en background.
+- `flutter analyze` muestra errores de `mobile/build/ios` y avisos previos; ignorar. Los 60 issues en `tournament_match_result_dialog.dart` son preexistentes (deprecation warnings).
+- Subagentes `general` con `opencode-go/deepseek-v4.1-flash` (fijado en `.opencode/opencode.jsonc`).
+- Responder en español, corto y sencillo; no commitear ni desplegar sin pedirlo.

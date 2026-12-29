@@ -11,6 +11,7 @@ import '../../../../core/widgets/frosted_panel.dart';
 import '../../../../core/exceptions/exceptions.dart';
 import '../providers/tenant_admin_provider.dart';
 import '../../domain/models/tenant_metrics_model.dart';
+import '../widgets/day_summary_card.dart';
 import '../widgets/join_code_dialog.dart';
 import '../widgets/directory_listing_switch.dart';
 import '../../../matches/presentation/widgets/club_pending_matches_panel.dart';
@@ -82,6 +83,7 @@ class TenantAdminHomeScreen extends ConsumerWidget {
           edgeOffset: insets.top,
           onRefresh: () async {
             ref.invalidate(tenantMetricsProvider);
+            ref.invalidate(daySummaryProvider);
           },
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -95,6 +97,8 @@ class TenantAdminHomeScreen extends ConsumerWidget {
                       children: [
                         _buildHeader(context, ref),
                         const Gap(24),
+                        const DaySummaryCard(),
+                        const Gap(16),
                         const ClubPendingMatchesPanel(),
                         _buildQuickActionsSection(context),
                         const Gap(24),

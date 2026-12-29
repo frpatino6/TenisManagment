@@ -6,6 +6,7 @@ import '../../../../core/services/http_client.dart';
 import '../../../../core/constants/timeouts.dart';
 import '../../../balance/domain/models/balance_movement_model.dart';
 import '../../domain/repositories/tenant_admin_repository.dart';
+import '../../domain/models/day_summary_model.dart';
 import '../../domain/models/tenant_metrics_model.dart';
 import '../../domain/models/tenant_config_model.dart';
 import '../../domain/models/tenant_professor_model.dart';
@@ -159,6 +160,46 @@ class TenantAdminRepositoryImpl implements TenantAdminRepository {
       if (response.statusCode == 200) {
         final data = json.decode(response.body) as Map<String, dynamic>;
         return TenantMetricsModel.fromJson(data);
+      } else if (response.statusCode == 401 || response.statusCode == 403) {
+        throw AuthException.tokenExpired();
+      } else if (response.statusCode == 404) {
+        throw TenantException.notFound();
+      } else if (response.statusCode >= 500) {
+        throw NetworkException.serverError(statusCode: response.statusCode);
+      } else {
+        throw NetworkException.serverError(
+          statusCode: response.statusCode,
+          message: 'Error inesperado: ${response.statusCode}',
+        );
+      }
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      if (e is AppException) {
+        rethrow;
+      }
+      throw NetworkException.serverError(
+        statusCode: 0,
+        message: 'Error desconocido: ${e.toString()}',
+      );
+    }
+  }
+
+  @override
+  Future<DaySummaryModel> getDaySummary() async {
+    try {
+      final headers = await _getAuthHeaders();
+      final uri = Uri.parse('$_baseUrl/tenant/reports/day-summary');
+
+      final response = await _httpClient.get(
+        uri,
+        headers: headers,
+        timeout: Timeouts.httpRequest,
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body) as Map<String, dynamic>;
+        return DaySummaryModel.fromJson(data);
       } else if (response.statusCode == 401 || response.statusCode == 403) {
         throw AuthException.tokenExpired();
       } else if (response.statusCode == 404) {

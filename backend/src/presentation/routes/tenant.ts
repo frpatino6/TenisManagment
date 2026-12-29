@@ -66,6 +66,7 @@ router.patch('/payments/:id/confirm', controller.confirmManualPayment);
 router.get('/metrics', controller.getMetrics);
 router.get('/analytics/overview', controller.getAnalyticsOverview);
 router.get('/reports/debts', controller.getDebtReport);
+router.get('/reports/day-summary', controller.getDaySummary);
 
 // Gestión de reservas
 router.get('/bookings', controller.listBookings);

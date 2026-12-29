@@ -1,4 +1,5 @@
 import '../../../balance/domain/models/balance_movement_model.dart';
+import '../models/day_summary_model.dart';
 import '../models/tenant_metrics_model.dart';
 import '../models/tenant_config_model.dart';
 import '../models/tenant_professor_model.dart';
@@ -20,6 +21,9 @@ abstract class TenantAdminRepository {
 
   /// Get metrics for the tenant
   Future<TenantMetricsModel> getMetrics();
+
+  /// Get today's club summary
+  Future<DaySummaryModel> getDaySummary();
 
   /// Get tenant information
   Future<TenantConfigModel> getTenantInfo();

@@ -145,6 +145,104 @@ describe('TenantAdminController', () => {
     });
   });
 
+  describe('getOnboardingStatus', () => {
+    it('should return onboarding status for tenant admin', async () => {
+      await controller.getOnboardingStatus(mockRequest as Request, mockResponse as Response);
+
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          steps: expect.objectContaining({
+            profile: expect.any(Boolean),
+            hours: expect.any(Boolean),
+            courts: expect.any(Boolean),
+            pricing: expect.any(Boolean),
+            professors: expect.any(Boolean),
+          }),
+          isComplete: expect.any(Boolean),
+        }),
+      );
+    });
+
+    it('should return 401 if user is not authenticated', async () => {
+      mockRequest.user = undefined;
+
+      await controller.getOnboardingStatus(mockRequest as Request, mockResponse as Response);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(401);
+    });
+
+    it('should return 404 if user is not admin of any tenant', async () => {
+      await TenantAdminModel.deleteMany({});
+      mockRequest.user = { id: tenantAdminId, role: 'tenant_admin' };
+
+      await controller.getOnboardingStatus(mockRequest as Request, mockResponse as Response);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(404);
+    });
+
+    it('should calculate onboarding status from real data', async () => {
+      // Tenant has name but no logo, no hours, no courts, no pricing, no professors
+      await controller.getOnboardingStatus(mockRequest as Request, mockResponse as Response);
+
+      const response = mockResponse.json.mock.calls[0][0];
+      expect(response.steps.profile).toBe(false); // no logo
+      expect(response.steps.hours).toBe(false); // no hours
+      expect(response.steps.courts).toBe(false); // no courts
+      expect(response.steps.pricing).toBe(false); // no pricing
+      expect(response.steps.professors).toBe(false); // no professors
+      expect(response.isComplete).toBe(false);
+    });
+
+    it('should mark onboarding as complete when all steps are done', async () => {
+      // Update tenant with all required data
+      await TenantModel.findByIdAndUpdate(tenantId, {
+        config: {
+          logo: 'logo.png',
+          operatingHours: {
+            schedule: [{ dayOfWeek: 1, open: '08:00', close: '20:00' }],
+          },
+          basePricing: {
+            individualClass: 50000,
+          },
+        },
+      });
+
+      // Create a court
+      await CourtModel.create({
+        tenantId: new Types.ObjectId(tenantId),
+        name: 'Cancha 1',
+        price: 50000,
+        isActive: true,
+      });
+
+      // Create a professor
+      const professor = await ProfessorModel.create({
+        authUserId: new Types.ObjectId(),
+        name: 'Profesor Test',
+        email: 'prof@test.com',
+        phone: '1234567890',
+        hourlyRate: 50000,
+        isActive: true,
+      });
+      await ProfessorTenantModel.create({
+        professorId: professor._id,
+        tenantId: new Types.ObjectId(tenantId),
+        isActive: true,
+      });
+
+      await controller.getOnboardingStatus(mockRequest as Request, mockResponse as Response);
+
+      const response = mockResponse.json.mock.calls[0][0];
+      expect(response.steps.profile).toBe(true);
+      expect(response.steps.hours).toBe(true);
+      expect(response.steps.courts).toBe(true);
+      expect(response.steps.pricing).toBe(true);
+      expect(response.steps.professors).toBe(true);
+      expect(response.isComplete).toBe(true);
+      expect(response.completedAt).toBeDefined();
+    });
+  });
+
   describe('listPayments', () => {
     it('should list payments with date range and gateway filters', async () => {
       const tenantObjectId = new Types.ObjectId(tenantId);

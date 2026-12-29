@@ -56,7 +56,11 @@ abstract final class RoleRoutePolicy {
     if (isTournamentEditor && role != 'tenant_admin') return homeFor(role);
 
     final allowed = switch (role) {
-      'tenant_admin' => [..._members, '/tenant-admin-home'],
+      'tenant_admin' => [
+        ..._members,
+        '/tenant-admin-home',
+        '/tenant-admin/onboarding',
+      ],
       'professor' => [..._members, ..._professor],
       _ => [..._members, ..._student],
     };

@@ -14,6 +14,7 @@ import '../../domain/models/tenant_booking_model.dart';
 import '../../domain/models/booking_stats_model.dart';
 import '../../domain/models/tenant_payment_model.dart';
 import '../../domain/models/tenant_payment_settings_model.dart';
+import '../../domain/models/onboarding_status_model.dart';
 
 import '../../../../core/services/http_client.dart';
 
@@ -48,6 +49,17 @@ final tenantInfoProvider = FutureProvider<TenantConfigModel>((ref) async {
   final repository = ref.read(tenantAdminRepositoryProvider);
   return await repository.getTenantInfo();
 });
+
+/// Provider for the club onboarding status
+final onboardingStatusProvider =
+    FutureProvider.autoDispose<OnboardingStatusModel>((ref) async {
+      final tenantId = ref.watch(currentTenantIdProvider);
+      if (tenantId == null || tenantId.isEmpty) {
+        throw Exception('Tenant ID requerido');
+      }
+      final repository = ref.read(tenantAdminRepositoryProvider);
+      return await repository.getOnboardingStatus();
+    });
 
 /// Provider for list of professors
 final tenantProfessorsProvider = FutureProvider<List<TenantProfessorModel>>((

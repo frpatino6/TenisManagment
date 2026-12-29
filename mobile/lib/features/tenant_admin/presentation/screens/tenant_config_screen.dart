@@ -14,7 +14,9 @@ import '../../../../core/widgets/frosted_theme.dart';
 import '../widgets/tenant_frosted.dart';
 
 class TenantConfigScreen extends ConsumerStatefulWidget {
-  const TenantConfigScreen({super.key});
+  final String? initialSection;
+
+  const TenantConfigScreen({super.key, this.initialSection});
 
   @override
   ConsumerState<TenantConfigScreen> createState() => _TenantConfigScreenState();
@@ -49,6 +51,23 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
   bool _isOperatingHoursExpanded = false;
   bool _isBrandingExpanded = false;
   bool _isPaymentsExpanded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    switch (widget.initialSection) {
+      case 'profile':
+        _isBasicInfoExpanded = true;
+      case 'hours':
+        _isBasicInfoExpanded = false;
+        _isOperatingHoursExpanded = true;
+      case 'pricing':
+        _isBasicInfoExpanded = false;
+        _isPricingExpanded = true;
+      default:
+        break;
+    }
+  }
 
   @override
   void dispose() {

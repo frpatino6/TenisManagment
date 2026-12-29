@@ -14,6 +14,7 @@ import { CourtModel } from '../../infrastructure/database/models/CourtModel';
 import { CourtBlockModel } from '../../infrastructure/database/models/CourtBlockModel';
 import { CourtLockModel } from '../../infrastructure/database/models/CourtLockModel';
 import { StudentModel } from '../../infrastructure/database/models/StudentModel';
+import { GetOnboardingStatusUseCase } from '../../application/use-cases/GetOnboardingStatusUseCase';
 
 describe('CourtAdminController', () => {
   let mongo: MongoMemoryServer;
@@ -250,7 +251,14 @@ describe('CourtAdminController', () => {
     let service: BookingService;
 
     beforeEach(async () => {
-      service = new BookingService();
+      const onboardingStatus = {
+        execute: jest.fn().mockResolvedValue({
+          steps: { profile: true, hours: true, courts: true, pricing: true, professors: true },
+          completedAt: at(0),
+          isComplete: true,
+        }),
+      } as unknown as GetOnboardingStatusUseCase;
+      service = new BookingService(onboardingStatus);
       await CourtBlockModel.create({ tenantId, courtId, startTime: at(10), endTime: at(12), createdBy: new Types.ObjectId() });
     });
 

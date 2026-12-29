@@ -547,6 +547,71 @@ Delegar en agentes Sonnet con brief corto y archivos sin solaparse; anunciar tok
 
 ---
 
+## Handoff: 2026-12-29T14:32:00Z (spec 013 completada: alta guiada de club)
+
+### Current Task State
+- Spec 013 (alta guiada de club) completada en rama `feature/013-alta-guiada-club` (desde `main`), **PR #221 creado, pendiente de merge**.
+- **Backend** (5 commits):
+  - Modelo `TenantOnboarding` con 5 pasos (profile, hours, courts, pricing, professors) y `completedAt`
+  - `GetOnboardingStatusUseCase`: calcula estado desde datos reales, professors es opcional, recalcula siempre
+  - Endpoint `GET /tenant/onboarding` protegido para tenant_admin
+  - Guardia en `BookingService.createBooking`: bloquea reservas si faltan canchas u horarios, lanza `TenantOnboardingIncompleteError` (403)
+  - Script de migración `backend/scripts/migrate-onboarding.ts` para marcar clubes existentes como completos
+  - Tests: 1310/1311 pasan (1 fallo preexistente no relacionado)
+- **Frontend** (2 commits):
+  - Pantalla de onboarding con wizard de 5 pasos
+  - Redirección automática desde home si el club está incompleto
+  - Rutas protegidas con autenticación
+  - Tests unitarios y de integración (10 tests pasando)
+- **Code review**: 4 bloqueantes corregidos (isComplete excluye professors, recalcula siempre, error propio 403, DI en BookingService)
+- **Documentación**: marked spec 013 como Done en tasks.md y README.md
+
+### Key Decisions
+- `isComplete` excluye `professors` (paso opcional)
+- Guardia recalcula siempre desde datos reales (no se salta con `completedAt`)
+- Error propio `TenantOnboardingIncompleteError` con código 403 y lista de pasos faltantes
+- `GetOnboardingStatusUseCase` inyectado en `BookingService` (DI, no instancia directa)
+- Migración marca todos los clubes existentes como completos (aceptado por design)
+
+### Modified Files
+**Backend** (10 archivos):
+- `backend/src/infrastructure/database/models/TenantModel.ts`: agregado `onboarding`
+- `backend/src/application/use-cases/GetOnboardingStatusUseCase.ts` (nuevo)
+- `backend/src/application/controllers/TenantAdminController.ts`: método `getOnboardingStatus`
+- `backend/src/presentation/routes/tenant.ts`: ruta `GET /onboarding`
+- `backend/src/application/services/BookingService.ts`: guardia de onboarding
+- `backend/src/domain/errors/TenantOnboardingErrors.ts` (nuevo)
+- `backend/scripts/migrate-onboarding.ts` (nuevo)
+- Tests: `GetOnboardingStatusUseCase.test.ts`, `BookingService.onboarding.test.ts`, `BookingService.atomic.test.ts`, `CourtAdminController.test.ts`
+
+**Frontend** (13 archivos):
+- `mobile/lib/features/tenant_admin/domain/models/onboarding_status_model.dart` (nuevo)
+- `mobile/lib/features/tenant_admin/infrastructure/repositories/tenant_admin_repository_impl.dart`
+- `mobile/lib/features/tenant_admin/presentation/providers/tenant_admin_provider.dart`
+- `mobile/lib/features/tenant_admin/presentation/screens/onboarding_screen.dart` (nuevo)
+- `mobile/lib/features/tenant_admin/presentation/widgets/onboarding_wizard.dart` (nuevo)
+- `mobile/lib/core/router/app_router.dart`
+- `mobile/lib/core/router/role_route_policy.dart`
+- `mobile/lib/features/tenant_admin/presentation/screens/tenant_admin_home_screen.dart`
+- Tests: `onboarding_status_model_test.dart`, `onboarding_wizard_test.dart`, `onboarding_screen_test.dart`
+
+**Documentación** (2 archivos):
+- `docs/specs/013-alta-guiada-club/tasks.md`: marcado como Done
+- `docs/specs/README.md`: actualizado con 013 en Done
+
+### Next Steps
+1. Esperar merge del PR #221 por el dueño
+2. Tras merge: bump de versiones (backend 3.11.0 / app 3.5.0+8), `/health` y deploy si lo piden
+3. Siguiente spec: 015 (reservas recurrentes y lista de espera) según orden recomendado
+
+### Critical Context
+- PR #221 creado desde worktree `/Users/fernando/.local/share/opencode/worktree/afafdb/feature/013`
+- 1310/1311 tests backend pasan (1 fallo preexistente en `professor-schedule-ownership.test.ts`)
+- 10 tests Flutter de onboarding pasan
+- Code review sin bloqueantes pendientes
+- Migración de onboarding no ejecutada todavía (se ejecutará en producción tras merge)
+- Responder en español, corto y sencillo; no commitear ni desplegar sin pedirlo.
+
 ---
 
 ## Handoff: 2026-12-29 (login en vidrio y revisión de accesibilidad)

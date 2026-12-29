@@ -11,6 +11,7 @@ import '../../../../core/widgets/frosted_panel.dart';
 import '../../../../core/exceptions/exceptions.dart';
 import '../providers/tenant_admin_provider.dart';
 import '../../domain/models/tenant_metrics_model.dart';
+import '../../domain/models/onboarding_status_model.dart';
 import '../widgets/day_summary_card.dart';
 import '../widgets/join_code_dialog.dart';
 import '../widgets/directory_listing_switch.dart';
@@ -22,6 +23,22 @@ class TenantAdminHomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final metricsAsync = ref.watch(tenantMetricsProvider);
+    ref.watch(onboardingStatusProvider);
+
+    ref.listen<AsyncValue<OnboardingStatusModel>>(onboardingStatusProvider, (
+      previous,
+      next,
+    ) {
+      final status = next.value;
+      final previousStatus = previous?.value;
+      if (status == null || status.isComplete) return;
+      if (previousStatus != null && !previousStatus.isComplete) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) {
+          context.push('/tenant-admin/onboarding');
+        }
+      });
+    });
 
     return FrostedScope(
       palette: FrostedPalette.admin,

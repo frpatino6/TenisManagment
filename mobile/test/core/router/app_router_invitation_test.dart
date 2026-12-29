@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tennis_management/features/student/presentation/providers/student_provider.dart';
 import 'package:tennis_management/core/providers/tenant_provider.dart';
 import 'package:tennis_management/core/router/app_router.dart';
 import 'package:tennis_management/features/auth/domain/models/user_model.dart';
@@ -60,6 +61,7 @@ void main() {
           hasTenantProvider.overrideWithValue(true),
           rankingRepositoryProvider.overrideWithValue(MockRankingRepository()),
           matchRepositoryProvider.overrideWithValue(emptyMatches()),
+          studentBookingsProvider.overrideWith((ref) async => []),
         ],
       );
       addTearDown(container.dispose);

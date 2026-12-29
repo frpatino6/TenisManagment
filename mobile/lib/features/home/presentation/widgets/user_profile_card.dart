@@ -1,141 +1,86 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/widgets/frosted_panel.dart';
 import '../../../auth/domain/models/user_model.dart';
 
+/// Compact home header: avatar, greeting and account button.
 class UserProfileCard extends StatelessWidget {
   final UserModel user;
-  final Widget? header;
+  final VoidCallback onAccountTap;
 
-  const UserProfileCard({super.key, required this.user, this.header});
+  const UserProfileCard({
+    super.key,
+    required this.user,
+    required this.onAccountTap,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final largeText = MediaQuery.textScalerOf(context).scale(10) > 13;
+
     return FrostedPanel(
-      padding: header == null
-          ? const EdgeInsets.all(20)
-          : const EdgeInsets.fromLTRB(20, 8, 8, 20),
-      child: header == null
-          ? _buildProfile(context)
-          : Column(
-              children: [
-                header!,
-                Padding(
-                  padding: const EdgeInsets.only(top: 12, right: 12),
-                  child: _buildProfile(context),
-                ),
-              ],
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+      child: Builder(
+        builder: (context) {
+          final greeting = Text(
+            'Hola, ${user.name.split(' ').first}',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: FrostedInk.of(context).ink,
+              fontWeight: FontWeight.w600,
             ),
+          );
+          final row = Row(
+            children: [
+              if (Navigator.of(context).canPop()) const BackButton(),
+              _buildAvatar(context),
+              const Gap(12),
+              if (largeText) const Spacer() else Expanded(child: greeting),
+              IconButton(
+                onPressed: onAccountTap,
+                icon: const Icon(Icons.account_circle_outlined),
+                tooltip: 'Cuenta',
+              ),
+            ],
+          );
+
+          if (!largeText) return row;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [row, const Gap(4), greeting, const Gap(4)],
+          );
+        },
+      ),
     );
   }
 
-  Widget _buildProfile(BuildContext context) {
-    final theme = Theme.of(context);
+  Widget _buildAvatar(BuildContext context) {
+    final accent = FrostedInk.of(context).accent;
+    final fallback = Icon(
+      user.isProfessor ? Icons.sports_tennis : Icons.person,
+      size: 24,
+      color: accent,
+    );
 
-    return Row(
-      children: [
-        Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(
-                color: FrostedInk.of(context).accent.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(30),
-                border: Border.all(
-                  color: FrostedInk.of(context).accent,
-                  width: 2,
-                ),
-              ),
-              child: user.profileImageUrl != null
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(28),
-                      child: Image.network(
-                        user.profileImageUrl!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return Icon(
-                            user.isProfessor
-                                ? Icons.sports_tennis
-                                : Icons.person,
-                            size: 30,
-                            color: FrostedInk.of(context).accent,
-                          );
-                        },
-                      ),
-                    )
-                  : Icon(
-                      user.isProfessor ? Icons.sports_tennis : Icons.person,
-                      size: 30,
-                      color: FrostedInk.of(context).accent,
-                    ),
+    return Container(
+      width: 44,
+      height: 44,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: 0.1),
+        shape: BoxShape.circle,
+      ),
+      foregroundDecoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: accent, width: 2),
+      ),
+      child: user.profileImageUrl != null
+          ? Image.network(
+              user.profileImageUrl!,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => fallback,
             )
-            .animate()
-            .scale(duration: 400.ms, curve: Curves.easeOut)
-            .fadeIn(duration: 300.ms),
-
-        const Gap(16),
-
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                    user.name,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: FrostedInk.of(context).ink,
-                    ),
-                  )
-                  .animate()
-                  .fadeIn(duration: 400.ms, delay: 200.ms)
-                  .slideX(begin: 0.2, end: 0),
-
-              const Gap(4),
-
-              Text(
-                    user.email,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: FrostedInk.of(context).ink,
-                    ),
-                  )
-                  .animate()
-                  .fadeIn(duration: 400.ms, delay: 400.ms)
-                  .slideX(begin: 0.2, end: 0),
-
-              const Gap(8),
-
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: FrostedInk.of(context).accent.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      user.isProfessor ? Icons.sports_tennis : Icons.school,
-                      size: 16,
-                      color: FrostedInk.of(context).accent,
-                    ),
-                    const Gap(4),
-                    Text(
-                      user.isProfessor ? 'Profesor' : 'Estudiante',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: FrostedInk.of(context).accent,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+          : fallback,
     );
   }
 }

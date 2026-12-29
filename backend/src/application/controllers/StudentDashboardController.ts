@@ -30,6 +30,7 @@ import { Types } from 'mongoose';
 import { CourtBlockModel } from '../../infrastructure/database/models/CourtBlockModel';
 import { clubNow } from '../../domain/services/ClubTime';
 import { BookingConflictError } from '../../domain/errors/BookingErrors';
+import { TenantOnboardingIncompleteError } from '../../domain/errors/TenantOnboardingErrors';
 import { BookingPriceService } from '../services/BookingPriceService';
 import { buildTenantSuspendedResponse, TenantSuspendedError } from '../dtos/tenantSuspension';
 
@@ -1005,6 +1006,14 @@ export class StudentDashboardController {
       if (error instanceof BookingConflictError) {
         return res.status(409).json({ success: false, message: error.message });
       }
+      if (error instanceof TenantOnboardingIncompleteError) {
+        return res.status(403).json({
+          success: false,
+          message: error.message,
+          code: 'TENANT_ONBOARDING_INCOMPLETE',
+          missingSteps: error.missingSteps
+        });
+      }
       console.error('Error booking lesson:', error);
       res.status(500).json({ error: 'Error interno del servidor' });
     }
@@ -1303,6 +1312,14 @@ export class StudentDashboardController {
       }
       if (error instanceof BookingConflictError) {
         return res.status(409).json({ success: false, message: error.message });
+      }
+      if (error instanceof TenantOnboardingIncompleteError) {
+        return res.status(403).json({
+          success: false,
+          message: error.message,
+          code: 'TENANT_ONBOARDING_INCOMPLETE',
+          missingSteps: error.missingSteps
+        });
       }
       console.error('Error booking court:', error);
       const errorMessage = error instanceof Error ? error.message : String(error);

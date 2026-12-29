@@ -344,15 +344,20 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
                           color: Colors.white.withValues(alpha: 0.9),
                         ),
                       ),
-                      Text(
-                        CurrencyUtils.format(
-                          hasDebt ? currentDebt : availableBalance,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          CurrencyUtils.format(
+                            hasDebt ? currentDebt : availableBalance,
+                          ),
+                          maxLines: 1,
+                          style: Theme.of(context).textTheme.headlineLarge
+                              ?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
                         ),
-                        style: Theme.of(context).textTheme.headlineLarge
-                            ?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
                       ),
                     ],
                   ),
@@ -424,11 +429,15 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
         children: [
           Icon(icon, color: Colors.white, size: 20),
           const Gap(8),
-          Text(
-            value,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           Text(
@@ -452,12 +461,14 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
     final averagePerClass = totalClasses > 0 ? totalSpent / totalClasses : 0.0;
 
     return GridView.count(
+      padding: EdgeInsets.zero,
+      primary: false,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       crossAxisCount: 2,
-      crossAxisSpacing: 16,
-      mainAxisSpacing: 16,
-      childAspectRatio: 1.3,
+      crossAxisSpacing: 12,
+      mainAxisSpacing: 12,
+      childAspectRatio: 1.15,
       children: [
         _buildStatCard(
           context,
@@ -501,6 +512,7 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
     VoidCallback? onTap,
   }) {
     return Card(
+      margin: EdgeInsets.zero,
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(
@@ -534,15 +546,17 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
               ),
               const Gap(8),
               Flexible(
-                child: Text(
-                  value,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: color,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    value,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: color,
+                    ),
+                    maxLines: 1,
+                    textAlign: TextAlign.center,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
                 ),
               ),
               const Gap(4),

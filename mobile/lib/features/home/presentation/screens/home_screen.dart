@@ -149,12 +149,12 @@ class HomeScreen extends ConsumerWidget {
                     .fadeIn(duration: 300.ms, delay: 200.ms)
                     .slideX(begin: -0.1, end: 0),
 
-                const Gap(16),
+                const Gap(12),
 
                 QuickActionsGrid(user: user)
                     .animate()
                     .fadeIn(duration: 300.ms, delay: 300.ms)
-                    .slideY(begin: 0.1, end: 0),
+                    .slideY(begin: 0.02, end: 0),
 
                 const Gap(24),
 

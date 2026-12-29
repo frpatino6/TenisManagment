@@ -16,12 +16,14 @@ class QuickActionsGrid extends StatelessWidget {
         : _getStudentActions(context);
 
     return GridView.builder(
+      padding: EdgeInsets.zero,
+      primary: false,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
+        crossAxisSpacing: 12,
+        mainAxisSpacing: 12,
         childAspectRatio: 1.2,
       ),
       itemCount: actions.length,
@@ -37,6 +39,7 @@ class QuickActionsGrid extends StatelessWidget {
     final colorScheme = theme.colorScheme;
 
     return Card(
+      margin: EdgeInsets.zero,
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(

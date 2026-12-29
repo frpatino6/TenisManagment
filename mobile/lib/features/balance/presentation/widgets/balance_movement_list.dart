@@ -100,13 +100,21 @@ class _MovementCard extends StatelessWidget {
       child: ListTile(
         title: Text(title),
         subtitle: Text(details.join('\n')),
-        trailing: Text(
-          '$sign${CurrencyUtils.format(movement.amount.abs())}',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: movement.amount < 0
-                ? theme.colorScheme.error
-                : theme.colorScheme.primary,
+        trailing: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 130),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(
+              '$sign${CurrencyUtils.format(movement.amount.abs())}',
+              maxLines: 1,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: movement.amount < 0
+                    ? theme.colorScheme.error
+                    : theme.colorScheme.primary,
+              ),
+            ),
           ),
         ),
       ),

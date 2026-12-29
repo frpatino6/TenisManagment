@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tennis_management/core/config/app_config.dart';
 import 'package:tennis_management/core/providers/tenant_provider.dart';
+import 'package:tennis_management/core/utils/currency_utils.dart';
 import 'package:tennis_management/features/payment/presentation/widgets/payment_dialog.dart';
 import 'package:tennis_management/features/student/presentation/providers/student_provider.dart';
 import 'package:tennis_management/features/student/presentation/screens/my_balance_screen.dart';
@@ -245,6 +246,49 @@ void main() {
 
       await tester.tap(find.text('Cancelar'));
       await tester.pump();
+
+      await tester.pumpWidget(Container());
+      container.dispose();
+    });
+
+    testWidgets('should not clip large currency values on narrow screens', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      const largeBalance = 1234567890.0;
+      const largeSpent = 9876543210.0;
+      final container = ProviderContainer(
+        overrides: [
+          studentInfoProvider.overrideWith(
+            (ref) async => {
+              'balance': largeBalance,
+              'availableBalance': largeBalance,
+              'currentDebt': 0.0,
+              'totalSpent': largeSpent,
+              'totalClasses': 120,
+              'totalPayments': 45,
+            },
+          ),
+          currentTenantProvider.overrideWith((ref) async => null),
+        ],
+      );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: MyBalanceScreen()),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(FittedBox), findsWidgets);
+      expect(find.text(CurrencyUtils.format(largeBalance)), findsWidgets);
+      expect(find.text(CurrencyUtils.format(largeSpent)), findsOneWidget);
 
       await tester.pumpWidget(Container());
       container.dispose();

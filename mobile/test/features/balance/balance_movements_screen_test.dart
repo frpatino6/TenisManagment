@@ -114,6 +114,42 @@ void main() {
     expect(find.text('Reintentar'), findsOneWidget);
   });
 
+  testWidgets('scales down large movement amounts on narrow screens', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final page = BalanceMovementPage.fromResponse({
+      'success': true,
+      'data': {
+        'page': 1,
+        'limit': 20,
+        'total': 1,
+        'items': [
+          {
+            'id': 'big',
+            'type': 'topup',
+            'amount': 1234567890,
+            'balanceBefore': 0,
+            'balanceAfter': 1234567890,
+            'createdAt': '2026-12-17T10:00:00.000Z',
+          },
+        ],
+      },
+    });
+    when(
+      () => studentRepository.getBalanceMovements(page: 1),
+    ).thenAnswer((_) async => page);
+
+    await pump(tester);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('+\$1.234.567.890'), findsOneWidget);
+  });
+
   testWidgets('shows an error with retry', (tester) async {
     when(
       () => studentRepository.getBalanceMovements(page: 1),

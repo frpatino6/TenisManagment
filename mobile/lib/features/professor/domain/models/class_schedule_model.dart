@@ -112,6 +112,12 @@ class ClassScheduleModel extends Equatable {
     return type;
   }
 
+  String get shortTypeLabel => switch (type) {
+    'individual_class' => 'Individual',
+    'group_class' => 'Grupal',
+    _ => typeLabel,
+  };
+
   String get formattedDate {
     // The date is stored in UTC but represents the local date selected
     // So we display it directly as UTC date (no conversion needed)
@@ -125,10 +131,9 @@ class ClassScheduleModel extends Equatable {
   String get formattedDuration {
     final hours = duration.inHours;
     final minutes = duration.inMinutes % 60;
-    if (hours > 0) {
-      return '${hours}h ${minutes}m';
-    }
-    return '${minutes}m';
+    if (hours == 0) return '$minutes min';
+    if (minutes == 0) return '$hours h';
+    return '$hours h $minutes min';
   }
 
   @override

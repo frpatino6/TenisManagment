@@ -70,6 +70,8 @@ void main() {
     ClassScheduleModel buildClass({
       Duration startsIn = const Duration(hours: -1),
       double price = 50000,
+      String status = 'confirmed',
+      String? tenantName,
     }) {
       final start = clubNow().add(startsIn);
       return ClassScheduleModel(
@@ -79,8 +81,9 @@ void main() {
         startTime: start,
         endTime: start.add(const Duration(hours: 1)),
         type: 'individual_class',
-        status: 'confirmed',
+        status: status,
         price: price,
+        tenantName: tenantName,
       );
     }
 
@@ -197,6 +200,62 @@ void main() {
       addTearDown(container.dispose);
       await pumpWithTenant(tester, container);
     }
+
+    testWidgets('tags a pending booking as awaiting confirmation', (
+      tester,
+    ) async {
+      await pumpClass(tester, buildClass(status: 'pending'));
+
+      expect(find.text('Por confirmar'), findsOneWidget);
+      expect(find.byIcon(Icons.schedule), findsOneWidget);
+      expect(find.text('Confirmada'), findsNothing);
+    });
+
+    testWidgets('joins type, duration and club in one line', (tester) async {
+      await pumpClass(tester, buildClass(tenantName: 'Biosalud'));
+
+      expect(find.text('Individual · 1 h · Biosalud'), findsOneWidget);
+    });
+
+    testWidgets('shows a muted count labelled for screen readers', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpClass(tester, buildClass());
+
+      expect(find.text('· 1'), findsOneWidget);
+      expect(find.bySemanticsLabel('1 clase'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('cancels only after confirming, from a small text button', (
+      tester,
+    ) async {
+      final repository = _RecordingRepository();
+      await pumpClass(tester, buildClass(), repository: repository);
+      final button = find.widgetWithText(TextButton, 'Cancelar');
+
+      expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+      expect(
+        tester.getCenter(button).dy,
+        moreOrLessEquals(
+          tester.getCenter(find.text('Confirmada')).dy,
+          epsilon: 1,
+        ),
+      );
+
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Volver'));
+      await tester.pumpAndSettle();
+      expect(repository.cancelled, isNull);
+
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Cancelar Reserva'));
+      await tester.pumpAndSettle();
+      expect(repository.cancelled, 'class-1');
+    });
 
     FilledButton confirmButton(WidgetTester tester) =>
         tester.widget(find.widgetWithText(FilledButton, 'Completar'));
@@ -315,7 +374,7 @@ void main() {
       await pump(tester);
 
       final yesterday = tester.getTopLeft(find.byKey(ValueKey(day(-1))));
-      expect(yesterday.dx, inInclusiveRange(0, 24));
+      expect(yesterday.dx, tester.getTopLeft(find.text('Clases')).dx);
       expect(
         tester.getSemantics(find.byKey(ValueKey(today))),
         isSemantics(
@@ -337,7 +396,7 @@ void main() {
         find.text('No tienes clases programadas para mañana'),
         findsOneWidget,
       );
-      expect(find.text('0 clases'), findsOneWidget);
+      expect(find.text('· 0'), findsOneWidget);
     });
 
     testWidgets('re-centres on a picked date outside the strip', (
@@ -380,6 +439,12 @@ void main() {
 
 class _RecordingRepository extends Fake implements ProfessorRepository {
   double? amount;
+  String? cancelled;
+
+  @override
+  Future<void> cancelBooking(String scheduleId, {String? reason}) async {
+    cancelled = scheduleId;
+  }
 
   @override
   Future<void> completeClass(

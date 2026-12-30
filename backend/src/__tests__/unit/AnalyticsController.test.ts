@@ -87,4 +87,24 @@ describe('AnalyticsController', () => {
       expect(mockResponse.status).toHaveBeenCalledWith(401);
     });
   });
+
+  describe('getRevenueChart', () => {
+    it('should label each payment with its own month', async () => {
+      const { BookingModel } = require('../../infrastructure/database/models/BookingModel');
+      const createdAt = new Date('2026-12-15T12:00:00Z');
+      BookingModel.find.mockReturnValue({
+        lean: jest.fn<() => Promise<any>>().mockResolvedValue([{ _id: 'b1', createdAt, serviceType: 'individual_class' }]),
+      });
+      jest.spyOn(controller as any, 'getEarnings').mockResolvedValue([
+        { bookingId: 'b1', date: createdAt, amount: 100 },
+      ] as never);
+
+      const chart = await (controller as any).getRevenueChart('prof-id', {
+        start: new Date('2026-12-01T00:00:00Z'),
+        end: new Date('2026-12-31T23:59:59Z'),
+      });
+
+      expect(chart.data[0].label).toBe('dic');
+    });
+  });
 });

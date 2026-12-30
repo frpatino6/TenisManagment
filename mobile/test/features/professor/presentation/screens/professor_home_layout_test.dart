@@ -128,7 +128,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('Clases'), findsOneWidget);
-      expect(find.text('1 clase'), findsOneWidget);
+      expect(find.text('· 1'), findsOneWidget);
       final label = DateFormat('MMMM yyyy', 'es').format(clubNow());
       expect(
         find.text('${label[0].toUpperCase()}${label.substring(1)}'),

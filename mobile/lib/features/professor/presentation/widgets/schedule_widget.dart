@@ -9,6 +9,7 @@ import '../../../../core/utils/friendly_error_message.dart';
 import '../../../../core/utils/club_time.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/providers/tenant_provider.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../../domain/models/class_schedule_model.dart';
 import '../providers/professor_provider.dart';
@@ -67,7 +68,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
       0,
       _stripDays().indexOf(_addDays(_selectedDate, -1)),
     );
-    return index * (_chipWidth(context) + _chipGap) + _chipGap;
+    return index * (_chipWidth(context) + _chipGap);
   }
 
   void _selectDate(DateTime date) {
@@ -151,7 +152,8 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
 
     return FrostedGroupPanel(
       title: 'Clases',
-      detail: count == null
+      detail: count == null ? null : '· $count',
+      detailSemanticsLabel: count == null
           ? null
           : count == 1
           ? '1 clase'
@@ -204,17 +206,20 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
     final width = _chipWidth(context);
     final days = _stripDays();
 
-    return SingleChildScrollView(
-      controller: _stripController,
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: [
-          for (final (index, day) in days.indexed) ...[
-            if (index > 0) const Gap(_chipGap),
-            _buildDayChip(context, day, width),
+    return Padding(
+      padding: const EdgeInsets.only(left: 16),
+      child: SingleChildScrollView(
+        controller: _stripController,
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.only(right: 16),
+        child: Row(
+          children: [
+            for (final (index, day) in days.indexed) ...[
+              if (index > 0) const Gap(_chipGap),
+              _buildDayChip(context, day, width),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -377,40 +382,21 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
   }) {
     final isSuspended = ref.watch(currentTenantSuspendedProvider);
 
-    final actions = isSuspended
-        ? null
-        : Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              if (classData.hasStarted(clubNow()))
-                Tooltip(
-                  message: 'Completar clase',
-                  child: OutlinedButton(
-                    onPressed: () => _showCompleteDialog(context, classData),
-                    style: FrostedPanel.buttonStyle(context, emphasized: true),
-                    child: const Text('Completar'),
-                  ),
-                ),
-              Tooltip(
-                message: 'Cancelar reserva',
-                child: OutlinedButton(
-                  onPressed: () => _showCancelDialog(context, classData),
-                  style: FrostedPanel.buttonStyle(
-                    context,
-                    foreground: FrostedInk.of(context).danger,
-                  ),
-                  child: const Text('Cancelar'),
-                ),
-              ),
-            ],
-          );
-
-    final (statusLabel, statusIcon) = switch (classData.status) {
-      'pending' => ('Pendiente', Icons.schedule),
-      'completed' => ('Completada', Icons.done_all),
-      _ => ('Confirmada', Icons.check_circle_outline),
+    final status = switch (classData.status) {
+      'pending' => _buildPendingTag(context),
+      'completed' => const GlassListStatus(
+        icon: Icons.done_all,
+        label: 'Completada',
+      ),
+      _ => const GlassListStatus(
+        icon: Icons.check_circle_outline,
+        label: 'Confirmada',
+      ),
     };
+
+    final detailsStart = GlassListRow.isLargeText(context)
+        ? 16.0
+        : 28 + 56 * MediaQuery.textScalerOf(context).scale(14) / 14;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -430,23 +416,89 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
             leading: GlassListTimeBlock(time: classData.formattedTime),
             title: classData.studentName,
             subtitles: [
-              '${classData.typeLabel} • ${classData.formattedDuration}',
-              ?classData.tenantName,
+              [
+                classData.shortTypeLabel,
+                classData.formattedDuration,
+                ?classData.tenantName,
+              ].join(' · '),
             ],
             value: classData.price > 0
                 ? CurrencyUtils.format(classData.price)
                 : null,
-            status: GlassListStatus(icon: statusIcon, label: statusLabel),
           ),
-          if (actions != null)
+          if (!isSuspended && classData.hasStarted(clubNow()))
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Align(
                 alignment: AlignmentDirectional.centerEnd,
-                child: actions,
+                child: Tooltip(
+                  message: 'Completar clase',
+                  child: OutlinedButton(
+                    onPressed: () => _showCompleteDialog(context, classData),
+                    style: FrostedPanel.buttonStyle(context, emphasized: true),
+                    child: const Text('Completar'),
+                  ),
+                ),
               ),
             ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(detailsStart, 0, 8, 8),
+            child: OverflowBar(
+              alignment: MainAxisAlignment.spaceBetween,
+              overflowAlignment: OverflowBarAlignment.end,
+              spacing: 8,
+              children: [
+                status,
+                if (!isSuspended)
+                  Tooltip(
+                    message: 'Cancelar reserva',
+                    child: TextButton(
+                      onPressed: () => _showCancelDialog(context, classData),
+                      style: TextButton.styleFrom(
+                        foregroundColor: FrostedInk.of(context).danger,
+                        minimumSize: const Size(48, 48),
+                      ),
+                      child: const Text('Cancelar'),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildPendingTag(BuildContext context) {
+    final color = Color.lerp(
+      AppTheme.warningColor,
+      FrostedInk.of(context).ink,
+      0.6,
+    )!;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppTheme.warningColor.withValues(alpha: 0.22),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.schedule, size: 16, color: color),
+            const Gap(4),
+            Flexible(
+              child: Text(
+                'Por confirmar',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -100,3 +100,10 @@ afterEach(() => {
   // Cleanup after each test
   jest.clearAllTimers();
 });
+
+const SupertestTest = require('supertest/lib/test');
+
+const serverAddress = SupertestTest.prototype.serverAddress;
+SupertestTest.prototype.serverAddress = function (app, path) {
+  return serverAddress.call(this, app, path).replace('//127.0.0.1:', '//[::1]:');
+};

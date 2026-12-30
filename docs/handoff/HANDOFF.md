@@ -3,12 +3,13 @@
 Actualizado: 2026-12-28 (spec 020 Done, fixes de UI mergeados)
 
 ## Estado
-- En `main` y en `Done`: specs 001, 002, 003, 004, 005, 006, 007, 008, 011, 020 y 022.
-- Versiones: backend 3.9.0 (desplegado en Render, `/health` ok) y app 3.3.0+6 en repo; web publicada sigue en 3.2.1 (no se desplegó la web nueva).
+- En `main` y en `Done`: specs 001, 002, 003, 004, 005, 006, 007, 008, 010, 011, 013, 020 y 022.
+- Versiones: backend 3.10.0 (desplegado en Render, `/health` ok) y app 3.5.0+7 en repo; web publicada sigue en 3.2.1 (no se desplegó la web nueva).
+- Spec 013 (alta guiada de club) mergeada: wizard de onboarding con 5 pasos, bloqueo de reservas cuando falta configuración, integración test pasando.
 - Spec 020 (suspensión de club) mergeada (PR #216): 403 `TENANT_SUSPENDED` en rutas de escritura de alumno/profesor/analítica/`/payments/init`; solo lectura y etiqueta "club suspendido" para alumno; agenda de profesor en solo lectura; webhook Wompi procesa pagos previos; caché de estado con invalidación en `TenantService.updateTenant`; aviso global sin reintentos (`appProviderRetry`); `tenantActive` en listas de clubes; header `X-Tenant-ID` obligatorio en escrituras del profesor (móvil usa `AppHttpClient` y tenant por defecto). Tests: backend unit + `club-suspension.test.ts`, Flutter unit/widget, integration test `mobile/integration_test/020_club_suspended_flow_test.dart`.
 - PR #215 mergeado: menos espacio entre "Acciones rápidas" y la botonera; montos de "Mi balance" sin recortarse (FittedBox).
 - Specs validadas contra el código y decisiones del PO adoptadas (2026-12-28):
-  - **Approved** (listas para implementar): 009, 010, 013, 015, 017, 019, 021. Orden recomendado: 009 → 010 → 013 → 015 → 017 → 019 → 021.
+  - **Approved** (listas para implementar): 009, 015, 017, 019, 021. Orden recomendado: 009 → 015 → 017 → 019 → 021.
   - **Draft** pospuestas a propósito (decisiones registradas): 012, 014, 016, 018.
 - `main` se reescribió el 2026-12-17 para quitar `Co-Authored-By` de 8 commits. Otras copias del repo deben hacer `git reset --hard origin/main`.
 - Tests de integración en `mobile/integration_test/`: `booking_flow_test`, `004_cancellation_refund_test`, `005_money_traceability_test`, `006_notifications_reminders_test` (requiere backend local con `JOBS_SECRET`), `007_*`, `011_owner_panel_test`, `ranking_flow_test`, `020_club_suspended_flow_test` (helpers en `helpers/`).
@@ -667,3 +668,339 @@ Siguiente: restyle de las pantallas pendientes con `FrostedScaffold`/`FrostedSur
 ### Critical Context
 - Otros agentes (opencode) trabajan en worktrees aparte (spec 010 y 013); no tocar sus archivos.
 - La recarga en caliente no quedó fija en el emulador: instalar con `flutter build apk --debug --flavor dev -t lib/main_dev.dart` y `adb install -r`.
+---
+
+## Handoff: 2026-12-29T23:07:56Z (auto-saved before compaction)
+
+### Compaction Metadata
+- Trigger: auto
+- Custom instructions: (none)
+- Transcript: /Users/fernando/.claude/projects/-Users-fernando-Developer-Apps-TenisManagment/1ce38794-7b18-4ea6-a968-6ee97e300b96.jsonl
+- CWD: /Users/fernando/Developer/Apps/TenisManagment
+
+### Last User Message (transcript tail)
+(unavailable)
+
+### Last Assistant Message (transcript tail)
+La app del emulador ya no está corriendo. El backend local no lo toqué.
+
+### Git Snapshot
+- Branch: feature/home-profesor-ux
+- Status:
+ M docs/handoff/HANDOFF.md
+ M mobile/lib/features/professor/presentation/screens/professor_home_screen.dart
+ M mobile/lib/features/professor/presentation/widgets/earnings_widget.dart
+ D mobile/lib/features/professor/presentation/widgets/professor_profile_card.dart
+ M mobile/lib/features/professor/presentation/widgets/schedule_widget.dart
+ M mobile/lib/features/professor/presentation/widgets/tenant_selector_widget.dart
+ M mobile/test/features/professor/presentation/widgets/earnings_widget_test.dart
+ D mobile/test/features/professor/presentation/widgets/professor_profile_card_test.dart
+ M mobile/test/features/professor/presentation/widgets/schedule_widget_test.dart
+ M mobile/test/features/professor/presentation/widgets/tenant_selector_widget_test.dart
+?? mobile/lib/features/professor/presentation/widgets/large_text.dart
+?? mobile/test/features/professor/presentation/screens/professor_home_layout_test.dart
+- Recent commits:
+cf5f7c18 Merge branch 'main' of https://github.com/frpatino6/TenisManagment
+204b84db Merge branch 'feature/010-resumen-y-reportes-club'
+3271231d Merge pull request #223 from frpatino6/feature/010-resumen-y-reportes-club
+78affe4c Merge branch 'main' into feature/010-resumen-y-reportes-club
+310ef248 Merge pull request #221 from frpatino6/feature/013-alta-guiada-club
+
+### Model Summary
+(TODO: fill after compaction — 8–12 bullets)
+
+### Handoff Context (paste into next session)
+(TODO: fill after compaction — 10–20 lines of concrete resume instructions)
+
+---
+
+## Handoff: 2026-12-29 (home del profesor: fallos y rediseño)
+
+### Current Task State
+- Integradas en `main`: home del alumno (PR #222) y home del profesor (PR #225). Docs de spec 010 (PR #223).
+- Profesor: cabecera corta, clases, acciones y ganancias; selector de centro solo con 2 o más; sin tarjeta de perfil ni estadísticas rápidas; ganancias con mes real; letra grande, lector de pantalla y errores arreglados.
+- 848 tests Flutter en verde. Probado en emulador (claro, oscuro, letra al doble). No desplegado.
+
+### Next Steps
+1. Login con letra al doble: el texto de "Iniciar Sesión" sale cortado.
+2. Versión escrita a mano en `mobile/lib/core/widgets/version_widget.dart` (`v3.0.1 Build 1`); usar `package_info_plus`.
+3. Restyle pendiente: registro, elegir rol, invitación pendiente, "Verificando", selección de club, ajustes, torneos, reportar partido, cuenta del dueño, pago.
+4. Marcar la spec 009 como Done.
+
+### Blockers / Open Questions
+- Sin probar: completar/cancelar clase en dispositivo, profesor con varios clubes o sin club, lector de pantalla real, iOS.
+- El error al cerrar sesión del alumno todavía muestra la excepción.
+- PR #224 (spec 013) abierto, de otro agente.
+
+### Critical Context
+- El emulador se comparte con otro agente (opencode): coordinar antes de instalar o cambiar ajustes.
+- `/api/auth` admite 20 peticiones cada 15 min. Para pruebas: `RATE_LIMIT_MAX=1000000 RATE_LIMIT_AUTH_MAX=1000000 npm run dev`.
+- Quedó encendido un backend local en :3000 con esas variables; el otro agente usa :3012.
+- Usuarios de prueba: `est1@tennis.test`, `prof1@tennis.test` (contraseña en la entrada de tests de integración de este archivo).
+
+---
+
+## Handoff: 2026-12-29 (homes agrupadas y recuadro "Clases" del profesor)
+
+### Current Task State
+- Terminado y en `main` (`5dacdabf`): PR #226 (home del admin y agrupamiento común en las tres homes) y PR #227 (recuadro "Clases" del profesor). Aprobado por el usuario ("Muchísimo mejor"). Nada en curso. No desplegado.
+
+### Key Decisions
+- Cada grupo es un solo panel de vidrio con el título dentro; accesos como íconos en cuadrícula sin subtítulo. Compartidos en `mobile/lib/core/widgets/{frosted_group_panel,action_tile_grid,card_rows}.dart`.
+- Admin: cabecera con nombre del club, partidos por validar, "Resumen de hoy", "Día a día", "Gestión", "Club" (con el interruptor del directorio), "Totales del club", profesores. "Por cobrar" de la home es solo de hoy; el histórico está en "Deudas".
+- "Clases": contador en el título, botón de calendario, tira de días (7 atrás, 21 adelante) y botones "Completar"/"Cancelar" con texto. Sin flechas ni cabecera "Horarios".
+- El usuario no quiere decidir el diseño: proponer una opción, aplicarla y enseñarla en el emulador.
+
+### Modified Files
+- `mobile/lib/features/{tenant_admin,home,professor,matches}/presentation/**`, `mobile/lib/core/widgets/**`, sus tests e integration tests (textos).
+
+### Blockers / Open Questions
+- Sin probar en emulador: letra grande en las tres homes nuevas, alumno en oscuro, "Clases" en claro y con el calendario. Integration tests editados, no ejecutados. `flutter test` 866 en verde.
+- Con `admin1` se abre "Configura tu club" (alta guiada, spec 013): a Biosalud le faltan datos. `backend/scripts/migrate-onboarding.ts` no consta ejecutado.
+- PR #224 (spec 013, otro agente) sin comprobar en esta sesión; el usuario pidió no tocar lo del otro agente.
+- `docs/analysis/UI_UX_REVIEW_HOME_ALUMNO.md` está sin trackear y no lo creó esta sesión: no commitear sin preguntar.
+
+### Next Steps
+1. Login con letra al doble: "Iniciar Sesión" sale cortado.
+2. Versión escrita a mano (`v3.0.1`) en `mobile/lib/core/widgets/version_widget.dart`; usar `package_info_plus`.
+3. Restyle pendiente: registro, elegir rol, invitación pendiente, "Verificando", selección de club, ajustes, torneos, reportar partido, cuenta del dueño, pago.
+4. Marcar la spec 009 como Done en `docs/specs/`.
+
+### Critical Context
+- Emulador compartido con otro agente: comprobar `pgrep -fl "flutter_tools.* (run|test)"`. Instalar con `flutter build apk --debug --flavor dev -t lib/main_dev.dart` y `adb install -r` (no usar recarga en caliente).
+- Quedó un backend local en :3000 y el emulador en modo oscuro.
+- Capturas con `adb exec-out screencap -p`; no usar `keyevent 4` para cerrar el teclado en el login (saca de la app).
+
+### Model Summary
+- Homes de admin, alumno y profesor agrupadas igual; "Clases" rediseñado.
+- PR #226 y #227 mergeados; sin despliegue.
+- Pendiente: login con letra grande, versión fija, restyle del resto, spec 009 Done.
+- Responder en español, corto y sencillo.
+
+### Handoff Context (paste into next session)
+Lee `AGENTS.md` y esta entrada. Rama `main` actualizada; crear rama nueva antes de cambiar algo. No commit, push, merge ni deploy sin pedirlo. No tocar lo del otro agente (worktrees en `~/.local/share/opencode/`). Siguiente: los "Next Steps" de arriba, con el costo anunciado antes de lanzar agentes.
+
+---
+---
+
+## Handoff: 2026-12-30T00:06:26Z (auto-saved before compaction)
+
+### Compaction Metadata
+- Trigger: auto
+- Custom instructions: (none)
+- Transcript: /Users/fernando/.claude/projects/-Users-fernando-Developer-Apps-TenisManagment/3fffb4fd-0271-479c-97bc-0720076810e3.jsonl
+- CWD: /Users/fernando/Developer/Apps/TenisManagment
+
+### Last User Message (transcript tail)
+(unavailable)
+
+### Last Assistant Message (transcript tail)
+Actualicé [docs/handoff/HANDOFF.md](docs/handoff/HANDOFF.md) con lo hecho, lo pendiente y las notas del emulador y el backend. Está sin commit. ¿Lo subo a `main` con un PR?
+
+### Git Snapshot
+- Branch: fix/login-letra-grande-version
+- Status:
+ M docs/handoff/HANDOFF.md
+ M mobile/lib/core/widgets/loading_screen.dart
+ M mobile/lib/core/widgets/version_widget.dart
+ M mobile/lib/features/auth/presentation/screens/choose_role_screen.dart
+ M mobile/lib/features/auth/presentation/screens/login_screen.dart
+ M mobile/lib/features/auth/presentation/screens/pending_invitation_screen.dart
+ M mobile/lib/features/auth/presentation/screens/register_screen.dart
+ M mobile/lib/features/auth/presentation/widgets/custom_button.dart
+ M mobile/lib/features/auth/presentation/widgets/custom_text_field.dart
+ M mobile/lib/features/matches/presentation/screens/report_match_screen.dart
+ M mobile/lib/features/settings/presentation/screens/theme_settings_screen.dart
+ M mobile/lib/features/tenant/presentation/screens/select_tenant_screen.dart
+ M mobile/lib/features/tenant/presentation/widgets/tenant_directory_section.dart
+ M mobile/lib/features/tournaments/presentation/screens/tournament_detail_screen.dart
+ M mobile/lib/features/tournaments/presentation/screens/tournaments_list_screen.dart
+ M mobile/lib/features/tournaments/presentation/widgets/category_card.dart
+ M mobile/lib/features/tournaments/presentation/widgets/tournament_card.dart
+ M mobile/test/core/widgets/loading_screen_test.dart
+ M mobile/test/core/widgets/version_widget_test.dart
+ M mobile/test/features/auth/presentation/screens/choose_role_screen_test.dart
+ M mobile/test/features/auth/presentation/screens/login_screen_test.dart
+ M mobile/test/features/auth/presentation/screens/pending_invitation_screen_test.dart
+ M mobile/test/features/tenant/presentation/screens/select_tenant_screen_test.dart
+?? docs/analysis/UI_UX_REVIEW_HOME_ALUMNO.md
+?? docs/design/
+?? mobile/lib/core/widgets/frosted_card_layout.dart
+?? mobile/lib/features/tournaments/presentation/widgets/tournament_badge.dart
+?? mobile/test/features/auth/presentation/screens/register_screen_test.dart
+?? mobile/test/features/matches/presentation/screens/
+?? mobile/test/features/settings/
+?? mobile/test/features/tournaments/presentation/screens/tournaments_screens_test.dart
+?? mobile/test/helpers/
+- Recent commits:
+5dacdabf Merge pull request #227 from frpatino6/fix/flechas-clases-profesor
+1c9473b4 feat: rediseño del recuadro de clases del profesor con tira de días
+439c4a07 Merge pull request #226 from frpatino6/feature/home-admin-ux
+95a4b4a4 feat: rediseño de la home del admin y agrupamiento común en las tres homes
+7243f72a Merge pull request #225 from frpatino6/feature/home-profesor-ux
+
+### Model Summary
+(TODO: fill after compaction — 8–12 bullets)
+
+### Handoff Context (paste into next session)
+(TODO: fill after compaction — 10–20 lines of concrete resume instructions)
+
+---
+---
+
+## Handoff: 2026-12-30T00:43:32Z (auto-saved before compaction)
+
+### Compaction Metadata
+- Trigger: auto
+- Custom instructions: (none)
+- Transcript: /Users/fernando/.claude/projects/-Users-fernando-Developer-Apps-TenisManagment/bc066ba1-bd33-40a7-8783-de4da5f1882a.jsonl
+- CWD: /Users/fernando/Developer/Apps/TenisManagment
+
+### Last User Message (transcript tail)
+(unavailable)
+
+### Last Assistant Message (transcript tail)
+El handoff quedó actualizado en [HANDOFF.md](docs/handoff/HANDOFF.md): lo mergeado hoy (#226 y #227), lo que falta probar y los siguientes pasos. Está sin commit.
+
+### Git Snapshot
+- Branch: fix/reservas-canceladas
+- Status:
+ M docs/handoff/HANDOFF.md
+ M mobile/lib/features/student/presentation/screens/my_bookings_screen.dart
+ M mobile/test/features/student/presentation/screens/my_bookings_screen_test.dart
+?? docs/analysis/UI_UX_REVIEW_HOME_ALUMNO.md
+- Recent commits:
+9da5024e Merge pull request #228 from frpatino6/fix/login-letra-grande-version
+d9593f69 feat: rediseño de Mis Reservas
+5fc814e3 fix: desbordamiento al elegir centro, accesibilidad y colores de avisos en torneos
+7d601784 feat: nuevo icono de la app en Android, iOS, web y landing
+e79522f4 feat: diseño de vidrio en acceso, ajustes, torneos, cuenta y pago
+
+### Model Summary
+(TODO: fill after compaction — 8–12 bullets)
+
+### Handoff Context (paste into next session)
+(TODO: fill after compaction — 10–20 lines of concrete resume instructions)
+
+---
+
+---
+
+## Handoff: 2026-12-29 (icono nuevo, vidrio en todas las pantallas y listas unificadas)
+
+### Current Task State
+- Todo en `main` (`9f05626c`): PR #228 (vidrio en el resto de pantallas, icono 5B, fixes de accesibilidad, rediseño de Mis Reservas), PR #230 (canceladas solo en historial), PR #231 (listas unificadas y pantallas del profesor). PR #229 (home del alumno) lo mergeó otra sesión. No desplegado. Ningún agente en curso.
+
+### Key Decisions
+- Referencia de diseño aprobada por el usuario ("me encanta"): Mis Reservas. Componentes comunes en `mobile/lib/core/widgets/glass_list.dart`; toda lista nueva debe usarlos.
+- Dinero con `CurrencyUtils.format`, fechas en español, tipografía del tema.
+- Icono 5B, fuente en `docs/design/app-icon-5B.svg`.
+
+### Blockers / Open Questions
+- Backend: `AnalyticsController.ts` ~l.525 usa `toLocaleDateString` sin `timeZone: 'UTC'` ("Ingresos por Mes" sale "nov" en vez de "dic"). Sin corregir; requiere subir versión en `backend/package.json`.
+- Integration tests no ejecutados (se editaron 004, 006, 011, 012, 020). iOS y web sin probar. Pestañas Prospectos/Auditoría del dueño sin captura tras el último arreglo.
+- PR #224 (spec 013) sigue abierto, es de otro agente: no tocar.
+- `docs/analysis/UI_UX_REVIEW_HOME_PROFESOR.md` sin trackear y no es de esta sesión: no commitear sin preguntar.
+
+### Next Steps
+1. Ver qué pantallas señala el usuario como fuera del estándar y ajustarlas.
+2. Corregir el mes en analytics del backend (si lo pide).
+3. Desplegar (web/APK) si lo pide.
+4. Spec 009: marcar Done. Borrar `recent_activity_list.dart` de home (código muerto) si lo aprueba.
+
+### Critical Context
+- El emulador es compartido (`pgrep -fl "flutter_tools.* run"`); build `flutter build apk --debug --flavor dev -t lib/main_dev.dart` + `adb install -r`. Quedó con sesión de dueño; backend local en :3000; cuentas de prueba @tennis.test como en `mobile/integration_test` (009 documenta la contraseña de prueba).
+- El usuario quiere verlo en el emulador con cada perfil antes de darlo por hecho; los tests no bastan.
+
+### Model Summary
+- Diseño de vidrio e icono nuevo en toda la app, listas unificadas, todo mergeado.
+- Sin desplegar. Pendiente bug de mes en backend. Integration tests sin ejecutar.
+- Responder en español, corto y sencillo.
+
+### Handoff Context (paste into next session)
+Lee `AGENTS.md` y esta entrada. `main` en `9f05626c`; crear rama nueva antes de cambiar. No commit, push, merge ni deploy sin pedirlo. Componentes de lista: `mobile/lib/core/widgets/glass_list.dart`; referencia `my_bookings_screen.dart`. Anunciar costo antes de lanzar agentes; capturar en emulador lo que se cambie.
+
+---
+---
+
+## Handoff: 2026-12-30T02:02:56Z (auto-saved before compaction)
+
+### Compaction Metadata
+- Trigger: auto
+- Custom instructions: (none)
+- Transcript: /Users/fernando/.claude/projects/-Users-fernando-Developer-Apps-TenisManagment/760922bb-8a1d-4c48-92bd-bf76418e4e42.jsonl
+- CWD: /Users/fernando/Developer/Apps/TenisManagment
+
+### Last User Message (transcript tail)
+[Request interrupted by user]
+
+### Last Assistant Message (transcript tail)
+Si ese monto se escribió con punto alguna vez en producción, puede haber pagos mal registrados; puedo buscarlos si quiere. ¿Arreglo los cuatro puntos, empezando por el de los cobros?
+
+### Git Snapshot
+- Branch: main
+- Status:
+ M docs/handoff/HANDOFF.md
+?? docs/analysis/UI_UX_REVIEW_HOME_PROFESOR.md
+- Recent commits:
+9f05626c Merge pull request #231 from frpatino6/feature/listas-mismo-diseno
+38b0ec6b test: filas nuevas en integration tests de clubes
+ee753caa feat: mismo diseño en todas las listas, formato único de dinero y fechas y pantallas del profesor
+cdc3fd76 Merge pull request #230 from frpatino6/fix/reservas-canceladas
+1de667e9 fix: las reservas canceladas solo aparecen en el historial
+
+### Model Summary
+(TODO: fill after compaction — 8–12 bullets)
+
+### Handoff Context (paste into next session)
+(TODO: fill after compaction — 10–20 lines of concrete resume instructions)
+
+---
+---
+
+## Handoff: 2026-12-30T02:36:38Z (auto-saved before compaction)
+
+### Compaction Metadata
+- Trigger: auto
+- Custom instructions: (none)
+- Transcript: /Users/fernando/.claude/projects/-Users-fernando-Developer-Apps-TenisManagment/e54a7c07-8492-4ad3-b924-d1a1c187690d.jsonl
+- CWD: /Users/fernando/Developer/Apps/TenisManagment
+
+### Last User Message (transcript tail)
+si actualizó el handoff?
+
+### Last Assistant Message (transcript tail)
+Sí. Agregué una entrada nueva al final de [HANDOFF.md](docs/handoff/HANDOFF.md), con lo mergeado, lo pendiente y los siguientes pasos. Está guardada en tu equipo, pero sin commitear.
+
+### Git Snapshot
+- Branch: main
+- Status:
+ M docs/handoff/HANDOFF.md
+?? docs/analysis/UI_UX_REVIEW_HOME_PROFESOR.md
+- Recent commits:
+9f05626c Merge pull request #231 from frpatino6/feature/listas-mismo-diseno
+38b0ec6b test: filas nuevas en integration tests de clubes
+ee753caa feat: mismo diseño en todas las listas, formato único de dinero y fechas y pantallas del profesor
+cdc3fd76 Merge pull request #230 from frpatino6/fix/reservas-canceladas
+1de667e9 fix: las reservas canceladas solo aparecen en el historial
+
+### Model Summary
+- PR #229 (home alumno: cambio de centro, centro activo, refresco de reservas y horario) mergeado en main.
+- PR #230 (canceladas solo en historial) y #231 (mismo diseño en listas, formato de dinero y fechas, pantallas del profesor) mergeados.
+- Skill `flutter-mobile` instalada en `~/.claude/skills/flutter-mobile`.
+- Revisión UI/UX home profesor: `docs/analysis/UI_UX_REVIEW_HOME_PROFESOR.md`. Hecha antes de ver #231: revisar qué puntos siguen vigentes.
+- Revisión UI/UX home admin: `docs/analysis/UI_UX_REVIEW_HOME_ADMIN.md` (solo lectura de código, sin emulador).
+- Admin, principales: código del club cambia sin confirmar; error de métricas tapa toda la pantalla; "Reservas de hoy" cuenta canceladas; resumen de hoy no se refresca solo.
+- El usuario preguntó si la home del profesor está fuera del estándar de las demás e interrumpió; sin responder.
+- Sin cambios de código en estas revisiones; sin commit.
+
+### Handoff Context (paste into next session)
+Repo /Users/fernando/Developer/Apps/TenisManagment, rama main.
+Sin commitear: docs/handoff/HANDOFF.md y los dos informes de docs/analysis/ (profesor y admin).
+Pendiente de respuesta del usuario: ¿arreglar los 4 puntos principales de la home del admin?
+Si acepta: rama nueva desde origin/main, delegar a flutter-implementer (sonnet, anunciar costo), con tests.
+El punto de "Reservas de hoy" toca backend (GetDaySummaryUseCase.ts) y exige subir versión antes de desplegar.
+Profesor: antes de arreglar, contrastar el informe con el código actual (posterior a #231). Lo más urgente era el monto "50.000" guardado como $50.
+No hacer commit, push ni merge sin que lo pida.
+
+---

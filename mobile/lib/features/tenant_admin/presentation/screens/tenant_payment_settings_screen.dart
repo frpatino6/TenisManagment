@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/utils/friendly_error_message.dart';
 import '../../../../core/widgets/error_widget.dart';
@@ -134,7 +133,7 @@ class _TenantPaymentSettingsScreenState
     return FrostedScaffold(
       title: Text(
         'Cobros en Línea',
-        style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w600),
+        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
       ),
       leading: IconButton(
         onPressed: () => context.pop(),
@@ -241,7 +240,7 @@ class _TenantPaymentSettingsScreenState
                     Expanded(
                       child: Text(
                         _errorMessage!,
-                        style: GoogleFonts.inter(
+                        style: TextStyle(
                           fontSize: 13,
                           color: colorScheme.error,
                         ),
@@ -322,7 +321,7 @@ class _TenantPaymentSettingsScreenState
                 children: [
                   Text(
                     settings.statusLabel,
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: colorScheme.onSurface,
@@ -335,7 +334,7 @@ class _TenantPaymentSettingsScreenState
                               ? 'Llaves guardadas en modo de pruebas'
                               : 'Llaves guardadas en modo de producción')
                         : 'Aún no hay llaves de Wompi guardadas',
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
                       fontSize: 13,
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -362,7 +361,7 @@ class _TenantPaymentSettingsScreenState
       child: SwitchListTile(
         title: Text(
           title,
-          style: GoogleFonts.inter(
+          style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w600,
             color: onChanged == null
@@ -372,10 +371,7 @@ class _TenantPaymentSettingsScreenState
         ),
         subtitle: Text(
           subtitle,
-          style: GoogleFonts.inter(
-            fontSize: 12,
-            color: colorScheme.onSurfaceVariant,
-          ),
+          style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
         ),
         value: value,
         onChanged: onChanged,
@@ -393,7 +389,7 @@ class _TenantPaymentSettingsScreenState
       controller: controller,
       autocorrect: false,
       enableSuggestions: false,
-      style: GoogleFonts.inter(fontSize: 15),
+      style: TextStyle(fontSize: 15),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
@@ -419,7 +415,7 @@ class _TenantPaymentSettingsScreenState
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: colorScheme.onSurface,
@@ -428,7 +424,7 @@ class _TenantPaymentSettingsScreenState
                 const Gap(4),
                 Text(
                   message,
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 12,
                     color: colorScheme.onSurfaceVariant,
                   ),

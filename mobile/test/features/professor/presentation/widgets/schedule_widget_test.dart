@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
+import 'package:tennis_management/core/widgets/glass_list.dart';
 import 'package:tennis_management/features/professor/presentation/widgets/schedule_widget.dart';
 import 'package:tennis_management/features/professor/presentation/providers/professor_provider.dart';
 import 'package:tennis_management/features/professor/domain/models/class_schedule_model.dart';
@@ -146,6 +147,30 @@ void main() {
       expect(find.byTooltip('Cancelar reserva'), findsOneWidget);
 
       container.dispose();
+    });
+
+    testWidgets('lists the class with its time block and value', (
+      tester,
+    ) async {
+      final now = DateTime.now();
+      final container = ProviderContainer(
+        overrides: [
+          scheduleByDateProvider(
+            DateTime(now.year, now.month, now.day),
+          ).overrideWith((ref) async => [buildClass()]),
+          currentTenantProvider.overrideWith(
+            (ref) async => buildTenant(tenantActive: true),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await pumpWithTenant(tester, container);
+
+      expect(find.byType(GlassListRow), findsOneWidget);
+      expect(find.byType(GlassListTimeBlock), findsOneWidget);
+      expect(find.text('\$50.000'), findsOneWidget);
+      expect(find.text('Confirmada'), findsOneWidget);
     });
 
     testWidgets('reports the failure when completing a class fails', (

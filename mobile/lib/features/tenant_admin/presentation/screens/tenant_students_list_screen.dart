@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/widgets/error_widget.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/utils/currency_utils.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../../domain/models/tenant_student_model.dart';
 import '../providers/tenant_admin_provider.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
@@ -71,38 +72,45 @@ class _TenantStudentsListScreenState
 
               return Column(
                 children: [
-                  FrostedSurface(
-                    margin: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Mostrando ${students.length} de ${pagination.total} estudiantes',
-                            style: theme.textTheme.bodySmall,
+                  Expanded(
+                    child: CustomScrollView(
+                      slivers: [
+                        SliverToBoxAdapter(
+                          child: FrostedSurface(
+                            margin: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                            padding: const EdgeInsets.all(12),
+                            child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              spacing: 8,
+                              children: [
+                                Text(
+                                  'Mostrando ${students.length} de ${pagination.total} estudiantes',
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                                Text(
+                                  'Página ${pagination.page} / ${pagination.pages}',
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                        const Gap(8),
-                        Text(
-                          'Página ${pagination.page} / ${pagination.pages}',
-                          style: theme.textTheme.bodySmall,
+                        GlassSliverList(
+                          itemCount: students.length,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemBuilder: (context, index) =>
+                              _buildStudentCard(context, students[index]),
                         ),
                       ],
                     ),
                   ),
-                  Expanded(
-                    child: ListView.builder(
-                      itemCount: students.length,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemBuilder: (context, index) {
-                        return _buildStudentCard(context, students[index]);
-                      },
-                    ),
+                  SafeArea(
+                    top: false,
+                    child: _buildPaginationActions(context, pagination),
                   ),
-                  _buildPaginationActions(context, pagination),
                 ],
               );
             },
@@ -150,68 +158,26 @@ class _TenantStudentsListScreenState
 
   Widget _buildStudentCard(BuildContext context, TenantStudentModel student) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: colorScheme.primaryContainer,
-          child: Text(
-            student.name.isNotEmpty ? student.name[0].toUpperCase() : '?',
-            style: TextStyle(color: colorScheme.onPrimaryContainer),
-          ),
-        ),
-        title: Text(
-          student.name,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(student.email),
-            const Gap(4),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: student.balance >= 0
-                        ? Colors.green.withValues(alpha: 0.1)
-                        : Colors.red.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    'Balance: ${CurrencyUtils.format(student.balance)}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: tenantStatusTone(
-                        context,
-                        student.balance >= 0 ? Colors.green : Colors.red,
-                      ),
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                Text(
-                  membershipLabel(student.membershipType),
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ],
-        ),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () {
-          context.push('/tenant-admin-home/students/${student.id}');
-        },
+    return GlassListRow(
+      leading: GlassListAvatarBlock(
+        initials: student.name.isNotEmpty ? student.name[0].toUpperCase() : '?',
       ),
+      title: student.name,
+      subtitles: [student.email, membershipLabel(student.membershipType)],
+      status: Text(
+        'Balance: ${CurrencyUtils.format(student.balance)}',
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: tenantStatusTone(
+            context,
+            student.balance >= 0 ? Colors.green : Colors.red,
+          ),
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      onTap: () {
+        context.push('/tenant-admin-home/students/${student.id}');
+      },
     );
   }
 

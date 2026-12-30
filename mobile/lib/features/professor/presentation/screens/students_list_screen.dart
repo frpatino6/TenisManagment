@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../../../core/constants/timeouts.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../providers/students_provider.dart';
 import '../widgets/student_card.dart';
 
@@ -86,20 +88,27 @@ class _StudentsListScreenState extends ConsumerState<StudentsListScreen> {
                     onRefresh: () async {
                       ref.invalidate(studentsListProvider);
                     },
-                    child: ListView.builder(
-                      itemCount: filteredStudents.length,
-                      itemBuilder: (context, index) {
-                        final student = filteredStudents[index];
-                        return StudentCard(
-                          key: ValueKey('student_${student.id}_$index'),
-                          student: student,
-                          onTap: () {
-                            context.push('/student-profile/${student.id}');
+                    child: CustomScrollView(
+                      scrollCacheExtent: const ScrollCacheExtent.pixels(500),
+                      slivers: [
+                        GlassSliverList(
+                          title: 'Estudiantes',
+                          detail: filteredStudents.length == 1
+                              ? '1 estudiante'
+                              : '${filteredStudents.length} estudiantes',
+                          itemCount: filteredStudents.length,
+                          itemBuilder: (context, index) {
+                            final student = filteredStudents[index];
+                            return StudentCard(
+                              key: ValueKey('student_${student.id}_$index'),
+                              student: student,
+                              onTap: () {
+                                context.push('/student-profile/${student.id}');
+                              },
+                            );
                           },
-                        );
-                      },
-
-                      cacheExtent: 500,
+                        ),
+                      ],
                     ),
                   );
                 },

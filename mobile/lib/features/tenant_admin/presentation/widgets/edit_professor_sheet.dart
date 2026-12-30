@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import '../../domain/models/tenant_professor_model.dart';
@@ -118,10 +117,7 @@ class _EditProfessorSheetState extends ConsumerState<EditProfessorSheet> {
                 children: [
                   Text(
                     'Editar Perfil',
-                    style: GoogleFonts.outfit(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
                   ),
                   IconButton(
                     onPressed: () => context.pop(),

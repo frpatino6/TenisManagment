@@ -33,9 +33,7 @@ class AppStrings {
   static const String success = 'Éxito';
   static const String error = 'Error';
   static const String understood = 'Entendido';
-  static const String filterByStatus = 'Filtrar por estado';
   static const String mySchedulesTitle = 'Mis Horarios';
-  static const String allSchedules = 'Todos los Horarios';
 
   // ============================================
   // Authentication

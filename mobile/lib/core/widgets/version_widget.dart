@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 class VersionWidget extends StatefulWidget {
@@ -30,7 +29,7 @@ class _VersionWidgetState extends State<VersionWidget> {
 
     final textStyle =
         widget.textStyle ??
-        GoogleFonts.inter(
+        TextStyle(
           fontSize: 12,
           color: widget.textColor ?? colorScheme.onSurfaceVariant,
           fontWeight: FontWeight.w400,

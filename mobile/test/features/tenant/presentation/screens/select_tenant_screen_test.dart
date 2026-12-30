@@ -6,6 +6,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:tennis_management/core/providers/tenant_provider.dart';
 import 'package:tennis_management/core/services/tenant_service.dart' as core;
 import 'package:tennis_management/core/widgets/frosted_scaffold.dart';
+import 'package:tennis_management/core/widgets/glass_list.dart';
 import 'package:tennis_management/features/auth/domain/models/user_model.dart';
 import 'package:tennis_management/features/auth/presentation/providers/auth_provider.dart';
 import 'package:tennis_management/features/preferences/presentation/providers/preferences_provider.dart';
@@ -19,6 +20,15 @@ import '../../../../helpers/large_text.dart';
 class MockTenantService extends Mock implements TenantService {}
 
 class MockCoreTenantService extends Mock implements core.TenantService {}
+
+class FakeTenantId extends CurrentTenantIdNotifier {
+  FakeTenantId(this.id);
+
+  final String id;
+
+  @override
+  String? build() => id;
+}
 
 class FakeAuthNotifier extends AuthNotifier {
   int signOutCalls = 0;
@@ -48,10 +58,14 @@ void main() {
     when(() => coreService.setTenant(any())).thenAnswer((_) async => true);
   });
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester, {String? currentTenantId}) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          if (currentTenantId != null)
+            currentTenantIdProvider.overrideWith(
+              () => FakeTenantId(currentTenantId),
+            ),
           tenantDomainServiceProvider.overrideWithValue(service),
           tenantServiceProvider.overrideWithValue(coreService),
           favoriteTenantsProvider.overrideWithValue(const []),
@@ -271,7 +285,8 @@ void main() {
           );
 
           expect(tester.takeException(), isNull);
-          expect(find.byType(FrostedSurface), findsAtLeastNWidgets(2));
+          expect(find.byType(FrostedSurface), findsAtLeastNWidgets(1));
+          expect(find.byType(GlassListRow), findsAtLeastNWidgets(1));
         },
       );
     }
@@ -329,5 +344,38 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Reintentar'), findsOneWidget);
     });
+  });
+
+  testWidgets('el campo de código ocupa todo el ancho del buscador', (
+    tester,
+  ) async {
+    when(() => service.getAvailableTenants()).thenAnswer((_) async => []);
+
+    await pump(tester);
+
+    final fields = find.byType(TextField);
+    expect(
+      tester.getSize(fields.at(1)).width,
+      tester.getSize(fields.at(0)).width,
+    );
+  });
+
+  testWidgets('el resaltado del club elegido queda dentro del panel', (
+    tester,
+  ) async {
+    when(() => service.getAvailableTenants()).thenAnswer(
+      (_) async => [
+        TenantModel(id: 't1', name: 'Club Uno', slug: 'uno', isActive: true),
+      ],
+    );
+
+    await pump(tester, currentTenantId: 't1');
+
+    final highlight = tester.widget<Material>(
+      find
+          .ancestor(of: find.text('Club Uno'), matching: find.byType(Material))
+          .at(0),
+    );
+    expect(highlight.borderRadius, isNotNull);
   });
 }

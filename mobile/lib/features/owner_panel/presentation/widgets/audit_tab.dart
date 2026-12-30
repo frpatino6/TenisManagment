@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/widgets/frosted_panel.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../providers/owner_panel_providers.dart';
 import 'panel_states.dart';
 
@@ -10,7 +10,6 @@ class AuditTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final audit = ref.watch(ownerAuditProvider);
-    final theme = Theme.of(context);
 
     return audit.when(
       loading: () => const PanelLoading(),
@@ -25,37 +24,43 @@ class AuditTab extends ConsumerWidget {
             message: 'Aún no hay acciones registradas',
           );
         }
-        return ListView.separated(
-          padding: const EdgeInsets.all(16),
-          itemCount: page.items.length + (page.hasMore ? 1 : 0),
-          separatorBuilder: (_, _) => const SizedBox(height: 12),
-          itemBuilder: (context, index) {
-            if (index == page.items.length) {
-              return PanelLoadMore(
-                onPressed: () async {
-                  try {
-                    await ref.read(ownerAuditProvider.notifier).loadMore();
-                  } catch (error) {
-                    if (context.mounted) showPanelError(context, error);
-                  }
-                },
-              );
-            }
-            final entry = page.items[index];
-            return FrostedPanel(
-              child: ListTile(
-                title: Text(
-                  entry.targetName == null
+        return CustomScrollView(
+          slivers: [
+            GlassSliverList(
+              title: 'Historial',
+              detail: page.hasMore
+                  ? '${page.items.length} cargadas'
+                  : page.items.length == 1
+                  ? '1 acción'
+                  : '${page.items.length} acciones',
+              itemCount: page.items.length,
+              itemBuilder: (context, index) {
+                final entry = page.items[index];
+                return GlassListRow(
+                  leading: const GlassListIconBlock(icon: Icons.history),
+                  title: entry.targetName == null
                       ? entry.actionLabel
                       : '${entry.actionLabel}: ${entry.targetName}',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: FrostedInk.of(context).ink,
+                  subtitles: [formatPanelDateTime(entry.createdAt)],
+                );
+              },
+            ),
+            if (page.hasMore)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                sliver: SliverToBoxAdapter(
+                  child: PanelLoadMore(
+                    onPressed: () async {
+                      try {
+                        await ref.read(ownerAuditProvider.notifier).loadMore();
+                      } catch (error) {
+                        if (context.mounted) showPanelError(context, error);
+                      }
+                    },
                   ),
                 ),
-                subtitle: Text(formatPanelDateTime(entry.createdAt)),
               ),
-            );
-          },
+          ],
         );
       },
     );

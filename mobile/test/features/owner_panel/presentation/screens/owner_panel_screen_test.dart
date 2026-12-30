@@ -5,6 +5,7 @@ import 'package:tennis_management/features/owner_panel/domain/models/owner_model
 import 'package:tennis_management/features/owner_panel/presentation/providers/owner_panel_providers.dart';
 import 'package:tennis_management/features/owner_panel/presentation/screens/owner_panel_screen.dart';
 import '../../fake_owner_panel_repository.dart';
+import '../../../../helpers/large_text.dart';
 
 Future<FakeOwnerPanelRepository> pump(
   WidgetTester tester, {
@@ -135,5 +136,103 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Club desactivado: Club Uno'), findsOneWidget);
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('las listas caben con letra grande en ${brightness.name}', (
+      tester,
+    ) async {
+      useSmallPhone(tester);
+      final repository = FakeOwnerPanelRepository()
+        ..total = 40
+        ..tenants = [
+          const OwnerTenant(
+            id: 't1',
+            name: 'Club Deportivo Central del Norte',
+            isActive: false,
+          ),
+        ]
+        ..leads = [
+          const OwnerLead(
+            id: 'l1',
+            clubName: 'Club Deportivo Nuevo del Sur',
+            contactName: 'Maximiliano Rodríguez',
+            email: 'maximiliano.rodriguez@example.com',
+            phone: '3001234567',
+            status: LeadStatus.contactado,
+          ),
+        ]
+        ..audit = [
+          AuditEntry(
+            id: 'a1',
+            action: 'tenant.deactivated',
+            targetId: 't1',
+            targetName: 'Club Deportivo Central del Norte',
+            createdAt: DateTime(2026, 1, 2, 3, 4),
+          ),
+        ];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ownerPanelRepositoryProvider.overrideWithValue(repository),
+          ],
+          child: largeTextApp(const OwnerPanelScreen(), brightness),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('tenant_switch_t1')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      for (final (tab, finder) in [
+        ('Prospectos', find.byKey(const Key('lead_status_l1'))),
+        ('Auditoría', find.textContaining('Club desactivado')),
+      ]) {
+        await tester.ensureVisible(find.text(tab));
+        await tester.tap(find.text(tab));
+        await tester.pumpAndSettle();
+        expect(finder, findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Cargar más'),
+          100,
+          scrollable: find
+              .descendant(
+                of: find.byType(CustomScrollView),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
+
+  testWidgets('las cuatro pestañas caben en un teléfono pequeño', (
+    tester,
+  ) async {
+    useSmallPhone(tester);
+    await pump(tester);
+    await tester.pumpAndSettle();
+
+    for (final label in ['Clubes', 'Prospectos', 'Métricas', 'Auditoría']) {
+      expect(tester.getTopLeft(find.text(label)).dx, greaterThanOrEqualTo(0));
+      expect(tester.getTopRight(find.text(label)).dx, lessThanOrEqualTo(360));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('clubes muestra título, contador y oculta el alta sin fecha', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      setup: (r) => r.tenants = [
+        const OwnerTenant(id: 't1', name: 'Club Uno', isActive: true),
+      ],
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Clubes registrados'), findsOneWidget);
+    expect(find.text('1 club'), findsOneWidget);
+    expect(find.textContaining('Alta'), findsNothing);
   });
 }

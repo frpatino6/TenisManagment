@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:gap/gap.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/utils/currency_utils.dart';
+import '../../../../core/widgets/frosted_group_panel.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../widgets/schedule_status_colors.dart';
 import '../../domain/repositories/pricing_repository.dart';
 import '../../infrastructure/repositories/pricing_repository_impl.dart';
@@ -125,20 +127,19 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
       builder: (context) => AlertDialog(
         title: Text(
           'Restablecer Precios',
-          style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+          style: TextStyle(fontWeight: FontWeight.w600),
         ),
         content: Text(
           '¿Deseas restablecer tus precios a los valores base del sistema?',
-          style: GoogleFonts.inter(),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: Text('Cancelar', style: GoogleFonts.inter()),
+            child: Text('Cancelar'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text('Restablecer', style: GoogleFonts.inter()),
+            child: Text('Restablecer'),
           ),
         ],
       ),
@@ -190,12 +191,9 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
   @override
   Widget build(BuildContext context) {
     return FrostedScaffold(
-      title: FittedBox(
+      title: const FittedBox(
         fit: BoxFit.scaleDown,
-        child: Text(
-          'Configurar Precios',
-          style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-        ),
+        child: Text('Configurar Precios'),
       ),
       actions: [
         if (_pricingData?.hasCustomPricing == true)
@@ -215,190 +213,136 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-            child: FrostedSurface(
-              padding: const EdgeInsets.all(16),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (_pricingData != null) ...[
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: colorScheme.primaryContainer.withValues(
-                            alpha: 0.3,
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_pricingData != null) ...[
+                    GlassListPanel(
+                      rows: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
                           ),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: colorScheme.primary.withValues(alpha: 0.3),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.info_outline,
-                              color: colorScheme.primary,
-                            ),
-                            const Gap(12),
-                            Expanded(
-                              child: Text(
-                                _pricingData!.hasCustomPricing
-                                    ? 'Estás usando precios personalizados. Puedes restablecerlos a los valores base usando el botón de arriba.'
-                                    : 'Estás usando los precios base del sistema. Personalízalos según tu experiencia.',
-                                style: GoogleFonts.inter(
-                                  fontSize: 14,
-                                  color: colorScheme.onSurfaceVariant,
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.info_outline,
+                                color: colorScheme.primary,
+                              ),
+                              const Gap(12),
+                              Expanded(
+                                child: Text(
+                                  _pricingData!.hasCustomPricing
+                                      ? 'Estás usando precios personalizados. Puedes restablecerlos a los valores base usando el botón de arriba.'
+                                      : 'Estás usando los precios base del sistema. Personalízalos según tu experiencia.',
+                                  style: Theme.of(context).textTheme.bodyMedium,
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Gap(24),
-                    ],
-
-                    Text(
-                      'Clase Individual',
-                      style: GoogleFonts.inter(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const Gap(8),
-                    TextFormField(
-                      controller: _individualController,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: InputDecoration(
-                        labelText: 'Precio por hora',
-                        prefixText: '\$ ',
-                        suffixText: 'COP',
-                        hintText:
-                            _pricingData?.basePricing.individualClass
-                                .toStringAsFixed(0) ??
-                            '50000',
-                        border: const OutlineInputBorder(),
-                        labelStyle: GoogleFonts.inter(),
-                        hintStyle: GoogleFonts.inter(),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Ingresa un precio';
-                        }
-                        final price = double.tryParse(value);
-                        if (price == null || price < 0) {
-                          return 'Precio inválido';
-                        }
-                        return null;
-                      },
-                    ),
-                    const Gap(24),
-
-                    Text(
-                      'Clase Grupal',
-                      style: GoogleFonts.inter(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const Gap(8),
-                    TextFormField(
-                      controller: _groupController,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: InputDecoration(
-                        labelText: 'Precio por hora',
-                        prefixText: '\$ ',
-                        suffixText: 'COP',
-                        hintText:
-                            _pricingData?.basePricing.groupClass
-                                .toStringAsFixed(0) ??
-                            '35000',
-                        border: const OutlineInputBorder(),
-                        labelStyle: GoogleFonts.inter(),
-                        hintStyle: GoogleFonts.inter(),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Ingresa un precio';
-                        }
-                        final price = double.tryParse(value);
-                        if (price == null || price < 0) {
-                          return 'Precio inválido';
-                        }
-                        return null;
-                      },
-                    ),
-                    const Gap(24),
-
-                    Text(
-                      'Alquiler de Cancha',
-                      style: GoogleFonts.inter(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const Gap(8),
-                    TextFormField(
-                      controller: _courtController,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: InputDecoration(
-                        labelText: 'Precio por hora',
-                        prefixText: '\$ ',
-                        suffixText: 'COP',
-                        hintText:
-                            _pricingData?.basePricing.courtRental
-                                .toStringAsFixed(0) ??
-                            '25000',
-                        border: const OutlineInputBorder(),
-                        labelStyle: GoogleFonts.inter(),
-                        hintStyle: GoogleFonts.inter(),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Ingresa un precio';
-                        }
-                        final price = double.tryParse(value);
-                        if (price == null || price < 0) {
-                          return 'Precio inválido';
-                        }
-                        return null;
-                      },
-                    ),
-                    const Gap(32),
-
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: FilledButton.icon(
-                        onPressed: _isSaving ? null : _savePricing,
-                        icon: _isSaving
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.save),
-                        label: Text(
-                          _isSaving ? 'Guardando...' : 'Guardar Precios',
-                          style: GoogleFonts.inter(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                            ],
                           ),
                         ),
+                      ],
+                    ),
+                    const Gap(16),
+                  ],
+                  _buildPriceSection(
+                    context,
+                    'Clase Individual',
+                    _individualController,
+                    _pricingData?.basePricing.individualClass.toStringAsFixed(
+                          0,
+                        ) ??
+                        '50000',
+                  ),
+                  const Gap(16),
+                  _buildPriceSection(
+                    context,
+                    'Clase Grupal',
+                    _groupController,
+                    _pricingData?.basePricing.groupClass.toStringAsFixed(0) ??
+                        '35000',
+                  ),
+                  const Gap(16),
+                  _buildPriceSection(
+                    context,
+                    'Alquiler de Cancha',
+                    _courtController,
+                    _pricingData?.basePricing.courtRental.toStringAsFixed(0) ??
+                        '25000',
+                  ),
+                  const Gap(24),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 50),
+                    child: FilledButton.icon(
+                      onPressed: _isSaving ? null : _savePricing,
+                      icon: _isSaving
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.save),
+                      label: Text(
+                        _isSaving ? 'Guardando...' : 'Guardar Precios',
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           );
         },
       ),
+    );
+  }
+
+  Widget _buildPriceSection(
+    BuildContext context,
+    String title,
+    TextEditingController controller,
+    String hint,
+  ) {
+    return FrostedGroupPanel(
+      title: title,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: ValueListenableBuilder<TextEditingValue>(
+            valueListenable: controller,
+            builder: (context, value, _) {
+              final price = double.tryParse(value.text);
+
+              return TextFormField(
+                controller: controller,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: InputDecoration(
+                  labelText: 'Precio por hora',
+                  prefixText: '\$ ',
+                  suffixText: 'COP',
+                  hintText: hint,
+                  helperText: price == null
+                      ? null
+                      : CurrencyUtils.format(price),
+                ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Ingresa un precio';
+                  }
+                  final price = double.tryParse(value);
+                  if (price == null || price < 0) {
+                    return 'Precio inválido';
+                  }
+                  return null;
+                },
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

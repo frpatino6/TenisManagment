@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../../payment/presentation/widgets/payment_dialog.dart';
@@ -96,10 +95,7 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
     ref.watch(currentTenantProvider);
 
     return FrostedScaffold(
-      title: Text(
-        'Mi Balance',
-        style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-      ),
+      title: Text('Mi Balance', style: TextStyle(fontWeight: FontWeight.w600)),
       actions: [
         IconButton(
           icon: const Icon(Icons.refresh),
@@ -150,7 +146,7 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
                         const Gap(20),
                         Text(
                           'Actualizando saldo...',
-                          style: GoogleFonts.outfit(
+                          style: TextStyle(
                             color: Colors.white,
                             fontSize: 18,
                             fontWeight: FontWeight.w500,
@@ -159,10 +155,7 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
                         const Gap(8),
                         Text(
                           'Estamos sincronizando con el servidor',
-                          style: GoogleFonts.outfit(
-                            color: Colors.white70,
-                            fontSize: 14,
-                          ),
+                          style: TextStyle(color: Colors.white70, fontSize: 14),
                         ),
                       ],
                     ),
@@ -384,7 +377,7 @@ class _MyBalanceScreenState extends ConsumerState<MyBalanceScreen> {
                   ),
                   child: Text(
                     'Tienes ${CurrencyUtils.format(availableBalance)} a favor que cubren parte de tu deuda.',
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
                       color: colorScheme.onPrimaryContainer,
                       fontSize: 12,
                       fontWeight: FontWeight.w500,

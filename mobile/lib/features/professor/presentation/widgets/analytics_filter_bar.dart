@@ -37,14 +37,15 @@ class AnalyticsFilterBar extends StatelessWidget {
               children: [
                 Icon(Icons.filter_list, color: colorScheme.primary, size: 20),
                 const Gap(8),
-                Text(
-                  'Filtros',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.onSurface,
+                Expanded(
+                  child: Text(
+                    'Filtros',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: colorScheme.onSurface,
+                    ),
                   ),
                 ),
-                const Spacer(),
                 if (onRefresh != null)
                   IconButton(
                     onPressed: onRefresh,

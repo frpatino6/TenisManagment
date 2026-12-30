@@ -11,6 +11,7 @@ import '../../domain/models/tenant_model.dart';
 import '../../../preferences/presentation/providers/preferences_provider.dart';
 import '../../../../core/widgets/web_image.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../widgets/tenant_directory_section.dart';
 import '../../../preferences/domain/models/user_preferences_model.dart';
 
@@ -320,7 +321,6 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
   }
 
   Widget _buildSearch(BuildContext context) {
-    final isLargeText = MediaQuery.textScalerOf(context).scale(14) > 16;
     final codeField = TextField(
       controller: _codeController,
       textCapitalization: TextCapitalization.characters,
@@ -359,18 +359,9 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
           onChanged: _filterTenants,
         ),
         const SizedBox(height: 12),
-        if (isLargeText) ...[
-          codeField,
-          const SizedBox(height: 8),
-          joinButton,
-        ] else
-          Row(
-            children: [
-              Expanded(child: codeField),
-              const SizedBox(width: 8),
-              joinButton,
-            ],
-          ),
+        codeField,
+        const SizedBox(height: 8),
+        joinButton,
       ],
     );
   }
@@ -442,95 +433,104 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
         ),
       ]);
     }
-    return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      sliver: SliverList.builder(
-        itemCount: _filteredTenants.length + (_isSearching ? 0 : 1),
-        itemBuilder: (context, index) {
-          if (index == _filteredTenants.length) {
-            return TenantDirectorySection(
-              onJoined: _selectJoinedTenant,
-              hasLinkedClubs: true,
-              excludeIds: _allTenants.map((t) => t.id).toSet(),
+    return SliverMainAxisGroup(
+      slivers: [
+        GlassSliverList(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          itemCount: _filteredTenants.length,
+          itemBuilder: (context, index) {
+            final tenant = _filteredTenants[index];
+            return _buildTenantRow(
+              context,
+              tenant,
+              isSelected: currentTenantId == tenant.id,
+              isFavorite: favoriteTenants.any((t) => t.id == tenant.id),
             );
-          }
-          final tenant = _filteredTenants[index];
-          final isSelected = currentTenantId == tenant.id;
-          final isFavorite = favoriteTenants.any((t) => t.id == tenant.id);
-
-          return FrostedSurface(
-            margin: const EdgeInsets.only(bottom: 12),
-            child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-              tileColor: isSelected ? colors.primaryContainer : null,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
+          },
+        ),
+        if (!_isSearching)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            sliver: SliverToBoxAdapter(
+              child: TenantDirectorySection(
+                onJoined: _selectJoinedTenant,
+                hasLinkedClubs: true,
+                excludeIds: _allTenants.map((t) => t.id).toSet(),
               ),
-              leading: CircleAvatar(
-                backgroundColor: colors.primary,
-                child: tenant.logo != null
-                    ? ClipOval(
-                        child: WebImage(
-                          imageUrl: tenant.logo!,
-                          width: 40,
-                          height: 40,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Icon(
-                              Icons.business,
-                              color: colors.onPrimary,
-                            );
-                          },
-                        ),
-                      )
-                    : Icon(Icons.business, color: colors.onPrimary),
-              ),
-              title: Text(
-                tenant.name,
-                style: TextStyle(
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                ),
-              ),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Código: ${tenant.slug}'),
-                  if (tenant.isSuspended)
-                    Text(
-                      AppStrings.clubSuspended,
-                      style: TextStyle(
-                        color: colors.error,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                ],
-              ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    icon: Icon(
-                      isFavorite ? Icons.favorite : Icons.favorite_border,
-                      color: isFavorite
-                          ? colors.error
-                          : colors.onSurfaceVariant,
-                      size: 24,
-                    ),
-                    onPressed: () => _toggleFavoriteTenant(tenant),
-                    tooltip: isFavorite
-                        ? 'Eliminar de favoritos'
-                        : 'Agregar a favoritos',
-                  ),
-                  if (isSelected)
-                    Icon(Icons.check_circle, color: colors.primary)
-                  else
-                    const Icon(Icons.chevron_right),
-                ],
-              ),
-              onTap: () => _selectTenant(tenant),
             ),
-          );
-        },
+          ),
+      ],
+    );
+  }
+
+  Widget _buildTenantRow(
+    BuildContext context,
+    TenantModel tenant, {
+    required bool isSelected,
+    required bool isFavorite,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    final fallback = Icon(Icons.business, color: colors.onPrimary);
+    final row = GlassListRow(
+      leading: Align(
+        alignment: AlignmentDirectional.topStart,
+        child: CircleAvatar(
+          backgroundColor: colors.primary,
+          child: tenant.logo != null
+              ? ClipOval(
+                  child: WebImage(
+                    imageUrl: tenant.logo!,
+                    width: 40,
+                    height: 40,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => fallback,
+                  ),
+                )
+              : fallback,
+        ),
+      ),
+      title: tenant.name,
+      subtitles: ['Código: ${tenant.slug}'],
+      status: tenant.isSuspended
+          ? const GlassListStatus(
+              icon: Icons.block,
+              label: AppStrings.clubSuspended,
+              isError: true,
+            )
+          : null,
+      onTap: () => _selectTenant(tenant),
+      onTapHint: 'seleccionar',
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            icon: Icon(
+              isFavorite ? Icons.favorite : Icons.favorite_border,
+              color: isFavorite ? colors.error : colors.onSurfaceVariant,
+              size: 24,
+            ),
+            onPressed: () => _toggleFavoriteTenant(tenant),
+            tooltip: isFavorite
+                ? 'Eliminar de favoritos'
+                : 'Agregar a favoritos',
+          ),
+          SizedBox(
+            height: 48,
+            child: isSelected
+                ? Icon(Icons.check_circle, color: colors.primary)
+                : const Icon(Icons.chevron_right),
+          ),
+        ],
+      ),
+    );
+    if (!isSelected) return row;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Material(
+        color: colors.primaryContainer,
+        borderRadius: const BorderRadius.all(Radius.circular(12)),
+        clipBehavior: Clip.antiAlias,
+        child: Semantics(selected: true, child: row),
       ),
     );
   }

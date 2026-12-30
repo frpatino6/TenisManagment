@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/widgets/frosted_group_panel.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../widgets/schedule_status_colors.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/constants/timeouts.dart';
@@ -74,291 +75,247 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
     final isSuspended = ref.watch(currentTenantSuspendedProvider);
 
     return FrostedScaffold(
-      title: FittedBox(
+      title: const FittedBox(
         fit: BoxFit.scaleDown,
-        child: Text(
-          AppStrings.createScheduleTitle,
-          style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-        ),
+        child: Text(AppStrings.createScheduleTitle),
       ),
       body: Builder(
         builder: (context) {
           final colorScheme = Theme.of(context).colorScheme;
+          final textTheme = Theme.of(context).textTheme;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-            child: FrostedSurface(
-              padding: const EdgeInsets.all(16),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (isSuspended) ...[
-                      const TenantSuspendedBanner(
-                        message: AppStrings.clubSuspendedActionsDisabled,
-                      ),
-                      const Gap(16),
-                    ],
-                    Center(
-                      child: Column(
-                        children: [
-                          Container(
-                            width: 80,
-                            height: 80,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: colorScheme.primaryContainer.withValues(
-                                alpha: 0.3,
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (isSuspended) ...[
+                    const TenantSuspendedBanner(
+                      message: AppStrings.clubSuspendedActionsDisabled,
+                    ),
+                    const Gap(16),
+                  ],
+                  FrostedGroupPanel(
+                    title: AppStrings.defineAvailability,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              AppStrings.studentsCanBookMessage,
+                              style: textTheme.bodyMedium,
+                            ),
+                            const Gap(24),
+
+                            Text(
+                              AppStrings.scheduleDate,
+                              style: textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
-                            child: Icon(
-                              Icons.event_available,
-                              size: 40,
-                              color: colorScheme.primary,
-                            ),
-                          ),
-                          const Gap(16),
-                          Text(
-                            AppStrings.defineAvailability,
-                            style: GoogleFonts.inter(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const Gap(8),
-                          Text(
-                            AppStrings.studentsCanBookMessage,
-                            style: GoogleFonts.inter(
-                              fontSize: 14,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const Gap(32),
-
-                    Text(
-                      AppStrings.scheduleDate,
-                      style: GoogleFonts.inter(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const Gap(12),
-                    InkWell(
-                      onTap: _selectDate,
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: colorScheme.outline),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.calendar_today,
-                              color: colorScheme.primary,
-                            ),
                             const Gap(12),
-                            Flexible(
-                              child: Text(
-                                DateFormat(
-                                  'EEEE, d MMMM yyyy',
-                                ).format(_selectedDate),
-                                style: GoogleFonts.inter(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w500,
+                            InkWell(
+                              onTap: _selectDate,
+                              borderRadius: BorderRadius.circular(12),
+                              child: Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  border: Border.all(
+                                    color: colorScheme.outline,
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.calendar_today,
+                                      color: colorScheme.primary,
+                                    ),
+                                    const Gap(12),
+                                    Flexible(
+                                      child: Text(
+                                        DateFormat(
+                                          "EEEE, d 'de' MMMM 'de' yyyy",
+                                          'es',
+                                        ).format(_selectedDate),
+                                        style: textTheme.bodyLarge,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
+
+                            const Gap(24),
+
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        AppStrings.startTime,
+                                        style: textTheme.titleSmall?.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      const Gap(12),
+                                      InkWell(
+                                        onTap: () => _selectTime(true),
+                                        borderRadius: BorderRadius.circular(12),
+                                        child: Container(
+                                          padding: const EdgeInsets.all(16),
+                                          decoration: BoxDecoration(
+                                            border: Border.all(
+                                              color: colorScheme.outline,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              Icon(
+                                                Icons.access_time,
+                                                color: colorScheme.primary,
+                                              ),
+                                              const Gap(8),
+                                              Flexible(
+                                                child: FittedBox(
+                                                  fit: BoxFit.scaleDown,
+                                                  child: Text(
+                                                    _startTime.format(context),
+                                                    style: textTheme.bodyLarge,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Gap(16),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        AppStrings.endTime,
+                                        style: textTheme.titleSmall?.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      const Gap(12),
+                                      InkWell(
+                                        onTap: () => _selectTime(false),
+                                        borderRadius: BorderRadius.circular(12),
+                                        child: Container(
+                                          padding: const EdgeInsets.all(16),
+                                          decoration: BoxDecoration(
+                                            border: Border.all(
+                                              color: colorScheme.outline,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              Icon(
+                                                Icons.access_time,
+                                                color: colorScheme.primary,
+                                              ),
+                                              const Gap(8),
+                                              Flexible(
+                                                child: FittedBox(
+                                                  fit: BoxFit.scaleDown,
+                                                  child: Text(
+                                                    _endTime.format(context),
+                                                    style: textTheme.bodyLarge,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const Gap(24),
+
+                            if (_isLoadingCourts)
+                              const Center(child: CircularProgressIndicator())
+                            else if (_courts.isNotEmpty)
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Cancha (opcional)',
+                                    style: textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const Gap(12),
+                                  DropdownButtonFormField<String>(
+                                    isExpanded: true,
+                                    decoration: const InputDecoration(),
+                                    initialValue: _selectedCourtId,
+                                    hint: Text(
+                                      'Seleccionar cancha',
+                                      style: TextStyle(
+                                        color: colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                    items: [
+                                      DropdownMenuItem<String>(
+                                        value: null,
+                                        child: Text('Cualquiera'),
+                                      ),
+                                      ..._courts.map(
+                                        (court) => DropdownMenuItem<String>(
+                                          value: court.id,
+                                          child: Text(court.name),
+                                        ),
+                                      ),
+                                    ],
+                                    onChanged: (value) {
+                                      setState(() {
+                                        _selectedCourtId = value;
+                                      });
+                                    },
+                                  ),
+                                  const Gap(24),
+                                ],
+                              ),
                           ],
                         ),
                       ),
-                    ),
-
-                    const Gap(24),
-
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                AppStrings.startTime,
-                                style: GoogleFonts.inter(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const Gap(12),
-                              InkWell(
-                                onTap: () => _selectTime(true),
-                                borderRadius: BorderRadius.circular(12),
-                                child: Container(
-                                  padding: const EdgeInsets.all(16),
-                                  decoration: BoxDecoration(
-                                    border: Border.all(
-                                      color: colorScheme.outline,
-                                    ),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(
-                                        Icons.access_time,
-                                        color: colorScheme.primary,
-                                      ),
-                                      const Gap(8),
-                                      Flexible(
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(
-                                            _startTime.format(context),
-                                            style: GoogleFonts.inter(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                    ],
+                  ),
+                  const Gap(16),
+                  GlassListPanel(
+                    rows: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
                         ),
-                        const Gap(16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                AppStrings.endTime,
-                                style: GoogleFonts.inter(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const Gap(12),
-                              InkWell(
-                                onTap: () => _selectTime(false),
-                                borderRadius: BorderRadius.circular(12),
-                                child: Container(
-                                  padding: const EdgeInsets.all(16),
-                                  decoration: BoxDecoration(
-                                    border: Border.all(
-                                      color: colorScheme.outline,
-                                    ),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(
-                                        Icons.access_time,
-                                        color: colorScheme.primary,
-                                      ),
-                                      const Gap(8),
-                                      Flexible(
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(
-                                            _endTime.format(context),
-                                            style: GoogleFonts.inter(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Gap(24),
-
-                    if (_isLoadingCourts)
-                      const Center(child: CircularProgressIndicator())
-                    else if (_courts.isNotEmpty)
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Cancha (opcional)',
-                            style: GoogleFonts.inter(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const Gap(12),
-                          DropdownButtonFormField<String>(
-                            decoration: InputDecoration(
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 16,
-                              ),
-                            ),
-                            initialValue: _selectedCourtId,
-                            hint: Text(
-                              'Seleccionar cancha',
-                              style: GoogleFonts.inter(
-                                color: colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                            items: [
-                              DropdownMenuItem<String>(
-                                value: null,
-                                child: Text(
-                                  'Cualquiera',
-                                  style: GoogleFonts.inter(),
-                                ),
-                              ),
-                              ..._courts.map(
-                                (court) => DropdownMenuItem<String>(
-                                  value: court.id,
-                                  child: Text(
-                                    court.name,
-                                    style: GoogleFonts.inter(),
-                                  ),
-                                ),
-                              ),
-                            ],
-                            onChanged: (value) {
-                              setState(() {
-                                _selectedCourtId = value;
-                              });
-                            },
-                          ),
-                          const Gap(24),
-                        ],
-                      ),
-
-                    Card(
-                      elevation: 0,
-                      color: colorScheme.primaryContainer.withValues(
-                        alpha: 0.3,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -373,8 +330,7 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
                                 Expanded(
                                   child: Text(
                                     AppStrings.generateAutomaticSchedules,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 16,
+                                    style: textTheme.titleSmall?.copyWith(
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -393,11 +349,7 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
                               const Gap(16),
                               Text(
                                 AppStrings.slotDuration,
-                                style: GoogleFonts.inter(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
+                                style: textTheme.bodyMedium,
                               ),
                               const Gap(8),
                               Wrap(
@@ -428,10 +380,7 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
                                     Expanded(
                                       child: Text(
                                         _getSlotGenerationInfo(),
-                                        style: GoogleFonts.inter(
-                                          fontSize: 12,
-                                          color: colorScheme.onSurfaceVariant,
-                                        ),
+                                        style: textTheme.bodySmall,
                                       ),
                                     ),
                                   ],
@@ -441,78 +390,45 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
                           ],
                         ),
                       ),
-                    ),
-
-                    const Gap(24),
-
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: colorScheme.primaryContainer.withValues(
-                          alpha: 0.3,
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: colorScheme.primary.withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.info_outline,
-                            color: colorScheme.primary,
-                            size: 20,
-                          ),
-                          const Gap(12),
-                          Expanded(
-                            child: Text(
-                              AppStrings.studentsCanChooseServiceMessage,
-                              style: GoogleFonts.inter(
-                                fontSize: 14,
-                                color: colorScheme.onSurfaceVariant,
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.info_outline,
+                              color: colorScheme.primary,
+                              size: 20,
+                            ),
+                            const Gap(12),
+                            Expanded(
+                              child: Text(
+                                AppStrings.studentsCanChooseServiceMessage,
+                                style: textTheme.bodyMedium,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const Gap(32),
-
-                    SizedBox(
-                      width: double.infinity,
-                      height: 56,
-                      child: FilledButton(
-                        onPressed: _isCreating || isSuspended
-                            ? null
-                            : _handleCreate,
-                        style: FilledButton.styleFrom(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                          ],
                         ),
-                        child: _isCreating
-                            ? const CircularProgressIndicator()
-                            : Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(Icons.check_circle),
-                                  const Gap(8),
-                                  Text(
-                                    AppStrings.createScheduleButton,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
                       ),
+                    ],
+                  ),
+                  const Gap(24),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 56),
+                    child: FilledButton.icon(
+                      onPressed: _isCreating || isSuspended
+                          ? null
+                          : _handleCreate,
+                      icon: _isCreating
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.check_circle),
+                      label: const Text(AppStrings.createScheduleButton),
                     ),
-
-                    const Gap(16),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           );
@@ -538,7 +454,7 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
       },
       selectedColor: colorScheme.primary,
       checkmarkColor: colorScheme.onPrimary,
-      labelStyle: GoogleFonts.inter(
+      labelStyle: TextStyle(
         fontWeight: FontWeight.w500,
         color: isSelected ? colorScheme.onPrimary : colorScheme.onSurface,
       ),
@@ -680,7 +596,6 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
                 isToday
                     ? AppStrings.cannotSelectPastHours
                     : AppStrings.endTimeMustBeAfterStartTime,
-                style: GoogleFonts.inter(),
               ),
               backgroundColor: ScheduleStatusColors.of(context).blocked,
             ),
@@ -719,10 +634,7 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
     if (selectedDateOnly.isBefore(today)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            AppStrings.cannotCreatePastDates,
-            style: GoogleFonts.inter(),
-          ),
+          content: Text(AppStrings.cannotCreatePastDates),
           backgroundColor: ScheduleStatusColors.of(context).error,
         ),
       );
@@ -756,10 +668,7 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
     if (selectedDateOnly == today && startDateTime.isBefore(nowUtc)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            AppStrings.cannotCreatePastHours,
-            style: GoogleFonts.inter(),
-          ),
+          content: Text(AppStrings.cannotCreatePastHours),
           backgroundColor: ScheduleStatusColors.of(context).error,
         ),
       );
@@ -770,10 +679,7 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
         endDateTime.isAtSameMomentAs(startDateTime)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            AppStrings.endTimeAfterStartTime,
-            style: GoogleFonts.inter(),
-          ),
+          content: Text(AppStrings.endTimeAfterStartTime),
           backgroundColor: ScheduleStatusColors.of(context).error,
         ),
       );
@@ -813,7 +719,6 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
             SnackBar(
               content: Text(
                 'No hay horarios futuros válidos para crear en el rango seleccionado.',
-                style: GoogleFonts.inter(),
               ),
               backgroundColor: ScheduleStatusColors.of(context).blocked,
             ),
@@ -847,7 +752,7 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
                   Expanded(
                     child: Text(
                       AppStrings.errorCreatingSchedules,
-                      style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+                      style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
                 ],
@@ -862,7 +767,6 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
                           padding: const EdgeInsets.only(bottom: 8),
                           child: Text(
                             e['message']?.toString() ?? 'Error desconocido',
-                            style: GoogleFonts.inter(),
                           ),
                         ),
                       )
@@ -872,10 +776,7 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  child: Text(
-                    AppStrings.understood,
-                    style: GoogleFonts.inter(),
-                  ),
+                  child: Text(AppStrings.understood),
                 ),
               ],
             ),
@@ -885,7 +786,6 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
             SnackBar(
               content: Text(
                 'Se crearon $createdCount horarios. ${errors.length} no se pudieron crear por conflictos.',
-                style: GoogleFonts.inter(),
               ),
               backgroundColor: ScheduleStatusColors.of(context).blocked,
               duration: Timeouts.snackbarError,
@@ -894,10 +794,7 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                '¡$createdCount horarios creados exitosamente!',
-                style: GoogleFonts.inter(),
-              ),
+              content: Text('¡$createdCount horarios creados exitosamente!'),
               backgroundColor: ScheduleStatusColors.of(context).available,
             ),
           );
@@ -934,22 +831,18 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
                   Expanded(
                     child: Text(
                       'Conflicto de Horarios',
-                      style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+                      style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
                 ],
               ),
               content: Text(
                 error['message']?.toString() ?? 'Error al crear horario',
-                style: GoogleFonts.inter(),
               ),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  child: Text(
-                    AppStrings.understood,
-                    style: GoogleFonts.inter(),
-                  ),
+                  child: Text(AppStrings.understood),
                 ),
               ],
             ),
@@ -961,10 +854,7 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                '¡Horario creado exitosamente!',
-                style: GoogleFonts.inter(),
-              ),
+              content: Text('¡Horario creado exitosamente!'),
               backgroundColor: ScheduleStatusColors.of(context).available,
             ),
           );
@@ -982,7 +872,7 @@ class _CreateScheduleScreenState extends ConsumerState<CreateScheduleScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(error.toString(), style: GoogleFonts.inter()),
+          content: Text(error.toString()),
           backgroundColor: ScheduleStatusColors.of(context).error,
         ),
       );

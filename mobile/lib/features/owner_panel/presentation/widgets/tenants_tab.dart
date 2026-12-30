@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/widgets/frosted_panel.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../../domain/models/owner_models.dart';
 import '../providers/owner_panel_providers.dart';
 import 'panel_states.dart';
@@ -122,39 +123,44 @@ class TenantsTab extends ConsumerWidget {
                   message: 'No hay clubes para mostrar',
                 );
               }
-              return ListView.separated(
-                padding: const EdgeInsets.all(16),
-                itemCount: items.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 12),
-                itemBuilder: (context, index) {
-                  final tenant = items[index];
-                  final statusColor = tenant.isActive ? ink.accent : ink.danger;
-                  return FrostedPanel(
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 6,
-                      ),
-                      title: Text(
-                        tenant.name,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: ink.ink,
+              return CustomScrollView(
+                slivers: [
+                  GlassSliverList(
+                    title: 'Clubes registrados',
+                    detail: items.length == 1
+                        ? '1 club'
+                        : '${items.length} clubes',
+                    itemCount: items.length,
+                    itemBuilder: (context, index) {
+                      final tenant = items[index];
+                      return GlassListRow(
+                        leading: const GlassListIconBlock(
+                          icon: Icons.store_outlined,
                         ),
-                      ),
-                      subtitle: Text(
-                        '${tenant.isActive ? 'Activo' : 'Inactivo'} · Alta ${formatPanelDate(tenant.createdAt)}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: statusColor,
+                        title: tenant.name,
+                        status: GlassListStatus(
+                          icon: tenant.isActive
+                              ? Icons.check_circle_outline
+                              : Icons.block,
+                          label: [
+                            tenant.isActive ? 'Activo' : 'Inactivo',
+                            if (tenant.createdAt != null)
+                              'Alta ${formatPanelDate(tenant.createdAt)}',
+                          ].join(' · '),
+                          isError: !tenant.isActive,
                         ),
-                      ),
-                      trailing: Switch(
-                        key: Key('tenant_switch_${tenant.id}'),
-                        value: tenant.isActive,
-                        onChanged: (_) => _toggle(context, ref, tenant),
-                      ),
-                    ),
-                  );
-                },
+                        trailing: Semantics(
+                          label: 'Acceso de ${tenant.name}',
+                          child: Switch(
+                            key: Key('tenant_switch_${tenant.id}'),
+                            value: tenant.isActive,
+                            onChanged: (_) => _toggle(context, ref, tenant),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
               );
             },
           ),

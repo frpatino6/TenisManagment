@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:tennis_management/core/utils/club_time.dart';
 import 'package:tennis_management/features/owner_panel/domain/models/owner_models.dart';
+import 'package:tennis_management/core/widgets/glass_list.dart';
 import 'helpers/e2e_api.dart';
 import 'helpers/e2e_ui.dart';
 
@@ -77,8 +78,8 @@ void main() {
     await tester.enterText(find.byKey(const Key('tenant_search')), clubName);
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await waitUntilGone(tester, find.text('Biosalud'));
-    await waitFor(tester, find.widgetWithText(ListTile, clubName));
-    expect(find.widgetWithText(ListTile, clubName), findsOneWidget);
+    await waitFor(tester, find.widgetWithText(GlassListRow, clubName));
+    expect(find.widgetWithText(GlassListRow, clubName), findsOneWidget);
     await shot(tester, '02-busqueda');
 
     final start = clubNow().add(const Duration(days: 40, minutes: 11));

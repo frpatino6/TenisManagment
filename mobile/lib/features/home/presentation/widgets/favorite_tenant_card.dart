@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/providers/tenant_provider.dart';
 import '../../../../core/widgets/frosted_panel.dart';
 import '../../../preferences/domain/models/user_preferences_model.dart';
@@ -92,7 +91,7 @@ class _FavoriteTenantCardState extends ConsumerState<FavoriteTenantCard> {
                           Flexible(
                             child: Text(
                               'Centro Favorito',
-                              style: GoogleFonts.inter(
+                              style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                                 color: FrostedInk.of(context).ink,
@@ -104,7 +103,7 @@ class _FavoriteTenantCardState extends ConsumerState<FavoriteTenantCard> {
                       const Gap(4),
                       Text(
                         tenant.name,
-                        style: GoogleFonts.inter(
+                        style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                           color: FrostedInk.of(context).ink,
@@ -112,7 +111,7 @@ class _FavoriteTenantCardState extends ConsumerState<FavoriteTenantCard> {
                       ),
                       Text(
                         tenant.slug,
-                        style: GoogleFonts.inter(
+                        style: TextStyle(
                           fontSize: 12,
                           color: FrostedInk.of(context).ink,
                         ),
@@ -130,7 +129,7 @@ class _FavoriteTenantCardState extends ConsumerState<FavoriteTenantCard> {
                 icon: const Icon(Icons.sports_tennis, size: 18),
                 label: Text(
                   'Reservar cancha',
-                  style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+                  style: TextStyle(fontWeight: FontWeight.w600),
                 ),
                 style: FrostedPanel.buttonStyle(context, emphasized: true),
               ),

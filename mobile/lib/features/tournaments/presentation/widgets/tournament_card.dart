@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/widgets/frosted_surface.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../../domain/models/tournament_model.dart';
 import 'tournament_badge.dart';
 
@@ -20,72 +20,57 @@ class TournamentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FrostedSurface(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      onTap: onTap,
-      child: Builder(builder: _buildContent),
-    );
-  }
-
-  Widget _buildContent(BuildContext context) {
     final theme = Theme.of(context);
     final (color, label) = _getStatusInfo(theme.colorScheme);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                tournament.name,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+    return GlassListRow(
+      leading: GlassListDateBlock(date: tournament.startDate),
+      title: tournament.name,
+      onTap: onTap,
+      trailing: const Padding(
+        padding: EdgeInsets.all(8),
+        child: Icon(Icons.chevron_right),
+      ),
+      status: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              TournamentBadge(label: label, color: color),
+              if (isEnrolled)
+                TournamentBadge(
+                  label: 'Ya inscrito',
+                  color: theme.colorScheme.primary,
+                  icon: Icons.check_circle,
                 ),
-              ),
+            ],
+          ),
+          if (tournament.description != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              tournament.description!,
+              style: theme.textTheme.bodySmall,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
-            const Icon(Icons.chevron_right),
           ],
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            TournamentBadge(label: label, color: color),
-            if (isEnrolled)
-              TournamentBadge(
-                label: 'Ya inscrito',
-                color: theme.colorScheme.primary,
-                icon: Icons.check_circle,
-              ),
-          ],
-        ),
-        if (tournament.description != null) ...[
           const SizedBox(height: 8),
-          Text(
-            tournament.description!,
-            style: theme.textTheme.bodyMedium,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+          Wrap(
+            spacing: 16,
+            runSpacing: 4,
+            children: [
+              _buildFact(context, Icons.calendar_today, _formatDateRange()),
+              _buildFact(
+                context,
+                Icons.people,
+                '${tournament.categories.length} ${tournament.categories.length == 1 ? 'categoría' : 'categorías'}',
+              ),
+            ],
           ),
         ],
-        const SizedBox(height: 12),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: 16,
-          runSpacing: 4,
-          children: [
-            _buildFact(context, Icons.calendar_today, _formatDateRange()),
-            _buildFact(
-              context,
-              Icons.people,
-              '${tournament.categories.length} ${tournament.categories.length == 1 ? 'categoría' : 'categorías'}',
-            ),
-          ],
-        ),
-      ],
+      ),
     );
   }
 

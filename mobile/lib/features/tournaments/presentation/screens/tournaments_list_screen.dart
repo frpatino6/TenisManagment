@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/widgets/frosted_scaffold.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/tournaments_provider.dart';
 import '../widgets/tournament_card.dart';
@@ -35,21 +36,25 @@ class TournamentsListScreen extends ConsumerWidget {
             onRefresh: () async {
               await ref.read(tournamentsProvider.notifier).refresh();
             },
-            child: ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-              itemCount: tournaments.length,
-              itemBuilder: (context, index) {
-                final tournament = tournaments[index];
-                final userId = ref.watch(currentUserProvider)?.id ?? '';
+            child: CustomScrollView(
+              slivers: [
+                GlassSliverList(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                  itemCount: tournaments.length,
+                  itemBuilder: (context, index) {
+                    final tournament = tournaments[index];
+                    final userId = ref.watch(currentUserProvider)?.id ?? '';
 
-                return TournamentCard(
-                  tournament: tournament,
-                  isEnrolled: tournament.isUserEnrolled(userId),
-                  onTap: () {
-                    context.push('/tournaments/${tournament.id}');
+                    return TournamentCard(
+                      tournament: tournament,
+                      isEnrolled: tournament.isUserEnrolled(userId),
+                      onTap: () {
+                        context.push('/tournaments/${tournament.id}');
+                      },
+                    );
                   },
-                );
-              },
+                ),
+              ],
             ),
           );
         },

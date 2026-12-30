@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tennis_management/core/widgets/glass_list.dart';
 import 'package:tennis_management/features/tenant_admin/presentation/widgets/tenant_booking_card.dart';
 import 'helpers/e2e_api.dart';
 import 'helpers/e2e_ui.dart';
@@ -58,13 +59,13 @@ void main() {
 
     final card = find.ancestor(
       of: find.text(_student),
-      matching: find.byType(Card),
+      matching: find.byType(GlassListRow),
     );
     if (card.evaluate().isEmpty) {
       debugPrint('READ $step tarjeta: el alumno no aparece');
     } else {
       final texts = textsIn(tester, card.first);
-      final total = money(texts[texts.indexOf('Deuda Total') - 1]);
+      final total = money(texts.last);
       final balance = after(texts, 'Balance');
       final pending = after(texts, 'Pendientes');
       debugPrint(

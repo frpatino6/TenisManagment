@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:intl/intl.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/widgets/error_widget.dart';
 import '../../../../core/widgets/loading_widget.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../../domain/models/tenant_payment_model.dart';
 import '../providers/tenant_admin_provider.dart';
 import '../widgets/manual_collection_dialog.dart';
@@ -56,27 +56,59 @@ class _TenantPaymentsListScreenState
         ),
       ],
       body: Builder(
-        builder: (context) => Column(
-          children: [
-            _buildDateRangeBanner(context, dateRange),
-            _buildQuickRanges(context, dateRange),
-            _buildSearchBar(context),
-            _buildFiltersRow(context),
-            Expanded(
-              child: paymentsAsync.when(
-                data: (data) =>
-                    _buildPaymentsList(context, data, Theme.of(context)),
-                loading: () => const LoadingWidget(),
-                error: (error, stack) => BookingStatePanel(
-                  child: AppErrorWidget.fromError(
-                    error,
-                    onRetry: () => ref.refresh(tenantPaymentsProvider),
-                  ),
+        builder: (context) {
+          final pagination = paymentsAsync.whenOrNull(
+            data: (data) => data.payments.isEmpty ? null : data.pagination,
+          );
+          return Column(
+            children: [
+              Expanded(
+                child: CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildDateRangeBanner(context, dateRange),
+                          _buildQuickRanges(context, dateRange),
+                          _buildSearchBar(context),
+                          _buildFiltersRow(context),
+                        ],
+                      ),
+                    ),
+                    ...paymentsAsync.when(
+                      data: (data) =>
+                          _buildPaymentsList(context, data, Theme.of(context)),
+                      loading: () => const [
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: LoadingWidget(),
+                        ),
+                      ],
+                      error: (error, stack) => [
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: BookingStatePanel(
+                            child: AppErrorWidget.fromError(
+                              error,
+                              onRetry: () =>
+                                  ref.refresh(tenantPaymentsProvider),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-            ),
-          ],
-        ),
+              if (pagination != null)
+                SafeArea(
+                  top: false,
+                  child: _buildPaginationControls(context, pagination),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -180,7 +212,7 @@ class _TenantPaymentsListScreenState
     );
   }
 
-  Widget _buildPaymentsList(
+  List<Widget> _buildPaymentsList(
     BuildContext context,
     TenantPaymentsResponse data,
     ThemeData theme,
@@ -189,18 +221,22 @@ class _TenantPaymentsListScreenState
     final pagination = data.pagination;
 
     if (payments.isEmpty) {
-      return const BookingStatePanel(
-        child: Text(
-          'No se encontraron pagos con los filtros aplicados.',
-          textAlign: TextAlign.center,
+      return const [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: BookingStatePanel(
+            child: Text(
+              'No se encontraron pagos con los filtros aplicados.',
+              textAlign: TextAlign.center,
+            ),
+          ),
         ),
-      );
+      ];
     }
 
-    return Column(
-      children: [
-        // Total summary banner
-        Padding(
+    return [
+      SliverToBoxAdapter(
+        child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: FrostedSurface(
             padding: const EdgeInsets.all(16),
@@ -215,40 +251,45 @@ class _TenantPaymentsListScreenState
                   child: Icon(Icons.payments, color: theme.colorScheme.primary),
                 ),
                 const Gap(16),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Recaudación Total',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Recaudación Total',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                    Text(
-                      CurrencyUtils.format(data.totalAmount),
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: -0.5,
+                      Text(
+                        CurrencyUtils.format(data.totalAmount),
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: -0.5,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
         ),
-        FrostedSurface(
+      ),
+      SliverToBoxAdapter(
+        child: FrostedSurface(
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           borderRadius: const BorderRadius.all(Radius.circular(14)),
-          child: Row(
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
             children: [
               Text(
                 'Mostrando ${payments.length} de ${pagination.total} pagos',
                 style: theme.textTheme.bodySmall,
               ),
-              const Spacer(),
               Text(
                 'Página ${pagination.page} / ${pagination.totalPages}',
                 style: theme.textTheme.bodySmall,
@@ -256,18 +297,14 @@ class _TenantPaymentsListScreenState
             ],
           ),
         ),
-        Expanded(
-          child: ListView.builder(
-            itemCount: payments.length,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemBuilder: (context, index) {
-              return _buildPaymentCard(context, payments[index]);
-            },
-          ),
-        ),
-        _buildPaginationControls(context, pagination),
-      ],
-    );
+      ),
+      GlassSliverList(
+        itemCount: payments.length,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemBuilder: (context, index) =>
+            _buildPaymentCard(context, payments[index]),
+      ),
+    ];
   }
 
   Widget _buildFiltersRow(BuildContext context) {
@@ -362,156 +399,33 @@ class _TenantPaymentsListScreenState
   }
 
   Widget _buildPaymentCard(BuildContext context, TenantPaymentModel payment) {
-    final status = _statusLabel(payment.status);
-    final statusColor = _statusColor(payment.status, context);
     final isManual = payment.type == 'manual';
     final canConfirm = isManual && payment.status == 'PENDING';
+    final description = payment.description;
 
-    return FrostedSurface(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        CurrencyUtils.format(payment.amount),
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Container(
-                        margin: const EdgeInsets.only(top: 4),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isManual
-                              ? Colors.orange.withValues(alpha: 0.14)
-                              : Colors.blue.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          isManual ? 'PAGO MANUAL' : 'PAGO ONLINE',
-                          style: GoogleFonts.inter(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: tenantToneColor(
-                              context,
-                              isManual ? Colors.orange : Colors.blue,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    status,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: statusColor,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const Gap(12),
-            const Divider(height: 1),
-            const Gap(12),
-            Row(
-              children: [
-                Icon(
-                  Icons.calendar_today_outlined,
-                  size: 14,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-                const Gap(8),
-                Text(
-                  _dateFormatter.format(payment.date),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
-            const Gap(6),
-            Row(
-              children: [
-                Icon(
-                  Icons.person_outline,
-                  size: 14,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-                const Gap(8),
-                Text(
-                  payment.studentName,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
-                ),
-              ],
-            ),
-            const Gap(6),
-            Text(
-              'Ref: ${payment.reference}',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            if (payment.description != null &&
-                payment.description!.isNotEmpty) ...[
-              const Gap(8),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  localizeStoredText(payment.description!),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic),
-                ),
-              ),
-            ],
-            if (canConfirm) ...[
-              const Gap(16),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () => _showConfirmPaymentDialog(context, payment),
-                  icon: const Icon(Icons.check_circle_outline, size: 18),
-                  label: const Text('Confirmar Cobro'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.green.shade800,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
+    return GlassListRow(
+      leading: GlassListDateBlock(date: payment.date),
+      title: payment.studentName,
+      subtitles: [
+        isManual ? 'PAGO MANUAL' : 'PAGO ONLINE',
+        'Ref: ${payment.reference}',
+        if (description != null && description.isNotEmpty)
+          localizeStoredText(description),
+      ],
+      value: CurrencyUtils.format(payment.amount),
+      status: GlassListStatus(
+        icon: _statusIcon(payment.status),
+        label: _statusLabel(payment.status),
+        isError: payment.status == 'DECLINED' || payment.status == 'ERROR',
       ),
+      actionLabel: canConfirm ? 'Confirmar Cobro' : null,
+      actionSemanticsLabel: canConfirm
+          ? 'Confirmar Cobro de ${payment.studentName}'
+          : null,
+      actionColor: tenantToneColor(context, Colors.green),
+      onAction: canConfirm
+          ? () => _showConfirmPaymentDialog(context, payment)
+          : null,
     );
   }
 
@@ -629,20 +543,19 @@ class _TenantPaymentsListScreenState
     }
   }
 
-  Color _statusColor(String status, BuildContext context) {
+  IconData _statusIcon(String status) {
     switch (status) {
       case 'APPROVED':
-        return tenantToneColor(context, Colors.green);
+        return Icons.check_circle_outline;
       case 'PENDING':
-        return tenantToneColor(context, Colors.orange);
+        return Icons.pending_outlined;
       case 'DECLINED':
-        return tenantToneColor(context, Colors.red);
-      case 'VOIDED':
-        return tenantToneColor(context, Colors.grey);
       case 'ERROR':
-        return Theme.of(context).colorScheme.error;
+        return Icons.error_outline;
+      case 'VOIDED':
+        return Icons.block;
       default:
-        return Theme.of(context).colorScheme.onSurfaceVariant;
+        return Icons.info_outline;
     }
   }
 

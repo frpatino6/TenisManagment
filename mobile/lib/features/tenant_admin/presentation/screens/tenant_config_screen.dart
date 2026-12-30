@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/widgets/error_widget.dart';
@@ -12,6 +11,7 @@ import '../../domain/models/tenant_config_model.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../../../core/widgets/frosted_theme.dart';
 import '../widgets/tenant_frosted.dart';
+import '../../../../core/utils/currency_utils.dart';
 
 class TenantConfigScreen extends ConsumerStatefulWidget {
   final String? initialSection;
@@ -178,7 +178,7 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
         fit: BoxFit.scaleDown,
         child: Text(
           'Configuración del Centro',
-          style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w600),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
         ),
       ),
       leading: IconButton(
@@ -188,10 +188,7 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
       actions: [
         TextButton(
           onPressed: _isLoading || !_hasChanges ? null : _saveConfiguration,
-          child: Text(
-            'Guardar',
-            style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-          ),
+          child: Text('Guardar', style: TextStyle(fontWeight: FontWeight.w600)),
         ),
       ],
       body: Builder(
@@ -353,7 +350,7 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
                   'Si el estudiante cancela con más horas de anticipación que este plazo, '
                   'lo pagado vuelve a su saldo del club. Con menos horas no hay devolución. '
                   'Si cancela el profesor o el club, siempre se devuelve.',
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 12,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
@@ -375,7 +372,7 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
               children: [
                 Text(
                   'Configura el horario de operación para cada día de la semana:',
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 14,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
@@ -405,7 +402,7 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
                       children: [
                         Text(
                           dayNames[dayOfWeek],
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: Theme.of(context).colorScheme.onSurface,
@@ -520,7 +517,7 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
                 Text(
                   'Configura tus llaves de Wompi para que los alumnos puedan '
                   'pagar con tarjeta desde la app.',
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 14,
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -586,7 +583,7 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
                   children: [
                     Text(
                       title,
-                      style: GoogleFonts.inter(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                         color: isExpanded
@@ -598,7 +595,7 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
                       const Gap(2),
                       Text(
                         subtitle,
-                        style: GoogleFonts.inter(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
                           color: colorScheme.onSurfaceVariant,
@@ -611,7 +608,7 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
                 )
               : Text(
                   title,
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: isExpanded
@@ -637,19 +634,8 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
     );
   }
 
-  String _formatPrice(double? price) {
-    if (price == null) return '';
-    final priceStr = price.toStringAsFixed(0);
-    // Add thousand separators
-    final reversed = priceStr.split('').reversed.join();
-    final withCommas = reversed.replaceAllMapped(
-      RegExp(r'.{3}'),
-      (match) => '${match.group(0)},',
-    );
-    final result = withCommas.split('').reversed.join();
-    // Remove leading comma if any
-    return '\$${result.startsWith(',') ? result.substring(1) : result}';
-  }
+  String _formatPrice(double? price) =>
+      price == null ? '' : CurrencyUtils.format(price);
 
   String _getPricingSubtitle() {
     final individual = double.tryParse(_individualPriceController.text);
@@ -684,7 +670,7 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       onChanged: (_) => _markAsChanged(),
-      style: GoogleFonts.inter(fontSize: 16),
+      style: TextStyle(fontSize: 16),
       decoration: InputDecoration(
         labelText: 'Horas para cancelar con devolución',
         helperText:
@@ -750,7 +736,7 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
       validator: validator,
       onChanged: onChanged,
       keyboardType: keyboardType,
-      style: GoogleFonts.inter(fontSize: 16),
+      style: TextStyle(fontSize: 16),
       decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon)),
     );
   }
@@ -766,7 +752,7 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       onChanged: onChanged,
-      style: GoogleFonts.inter(fontSize: 16),
+      style: TextStyle(fontSize: 16),
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: Icon(icon),
@@ -800,7 +786,7 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
       children: [
         Text(
           label,
-          style: GoogleFonts.inter(
+          style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
             color: colorScheme.onSurface,
@@ -826,7 +812,7 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
                 const Gap(8),
                 Text(
                   time.format(context),
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
                     color: colorScheme.onSurface,
@@ -986,7 +972,7 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: colorScheme.onSurface,
@@ -995,7 +981,7 @@ class _TenantConfigScreenState extends ConsumerState<TenantConfigScreen> {
                 const Gap(4),
                 Text(
                   message,
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 12,
                     color: colorScheme.onSurfaceVariant,
                   ),

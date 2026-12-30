@@ -22,7 +22,30 @@ class _JoinCodeDialogState extends ConsumerState<JoinCodeDialog> {
     _code = ref.read(tenantAdminRepositoryProvider).getJoinCode();
   }
 
-  void _regenerate() {
+  Future<void> _regenerate(ThemeData theme) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => Theme(
+        data: theme,
+        child: AlertDialog(
+          title: const Text('Cambiar código'),
+          content: const Text(
+            'El código actual dejará de funcionar. ¿Quieres cambiarlo?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Cambiar código'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     setState(() {
       _code = ref.read(tenantAdminRepositoryProvider).regenerateJoinCode();
     });
@@ -68,7 +91,7 @@ class _JoinCodeDialogState extends ConsumerState<JoinCodeDialog> {
                   ),
             actions: [
               TextButton(
-                onPressed: isLoading ? null : _regenerate,
+                onPressed: isLoading ? null : () => _regenerate(theme),
                 child: const Text('Cambiar'),
               ),
               TextButton(

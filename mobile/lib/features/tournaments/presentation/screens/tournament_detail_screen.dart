@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 
 import '../providers/tournaments_provider.dart';
 import '../widgets/category_card.dart';
+import '../widgets/tournament_badge.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../domain/models/tournament_model.dart';
 
@@ -18,46 +20,47 @@ class TournamentDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tournamentAsync = ref.watch(tournamentDetailProvider(tournamentId));
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Detalle del Torneo'),
-        actions: [
-          if (ref.watch(currentUserProvider)?.isTenantAdmin ?? false)
-            tournamentAsync.when(
-              data: (tournament) => IconButton(
-                icon: const Icon(Icons.edit),
-                onPressed: () async {
-                  await context.push(
-                    '/tournaments/${tournament.id}/edit',
-                    extra: tournament,
-                  );
-                  // Refrescar al volver
-                  if (context.mounted) {
-                    ref
-                        .read(tournamentDetailProvider(tournamentId).notifier)
-                        .refresh();
-                  }
-                },
-                tooltip: 'Editar Torneo',
-              ),
-              loading: () => const SizedBox(),
-              error: (_, __) => const SizedBox(),
-            ),
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
-              ref
-                  .read(tournamentDetailProvider(tournamentId).notifier)
-                  .refresh();
-            },
-          ),
-        ],
+    return FrostedScaffold(
+      title: const FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text('Detalle del Torneo'),
       ),
-      body: tournamentAsync.when(
-        data: (tournament) => _buildContent(context, ref, tournament),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) =>
-            _buildErrorState(context, ref, error.toString()),
+      actions: [
+        if (ref.watch(currentUserProvider)?.isTenantAdmin ?? false)
+          tournamentAsync.when(
+            data: (tournament) => IconButton(
+              icon: const Icon(Icons.edit),
+              onPressed: () async {
+                await context.push(
+                  '/tournaments/${tournament.id}/edit',
+                  extra: tournament,
+                );
+                // Refrescar al volver
+                if (context.mounted) {
+                  ref
+                      .read(tournamentDetailProvider(tournamentId).notifier)
+                      .refresh();
+                }
+              },
+              tooltip: 'Editar Torneo',
+            ),
+            loading: () => const SizedBox(),
+            error: (_, _) => const SizedBox(),
+          ),
+        IconButton(
+          icon: const Icon(Icons.refresh),
+          onPressed: () {
+            ref.read(tournamentDetailProvider(tournamentId).notifier).refresh();
+          },
+        ),
+      ],
+      body: Builder(
+        builder: (context) => tournamentAsync.when(
+          data: (tournament) => _buildContent(context, ref, tournament),
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, stack) =>
+              _buildErrorState(context, ref, error.toString()),
+        ),
       ),
     );
   }
@@ -80,7 +83,7 @@ class TournamentDetailScreen extends ConsumerWidget {
           children: [
             _buildHeader(context, ref, tournament),
             const SizedBox(height: 24),
-            _buildInfoSection(tournament),
+            _buildInfoSection(context, tournament),
             const SizedBox(height: 24),
             _buildCategoriesSection(context, ref, tournament),
           ],
@@ -94,156 +97,120 @@ class TournamentDetailScreen extends ConsumerWidget {
     WidgetRef ref,
     TournamentModel tournament,
   ) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.emoji_events,
-                  size: 40,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        tournament.name,
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: [
-                          _buildStatusChip(tournament.status),
-                          if (!(ref.watch(currentUserProvider)?.isTenantAdmin ??
-                                  false) &&
-                              tournament.isUserEnrolled(
-                                ref.watch(currentUserProvider)?.id ?? '',
-                              ))
-                            _buildEnrolledChip(),
-                        ],
-                      ),
-                    ],
+    final theme = Theme.of(context);
+    final user = ref.watch(currentUserProvider);
+
+    return FrostedSurface(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.emoji_events,
+                size: 40,
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  tournament.name,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
                   ),
-                ),
-              ],
-            ),
-            if (tournament.description != null) ...[
-              const SizedBox(height: 16),
-              Text(
-                tournament.description!,
-                style: TextStyle(
-                  fontSize: 15,
-                  color: Colors.grey[700],
-                  height: 1.4,
                 ),
               ),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEnrolledChip() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.green.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.green, width: 1),
-      ),
-      child: const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.check_circle, color: Colors.green, size: 14),
-          SizedBox(width: 4),
-          Text(
-            'Inscrito',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: Colors.green,
-            ),
           ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              _buildStatusChip(context, tournament.status),
+              if (!(user?.isTenantAdmin ?? false) &&
+                  tournament.isUserEnrolled(user?.id ?? ''))
+                _buildEnrolledChip(context),
+            ],
+          ),
+          if (tournament.description != null) ...[
+            const SizedBox(height: 16),
+            Text(
+              tournament.description!,
+              style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildStatusChip(TournamentStatus status) {
-    final (color, label, icon) = _getStatusInfo(status);
-
-    return Chip(
-      avatar: Icon(icon, size: 16, color: color),
-      label: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: color,
-        ),
-      ),
-      backgroundColor: color.withValues(alpha: 0.1),
-      side: BorderSide(color: color),
-      padding: EdgeInsets.zero,
+  Widget _buildEnrolledChip(BuildContext context) {
+    return TournamentBadge(
+      label: 'Inscrito',
+      color: Theme.of(context).colorScheme.primary,
+      icon: Icons.check_circle,
     );
   }
 
-  (Color, String, IconData) _getStatusInfo(TournamentStatus status) {
+  Widget _buildStatusChip(BuildContext context, TournamentStatus status) {
+    final (color, label, icon) = _getStatusInfo(
+      Theme.of(context).colorScheme,
+      status,
+    );
+
+    return TournamentBadge(label: label, color: color, icon: icon);
+  }
+
+  (Color, String, IconData) _getStatusInfo(
+    ColorScheme colors,
+    TournamentStatus status,
+  ) {
     switch (status) {
       case TournamentStatus.draft:
-        return (Colors.blue, 'Inscripciones Abiertas', Icons.how_to_reg);
+        return (colors.primary, 'Inscripciones Abiertas', Icons.how_to_reg);
       case TournamentStatus.inProgress:
-        return (Colors.orange, 'En Curso', Icons.sports_tennis);
+        return (colors.primary, 'En Curso', Icons.sports_tennis);
       case TournamentStatus.completed:
-        return (Colors.green, 'Finalizado', Icons.check_circle);
+        return (colors.onSurface, 'Finalizado', Icons.check_circle);
       case TournamentStatus.cancelled:
-        return (Colors.red, 'Cancelado', Icons.cancel);
+        return (colors.error, 'Cancelado', Icons.cancel);
     }
   }
 
-  Widget _buildInfoSection(TournamentModel tournament) {
+  Widget _buildInfoSection(BuildContext context, TournamentModel tournament) {
     final dateFormatter = DateFormat('EEEE, d MMMM yyyy', 'es');
 
-    return Card(
-      elevation: 1,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return FrostedSurface(
+      padding: const EdgeInsets.all(16),
+      child: Builder(
+        builder: (context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
+            Text(
               'Información',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
             _buildInfoRow(
+              context,
               Icons.calendar_today,
               'Inicio',
               dateFormatter.format(tournament.startDate),
             ),
             const SizedBox(height: 12),
             _buildInfoRow(
+              context,
               Icons.event,
               'Fin',
               dateFormatter.format(tournament.endDate),
             ),
             const SizedBox(height: 12),
             _buildInfoRow(
+              context,
               Icons.category,
               'Categorías',
               '${tournament.categories.length}',
@@ -254,25 +221,27 @@ class TournamentDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildInfoRow(IconData icon, String label, String value) {
+  Widget _buildInfoRow(
+    BuildContext context,
+    IconData icon,
+    String label,
+    String value,
+  ) {
+    final style = Theme.of(context).textTheme.bodyMedium;
+
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 20, color: Colors.grey[600]),
+        Icon(icon, size: 20),
         const SizedBox(width: 12),
-        Text(
-          '$label:',
-          style: TextStyle(
-            fontSize: 14,
-            color: Colors.grey[700],
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        const SizedBox(width: 8),
         Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-            textAlign: TextAlign.end,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
+            children: [
+              Text('$label:', style: style),
+              Text(value, style: style?.copyWith(fontWeight: FontWeight.w600)),
+            ],
           ),
         ),
       ],
@@ -285,11 +254,13 @@ class TournamentDetailScreen extends ConsumerWidget {
     TournamentModel tournament,
   ) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
+        Text(
           'Categorías',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
         ...tournament.categories.map((category) {
@@ -373,42 +344,45 @@ class TournamentDetailScreen extends ConsumerWidget {
   }
 
   Widget _buildErrorState(BuildContext context, WidgetRef ref, String error) {
+    final theme = Theme.of(context);
+
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: Theme.of(context).colorScheme.error,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Error al cargar el torneo',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.error,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: FrostedSurface(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.error_outline,
+                size: 64,
+                color: theme.colorScheme.error,
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              error,
-              style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () {
-                ref
-                    .read(tournamentDetailProvider(tournamentId).notifier)
-                    .refresh();
-              },
-              child: const Text('Reintentar'),
-            ),
-          ],
+              const SizedBox(height: 16),
+              Text(
+                'Error al cargar el torneo',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: theme.colorScheme.error,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(error, textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () {
+                    ref
+                        .read(tournamentDetailProvider(tournamentId).notifier)
+                        .refresh();
+                  },
+                  child: const Text('Reintentar'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

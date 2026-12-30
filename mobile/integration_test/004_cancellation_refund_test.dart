@@ -18,7 +18,7 @@ void main() {
     String expectedMessage,
     String shotName,
   ) async {
-    final cancel = find.widgetWithText(OutlinedButton, 'Cancelar');
+    final cancel = find.widgetWithText(TextButton, 'Cancelar');
     await waitFor(tester, cancel);
     final time = '${booking.time} - ';
     if (find.textContaining(time).evaluate().isEmpty) {

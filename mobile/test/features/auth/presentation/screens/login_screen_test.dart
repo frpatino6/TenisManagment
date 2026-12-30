@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -509,6 +510,43 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('should show whole button labels with text scale 2.0', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(
+        const ProviderScope(child: MaterialApp(home: LoginScreen())),
+      );
+      await tester.pumpAndSettle();
+
+      for (final label in ['Iniciar Sesión', 'Continuar con Google']) {
+        final text = find.text(label);
+        final button = find.ancestor(
+          of: text,
+          matching: find.bySubtype<ButtonStyleButton>(),
+        );
+        final paragraph = tester.renderObject<RenderParagraph>(text);
+
+        expect(
+          paragraph.size.height,
+          greaterThanOrEqualTo(
+            paragraph.getMaxIntrinsicHeight(paragraph.size.width),
+          ),
+          reason: label,
+        );
+        expect(
+          tester.getRect(button).intersect(tester.getRect(text)),
+          tester.getRect(text),
+          reason: label,
+        );
+      }
       expect(tester.takeException(), isNull);
     });
   });

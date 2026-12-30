@@ -38,15 +38,13 @@ class CustomButton extends StatelessWidget {
     final isEnabled = onPressed != null && !isLoading;
 
     if (isOutlined) {
-      return SizedBox(
-        width: width,
-        height: height ?? 48,
-        child: OutlinedButton(
+      return _buildSizedButton(
+        OutlinedButton(
           onPressed: isEnabled ? onPressed : null,
           style: OutlinedButton.styleFrom(
             padding:
                 padding ??
-                const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             shape: RoundedRectangleBorder(
               borderRadius: borderRadius ?? BorderRadius.circular(12),
             ),
@@ -64,10 +62,8 @@ class CustomButton extends StatelessWidget {
       );
     }
 
-    return SizedBox(
-      width: width,
-      height: height ?? 48,
-      child: ElevatedButton(
+    return _buildSizedButton(
+      ElevatedButton(
         onPressed: isEnabled ? onPressed : null,
         style: ElevatedButton.styleFrom(
           backgroundColor: isEnabled
@@ -79,7 +75,7 @@ class CustomButton extends StatelessWidget {
           elevation: elevation ?? 2,
           padding:
               padding ??
-              const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: borderRadius ?? BorderRadius.circular(12),
           ),
@@ -89,6 +85,15 @@ class CustomButton extends StatelessWidget {
         ),
         child: _buildButtonContent(context, colorScheme),
       ),
+    );
+  }
+
+  Widget _buildSizedButton(Widget button) {
+    final sized = SizedBox(width: width, height: height, child: button);
+    if (height != null) return sized;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: sized,
     );
   }
 
@@ -111,11 +116,15 @@ class CustomButton extends StatelessWidget {
     if (icon != null) {
       return Row(
         mainAxisSize: MainAxisSize.min,
-        children: [Icon(icon, size: 20), const SizedBox(width: 8), Text(text)],
+        children: [
+          Icon(icon, size: 20),
+          const SizedBox(width: 8),
+          Flexible(child: Text(text, textAlign: TextAlign.center)),
+        ],
       );
     }
 
-    return Text(text);
+    return Text(text, textAlign: TextAlign.center);
   }
 }
 

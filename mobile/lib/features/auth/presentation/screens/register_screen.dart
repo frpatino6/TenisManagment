@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import '../../../../core/widgets/frosted_card_layout.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/custom_button.dart';
@@ -53,51 +56,46 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final isLoading = ref.watch(authLoadingProvider);
     final error = ref.watch(authErrorProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Crear Cuenta'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/login'),
-        ),
+    return FrostedScaffold(
+      palette: FrostedPalette.student,
+      title: const Text('Crear Cuenta'),
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back),
+        onPressed: () => context.go('/login'),
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Gap(16),
+      body: FrostedCardLayout(
+        builder: (context) => Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildHeader(context),
 
-                _buildHeader(context),
+              const Gap(32),
 
-                const Gap(32),
+              _buildForm(context),
 
-                _buildForm(context),
+              const Gap(24),
 
+              _buildRegisterButton(context, isLoading),
+
+              const Gap(16),
+
+              _buildDivider(context),
+
+              const Gap(16),
+
+              _buildGoogleButton(context, isLoading),
+
+              const Gap(24),
+
+              _buildLinks(context),
+
+              if (error != null) ...[
                 const Gap(24),
-
-                _buildRegisterButton(context, isLoading),
-
-                const Gap(16),
-
-                _buildDivider(context),
-
-                const Gap(16),
-
-                _buildGoogleButton(context, isLoading),
-
-                const Gap(24),
-
-                _buildLinks(context),
-
-                const Gap(24),
-
-                if (error != null) _buildErrorWidget(context, error),
+                _buildErrorWidget(context, error),
               ],
-            ),
+            ],
           ),
         ),
       ),
@@ -128,6 +126,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
         Text(
               'Crear Cuenta',
+              textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: Theme.of(context).colorScheme.onSurface,
@@ -141,6 +140,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
         Text(
               'Únete a nuestra comunidad de tenis',
+              textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -158,7 +158,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         CustomTextField(
               controller: _nameController,
               label: 'Nombre completo',
-              hint: 'Ingresa tu nombre completo',
+              hint: 'Nombre y apellido',
               prefixIcon: Icons.person_outlined,
               textCapitalization: TextCapitalization.words,
               validator: (value) {
@@ -180,7 +180,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         CustomTextField(
               controller: _emailController,
               label: 'Email',
-              hint: 'Ingresa tu email',
+              hint: 'Tu email',
               keyboardType: TextInputType.emailAddress,
               prefixIcon: Icons.email_outlined,
               validator: (value) {
@@ -204,7 +204,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         CustomTextField(
               controller: _phoneController,
               label: 'Teléfono',
-              hint: 'Ingresa tu número de teléfono',
+              hint: 'Tu número',
               keyboardType: TextInputType.phone,
               prefixIcon: Icons.phone_outlined,
               inputFormatters: [
@@ -234,7 +234,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         CustomTextField(
               controller: _passwordController,
               label: 'Contraseña',
-              hint: 'Ingresa tu contraseña',
+              hint: 'Tu contraseña',
               obscureText: _obscurePassword,
               prefixIcon: Icons.lock_outlined,
               suffixIcon: IconButton(
@@ -268,7 +268,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         CustomTextField(
               controller: _confirmPasswordController,
               label: 'Confirmar contraseña',
-              hint: 'Confirma tu contraseña',
+              hint: 'Repítela',
               obscureText: _obscureConfirmPassword,
               prefixIcon: Icons.lock_outlined,
               suffixIcon: IconButton(
@@ -305,8 +305,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   Widget _buildRoleSelector(BuildContext context) {
+    final isLargeText = MediaQuery.textScalerOf(context).scale(14) > 16;
+    final options = [
+      _buildRoleOption(context, 'student', 'Estudiante', 'Aprende tenis'),
+      _buildRoleOption(context, 'professor', 'Profesor', 'Enseña tenis'),
+    ];
     return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               'Tipo de cuenta',
@@ -322,95 +327,67 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   _selectedRole = value!;
                 });
               },
-              child: Row(
-                children: [
-                  Expanded(
-                    child: InkWell(
-                      onTap: () {
-                        setState(() {
-                          _selectedRole = 'student';
-                        });
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: _selectedRole == 'student'
-                                ? Theme.of(context).colorScheme.primary
-                                : Theme.of(context).colorScheme.outline,
-                          ),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          children: [
-                            Radio<String>(value: 'student'),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text('Estudiante'),
-                                  Text(
-                                    'Aprende tenis',
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.bodySmall,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+              child: isLargeText
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [options.first, const Gap(8), options.last],
+                    )
+                  : Row(
+                      children: [
+                        Expanded(child: options.first),
+                        const Gap(8),
+                        Expanded(child: options.last),
+                      ],
                     ),
-                  ),
-                  const Gap(8),
-                  Expanded(
-                    child: InkWell(
-                      onTap: () {
-                        setState(() {
-                          _selectedRole = 'professor';
-                        });
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: _selectedRole == 'professor'
-                                ? Theme.of(context).colorScheme.primary
-                                : Theme.of(context).colorScheme.outline,
-                          ),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          children: [
-                            Radio<String>(value: 'professor'),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text('Profesor'),
-                                  Text(
-                                    'Enseña tenis',
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.bodySmall,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
             ),
           ],
         )
         .animate()
         .fadeIn(duration: 400.ms, delay: 1100.ms)
         .slideY(begin: 0.2, end: 0);
+  }
+
+  Widget _buildRoleOption(
+    BuildContext context,
+    String role,
+    String title,
+    String subtitle,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+    final isSelected = _selectedRole == role;
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () {
+        setState(() {
+          _selectedRole = role;
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+        decoration: BoxDecoration(
+          color: isSelected ? colors.primaryContainer : null,
+          border: Border.all(
+            color: isSelected ? colors.primary : colors.outline,
+            width: isSelected ? 2 : 1,
+          ),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            Radio<String>(value: role),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title),
+                  Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   // _buildTenantSelector REMOVED
@@ -434,8 +411,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 _acceptTerms = !_acceptTerms;
               });
             },
-            child: RichText(
-              text: TextSpan(
+            child: Text.rich(
+              TextSpan(
                 style: Theme.of(context).textTheme.bodyMedium,
                 children: [
                   const TextSpan(text: 'Acepto los '),
@@ -468,6 +445,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           text: 'Crear Cuenta',
           onPressed: _acceptTerms ? (isLoading ? null : _handleRegister) : null,
           isLoading: isLoading,
+          textColor: isLoading ? Theme.of(context).colorScheme.onSurface : null,
         )
         .animate()
         .fadeIn(duration: 400.ms, delay: 1800.ms)
@@ -503,16 +481,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   Widget _buildGoogleButton(BuildContext context, bool isLoading) {
     return OutlinedButton.icon(
           onPressed: isLoading ? null : _handleGoogleRegister,
-          icon: Icon(
-            Icons.login,
-            size: 20,
-            color: Theme.of(context).colorScheme.primary,
+          icon: SvgPicture.asset(
+            'assets/google_g.svg',
+            width: 20,
+            height: 20,
+            excludeFromSemantics: true,
           ),
           label: const Text('Continuar con Google'),
-          style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            side: BorderSide(color: Theme.of(context).colorScheme.outline),
-          ),
+          style: OutlinedButton.styleFrom(padding: const EdgeInsets.all(16)),
         )
         .animate()
         .fadeIn(duration: 400.ms, delay: 2200.ms)
@@ -520,8 +496,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   Widget _buildLinks(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
           '¿Ya tienes una cuenta? ',

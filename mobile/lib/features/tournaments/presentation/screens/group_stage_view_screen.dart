@@ -9,6 +9,11 @@ import '../providers/tournaments_provider.dart';
 import '../widgets/group_card.dart';
 import '../widgets/group_matches_list.dart';
 import '../widgets/standings_table.dart';
+import '../widgets/tournament_state_message.dart';
+import '../../../../core/widgets/frosted_dialog_theme.dart';
+import '../../../../core/widgets/frosted_palette_provider.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
+import '../widgets/tournament_snack_bar.dart';
 
 /// Pantalla para visualizar la fase de grupos de un torneo.
 ///
@@ -58,42 +63,51 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
       ),
     );
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Fase de Grupos'),
-        actions: [
-          if (widget.isOrganizer)
-            IconButton(
-              icon: const Icon(Icons.delete_outline, color: Colors.red),
+    return FrostedScaffold(
+      title: const FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text('Fase de Grupos'),
+      ),
+      actions: [
+        if (widget.isOrganizer)
+          Builder(
+            builder: (context) => IconButton(
+              icon: Icon(
+                Icons.delete_outline,
+                color: Theme.of(context).colorScheme.error,
+              ),
               tooltip: 'Reiniciar Fase de Grupos',
               onPressed: _handleResetGroups,
             ),
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
-              ref.invalidate(
-                groupStageProvider(
-                  tournamentId: widget.tournamentId,
-                  categoryId: widget.categoryId,
-                ),
-              );
-            },
           ),
-        ],
-        bottom: TabBar(
-          controller: _tabController,
-          tabs: const [
-            Tab(icon: Icon(Icons.group), text: 'Grupos'),
-            Tab(icon: Icon(Icons.sports_tennis), text: 'Partidos'),
-            Tab(icon: Icon(Icons.leaderboard), text: 'Clasificación'),
-          ],
+        IconButton(
+          icon: const Icon(Icons.refresh),
+          onPressed: () {
+            ref.invalidate(
+              groupStageProvider(
+                tournamentId: widget.tournamentId,
+                categoryId: widget.categoryId,
+              ),
+            );
+          },
         ),
+      ],
+      bottom: TabBar(
+        controller: _tabController,
+        isScrollable: true,
+        tabAlignment: TabAlignment.center,
+        tabs: const [
+          Tab(icon: Icon(Icons.group), text: 'Grupos'),
+          Tab(icon: Icon(Icons.sports_tennis), text: 'Partidos'),
+          Tab(icon: Icon(Icons.leaderboard), text: 'Clasificación'),
+        ],
       ),
       body: groupStageAsync.when(
         data: (groupStage) {
           if (groupStage == null) {
-            return const Center(
-              child: Text('No se ha generado la fase de grupos'),
+            return const TournamentStateMessage(
+              icon: Icons.group_off_outlined,
+              title: 'No se ha generado la fase de grupos',
             );
           }
 
@@ -102,25 +116,18 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
             children: [
               _buildGroupsTab(groupStage),
               _buildMatchesTab(groupStage),
-              _buildStandingsTab(groupStage),
+              Builder(
+                builder: (context) => _buildStandingsTab(context, groupStage),
+              ),
             ],
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
-              const SizedBox(height: 16),
-              Text('Error: $error'),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () => ref.invalidate(groupStageProvider),
-                child: const Text('Reintentar'),
-              ),
-            ],
-          ),
+        error: (error, stack) => TournamentStateMessage(
+          icon: Icons.error_outline,
+          title: 'Error: $error',
+          actionLabel: 'Reintentar',
+          onAction: () => ref.invalidate(groupStageProvider),
         ),
       ),
       floatingActionButton: groupStageAsync.maybeWhen(
@@ -130,8 +137,7 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
               return FloatingActionButton.extended(
                 onPressed: _confirmLockGroups,
                 icon: const Icon(Icons.lock_outline),
-                label: const Text('Confirmar Grupos'),
-                backgroundColor: Theme.of(context).primaryColor,
+                label: _fabLabel('Confirmar Grupos'),
               );
             } else if (groupStage.status == GroupStageStatus.inProgress ||
                 groupStage.status == GroupStageStatus.locked ||
@@ -146,14 +152,18 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
                             content: Text(
                               'Debes completar todos los partidos para finalizar la fase de grupos',
                             ),
-                            backgroundColor: Colors.orange,
                             duration: Duration(seconds: 2),
                           ),
                         );
                       },
                 icon: const Icon(Icons.emoji_events_outlined),
-                label: const Text('Finalizar Fase Grupos'),
-                backgroundColor: allCompleted ? Colors.orange : Colors.grey,
+                label: _fabLabel('Finalizar Fase Grupos'),
+                backgroundColor: allCompleted
+                    ? null
+                    : Theme.of(context).colorScheme.surfaceContainerHighest,
+                foregroundColor: allCompleted
+                    ? null
+                    : Theme.of(context).colorScheme.onSurface,
               );
             }
           }
@@ -161,6 +171,22 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
         },
         orElse: () => null,
       ),
+    );
+  }
+
+  Widget _fabLabel(String text) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.sizeOf(context).width - 120,
+      ),
+      child: FittedBox(fit: BoxFit.scaleDown, child: Text(text)),
+    );
+  }
+
+  Widget _themed(Widget dialog) {
+    return FrostedDialogTheme(
+      palette: ref.read(frostedPaletteProvider),
+      child: dialog,
     );
   }
 
@@ -178,23 +204,26 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
 
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('¿Finalizar Fase de Grupos?'),
-        content: const Text(
-          'Esto generará el bracket final basado en los resultados. '
-          'Asegúrate de que todos los marcadores sean correctos.\n\n'
-          'Esta acción no se puede deshacer.',
+      builder: (context) => _themed(
+        AlertDialog(
+          scrollable: true,
+          title: const Text('¿Finalizar Fase de Grupos?'),
+          content: const Text(
+            'Esto generará el bracket final basado en los resultados. '
+            'Asegúrate de que todos los marcadores sean correctos.\n\n'
+            'Esta acción no se puede deshacer.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Finalizar'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Finalizar'),
-          ),
-        ],
       ),
     );
 
@@ -223,10 +252,7 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
           ref.invalidate(tournamentDetailProvider(widget.tournamentId));
 
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Bracket generado exitosamente'),
-              backgroundColor: Colors.green,
-            ),
+            tournamentSnackBar(context, 'Bracket generado exitosamente'),
           );
 
           // Ir directamente a la pantalla del bracket
@@ -240,9 +266,10 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
         if (mounted) {
           Navigator.of(context, rootNavigator: true).pop();
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Error: ${e.toString()}'),
-              backgroundColor: Colors.red,
+            tournamentSnackBar(
+              context,
+              'Error: ${e.toString()}',
+              isError: true,
             ),
           );
         }
@@ -255,21 +282,24 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
 
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('¿Confirmar Grupos?'),
-        content: const Text(
-          'Una vez confirmados, no podrás mover jugadores entre grupos y se generarán todos los partidos automáticamente.',
+      builder: (context) => _themed(
+        AlertDialog(
+          scrollable: true,
+          title: const Text('¿Confirmar Grupos?'),
+          content: const Text(
+            'Una vez confirmados, no podrás mover jugadores entre grupos y se generarán todos los partidos automáticamente.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Confirmar y Generar Partidos'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Confirmar y Generar Partidos'),
-          ),
-        ],
       ),
     );
 
@@ -296,17 +326,18 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
         if (!mounted) return;
 
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Grupos confirmados y partidos generados con éxito'),
-            backgroundColor: Colors.green,
+          tournamentSnackBar(
+            context,
+            'Grupos confirmados y partidos generados con éxito',
           ),
         );
       } catch (e) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error al confirmar grupos: $e'),
-            backgroundColor: Colors.red,
+          tournamentSnackBar(
+            context,
+            'Error al confirmar grupos: $e',
+            isError: true,
           ),
         );
       }
@@ -315,7 +346,7 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
 
   Widget _buildGroupsTab(GroupStageModel groupStage) {
     return ListView.builder(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       itemCount: groupStage.groups.length,
       itemBuilder: (context, index) {
         final group = groupStage.groups[index];
@@ -370,10 +401,7 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Participante movido con éxito'),
-          backgroundColor: Colors.green,
-        ),
+        tournamentSnackBar(context, 'Participante movido con éxito'),
       );
     } catch (e) {
       if (!mounted) return;
@@ -390,9 +418,10 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(errorMessage),
-          backgroundColor: Colors.red,
+        tournamentSnackBar(
+          context,
+          errorMessage,
+          isError: true,
           duration: const Duration(seconds: 4),
         ),
       );
@@ -408,10 +437,12 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
 
     final result = await showDialog<SwapPlayerResult>(
       context: context,
-      builder: (context) => SwapPlayerDialog(
-        currentPlayerId: participant1Id,
-        currentGroupId: group1Id,
-        otherGroups: otherGroups,
+      builder: (context) => _themed(
+        SwapPlayerDialog(
+          currentPlayerId: participant1Id,
+          currentGroupId: group1Id,
+          otherGroups: otherGroups,
+        ),
       ),
     );
 
@@ -440,10 +471,7 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Participantes intercambiados con éxito'),
-          backgroundColor: Colors.green,
-        ),
+        tournamentSnackBar(context, 'Participantes intercambiados con éxito'),
       );
     } catch (e) {
       if (!mounted) return;
@@ -458,9 +486,10 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(errorMessage),
-          backgroundColor: Colors.red,
+        tournamentSnackBar(
+          context,
+          errorMessage,
+          isError: true,
           duration: const Duration(seconds: 4),
         ),
       );
@@ -476,29 +505,33 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
     );
   }
 
-  Widget _buildStandingsTab(GroupStageModel groupStage) {
-    // Consolidar todas las clasificaciones de todos los grupos
+  Widget _buildStandingsTab(BuildContext context, GroupStageModel groupStage) {
     final allStandings =
         groupStage.groups.expand((group) => group.standings).toList()
           ..sort((a, b) => b.points.compareTo(a.points));
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Clasificación General',
-            style: Theme.of(context).textTheme.titleLarge,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+      child: FrostedSurface(
+        padding: const EdgeInsets.all(16),
+        child: Builder(
+          builder: (context) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Clasificación General',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 16),
+              StandingsTable(
+                standings: allStandings,
+                qualifiedCount: groupStage.groups.first.standings
+                    .where((s) => s.qualifiedForKnockout)
+                    .length,
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
-          StandingsTable(
-            standings: allStandings,
-            qualifiedCount: groupStage.groups.first.standings
-                .where((s) => s.qualifiedForKnockout)
-                .length,
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -508,23 +541,25 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
 
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('¿Reiniciar Fase de Grupos?'),
-        content: const Text(
-          'Esta acción eliminará todos los grupos y partidos de esta categoría. '
-          'Solo podrás hacerlo si no hay resultados registrados.',
+      builder: (context) => _themed(
+        AlertDialog(
+          scrollable: true,
+          title: const Text('¿Reiniciar Fase de Grupos?'),
+          content: const Text(
+            'Esta acción eliminará todos los grupos y partidos de esta categoría. '
+            'Solo podrás hacerlo si no hay resultados registrados.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('CANCELAR'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('REINICIAR'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('CANCELAR'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('REINICIAR'),
-          ),
-        ],
       ),
     );
 
@@ -535,16 +570,19 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
       showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (dialogContext) => const Center(
-          child: Card(
-            child: Padding(
-              padding: EdgeInsets.all(24.0),
+        builder: (dialogContext) => _themed(
+          const Dialog(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   CircularProgressIndicator(),
                   SizedBox(height: 16),
-                  Text('Reiniciando fase de grupos...'),
+                  Text(
+                    'Reiniciando fase de grupos...',
+                    textAlign: TextAlign.center,
+                  ),
                 ],
               ),
             ),
@@ -572,9 +610,9 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
 
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Fase de grupos reiniciada exitosamente'),
-                backgroundColor: Colors.green,
+              tournamentSnackBar(
+                context,
+                'Fase de grupos reiniciada exitosamente',
               ),
             );
             // Volver a la pantalla anterior indicando que hubo cambios
@@ -587,9 +625,10 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
           Navigator.of(context, rootNavigator: true).pop();
 
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Error: ${e.toString()}'),
-              backgroundColor: Colors.red,
+            tournamentSnackBar(
+              context,
+              'Error: ${e.toString()}',
+              isError: true,
             ),
           );
         }

@@ -11,6 +11,8 @@ import 'package:tennis_management/features/student/presentation/screens/recent_a
 import 'package:tennis_management/features/student/presentation/screens/request_service_screen.dart';
 import 'package:tennis_management/features/student/presentation/screens/student_payment_history_screen.dart';
 
+import '../../../../helpers/large_text.dart';
+
 void main() {
   setUpAll(() => initializeDateFormatting());
 
@@ -41,4 +43,21 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('MyBookingsScreen empty state fits large text', (tester) async {
+    useSmallPhone(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          frostedPaletteProvider.overrideWithValue(FrostedPalette.student),
+          currentTenantProvider.overrideWith((ref) async => null),
+          upcomingBookingsProvider.overrideWith((ref, filter) async => []),
+        ],
+        child: largeTextApp(const MyBookingsScreen(), Brightness.dark),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+  });
 }

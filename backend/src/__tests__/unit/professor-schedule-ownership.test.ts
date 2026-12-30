@@ -5,7 +5,6 @@ import { ProfessorDashboardController } from '../../application/controllers/Prof
 import { AuthUserModel } from '../../infrastructure/database/models/AuthUserModel';
 import { ProfessorModel } from '../../infrastructure/database/models/ProfessorModel';
 import { ScheduleModel } from '../../infrastructure/database/models/ScheduleModel';
-import { ProfessorTenantModel } from '../../infrastructure/database/models/ProfessorTenantModel';
 
 const actions = [
   'deleteSchedule',
@@ -67,21 +66,19 @@ describe('professor schedule ownership', () => {
     expect(remove).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['an active club', { isActive: true }, 1],
-    ['a foreign club', null, 0],
-  ])('without club header, owner deleting in %s', async (_case, link, deletions) => {
-    jest.spyOn(ProfessorTenantModel, 'findOne').mockResolvedValue(link as never);
+  it('responds 403 to the owner without club header', async () => {
     jest
       .spyOn(ScheduleModel, 'findById')
       .mockResolvedValue({ professorId, tenantId } as never);
+    const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
 
     await controller.deleteSchedule(
       { user: { uid: 'uid' }, params: { scheduleId: 'schedule-1' } } as unknown as Request,
-      { status: jest.fn().mockReturnThis(), json: jest.fn() } as unknown as Response,
+      res as unknown as Response,
     );
 
-    expect(remove).toHaveBeenCalledTimes(deletions);
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(remove).not.toHaveBeenCalled();
   });
 
   it('lets the owner delete', async () => {

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/widgets/frosted_surface.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../../domain/models/user_ranking.dart';
 import '../utils/ranking_ui_strategies.dart';
 
@@ -19,92 +19,61 @@ class RankingTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    const radius = BorderRadius.all(Radius.circular(12));
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          border: player.isCurrentUser
-              ? Border.all(color: scheme.primary, width: 2)
-              : null,
-        ),
-        child: FrostedSurface(
-          borderRadius: radius,
-          onTap: player.isCurrentUser ? null : onTap,
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 4,
-            ),
-            leading: SizedBox(
-              width: 105,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 35,
-                    child: Text(
-                      '${player.position}°',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: positionStrategy.getPositionColor(
-                          player.position,
-                          scheme,
-                        ),
-                        fontSize: 15,
-                      ),
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        borderRadius: const BorderRadius.all(Radius.circular(12)),
+        border: player.isCurrentUser
+            ? Border.all(color: scheme.primary, width: 2)
+            : null,
+      ),
+      child: GlassListRow(
+        leading: Align(
+          alignment: AlignmentDirectional.topStart,
+          child: CircleAvatar(
+            radius: 20,
+            backgroundColor: scheme.primaryContainer,
+            backgroundImage: player.avatarUrl != null
+                ? NetworkImage(player.avatarUrl!)
+                : null,
+            onBackgroundImageError: player.avatarUrl != null
+                ? (exception, stackTrace) => {}
+                : null,
+            child: player.avatarUrl == null
+                ? Text(
+                    player.name[0],
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: scheme.onPrimaryContainer,
                     ),
-                  ),
-                  _TrendIcon(trend: player.trend, strategy: trendStrategy),
-                  const SizedBox(width: 8),
-                  CircleAvatar(
-                    radius: 18,
-                    backgroundColor: scheme.primaryContainer,
-                    backgroundImage: player.avatarUrl != null
-                        ? NetworkImage(player.avatarUrl!)
-                        : null,
-                    onBackgroundImageError: player.avatarUrl != null
-                        ? (exception, stackTrace) => {}
-                        : null,
-                    child: player.avatarUrl == null
-                        ? Text(
-                            player.name[0],
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: scheme.onPrimaryContainer,
-                            ),
-                          )
-                        : null,
-                  ),
-                ],
-              ),
-            ),
-            title: Text(
-              player.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontWeight: player.isCurrentUser
-                    ? FontWeight.bold
-                    : FontWeight.normal,
-                color: scheme.onSurface,
-                fontSize: 15,
-              ),
-            ),
-            trailing: Text(
-              player.score.toInt().toString(),
-              style: TextStyle(
-                color: scheme.primary,
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-              ),
-            ),
+                  )
+                : null,
           ),
         ),
+        headline: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '${player.position}°',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: positionStrategy.getPositionColor(
+                  player.position,
+                  scheme,
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            _TrendIcon(trend: player.trend, strategy: trendStrategy),
+          ],
+        ),
+        title: player.name,
+        value: player.score.toInt().toString(),
+        onTap: player.isCurrentUser ? null : onTap,
+        onTapHint: 'registrar partido',
       ),
     );
   }

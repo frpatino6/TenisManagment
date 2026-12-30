@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/widgets/frosted_group_panel.dart';
 import '../../../../core/widgets/frosted_surface.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../../../../core/widgets/web_image.dart';
 import '../../domain/models/directory_tenant_model.dart';
 import '../providers/tenant_directory_provider.dart';
@@ -79,9 +79,9 @@ class TenantDirectorySection extends ConsumerWidget {
             ),
           );
         }
-        return FrostedGroupPanel(
+        return GlassListGroup(
           title: hasLinkedClubs ? 'Otros clubes' : 'Clubes disponibles',
-          children: [
+          rows: [
             for (final club in clubs)
               Builder(builder: (context) => _buildClub(context, ref, club)),
           ],
@@ -99,36 +99,39 @@ class TenantDirectorySection extends ConsumerWidget {
 
   Widget _buildClub(BuildContext context, WidgetRef ref, DirectoryTenant club) {
     final colors = Theme.of(context).colorScheme;
-    final isLargeText = MediaQuery.textScalerOf(context).scale(14) > 16;
+    final isLargeText = GlassListRow.isLargeText(context);
     final fallback = Icon(Icons.business, color: colors.onPrimary);
     final joinButton = FilledButton(
       onPressed: () => _join(context, ref, club),
       style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
       child: const Text('Unirme'),
     );
-    final tile = ListTile(
-      leading: CircleAvatar(
-        backgroundColor: colors.primary,
-        child: club.logo != null
-            ? ClipOval(
-                child: WebImage(
-                  imageUrl: club.logo!,
-                  width: 40,
-                  height: 40,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => fallback,
-                ),
-              )
-            : fallback,
+    final row = GlassListRow(
+      leading: Align(
+        alignment: AlignmentDirectional.topStart,
+        child: CircleAvatar(
+          backgroundColor: colors.primary,
+          child: club.logo != null
+              ? ClipOval(
+                  child: WebImage(
+                    imageUrl: club.logo!,
+                    width: 40,
+                    height: 40,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => fallback,
+                  ),
+                )
+              : fallback,
+        ),
       ),
-      title: Text(club.name),
+      title: club.name,
       trailing: isLargeText ? null : joinButton,
     );
-    if (!isLargeText) return tile;
+    if (!isLargeText) return row;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        tile,
+        row,
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           child: joinButton,

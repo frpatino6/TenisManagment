@@ -11,6 +11,7 @@ import '../widgets/my_position_bar.dart';
 import '../../domain/models/user_ranking.dart';
 import '../../../../core/widgets/empty_state_widget.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../../../matches/domain/models/club_player.dart';
 
 class RankingScreen extends ConsumerStatefulWidget {
@@ -121,16 +122,25 @@ class _RankingList extends ConsumerWidget {
           isStaff: isStaff,
         );
 
-        return ListView.builder(
-          padding: const EdgeInsets.only(bottom: 88),
-          itemCount: others.length + 1, // +1 para el podio
-          itemBuilder: (context, index) {
-            if (index == 0) {
-              return RankingPodium(topPlayers: top3, onPlayerTap: report);
-            }
-            final player = others[index - 1];
-            return RankingTile(player: player, onTap: () => report(player));
-          },
+        return CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: RankingPodium(topPlayers: top3, onPlayerTap: report),
+            ),
+            if (others.isNotEmpty)
+              GlassSliverList(
+                itemCount: others.length,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemBuilder: (context, index) {
+                  final player = others[index];
+                  return RankingTile(
+                    player: player,
+                    onTap: () => report(player),
+                  );
+                },
+              ),
+            const SliverToBoxAdapter(child: SizedBox(height: 88)),
+          ],
         );
       },
       loading: () => const _RankingLoadingShimmer(),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
+import 'package:intl/intl.dart';
+import '../../../../core/utils/currency_utils.dart';
 import '../../domain/models/analytics_chart_data.dart';
 import 'status_tone.dart';
 
@@ -18,72 +20,112 @@ class AnalyticsChartWidget extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Card(
-      margin: const EdgeInsets.all(4),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  AnalyticsChartWidget._getChartIcon(chartData.type),
-                  color: colorScheme.primary,
-                  size: 20,
-                ),
-                const Gap(8),
-                Expanded(
-                  child: Text(
-                    chartData.title,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: colorScheme.onSurface,
-                    ),
+    final singleValue =
+        chartData.data.length == 1 &&
+        (chartData.type == ChartType.line || chartData.type == ChartType.area);
+
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                AnalyticsChartWidget._getChartIcon(chartData.type),
+                color: colorScheme.primary,
+                size: 20,
+              ),
+              const Gap(8),
+              Expanded(
+                child: Text(
+                  chartData.title,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.onSurface,
                   ),
-                ),
-              ],
-            ),
-            if (chartData.description != null) ...[
-              const Gap(4),
-              Text(
-                chartData.description!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
-            const Gap(16),
+          ),
+          if (chartData.description != null) ...[
+            const Gap(4),
+            Text(
+              chartData.description!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+          const Gap(16),
+          if (singleValue)
+            _buildSingleValue(context, chartData.data.single)
+          else
             SizedBox(
               height: height,
               child: RepaintBoundary(child: _buildChart(context)),
             ),
-            if (chartData.xAxisLabel != null ||
-                chartData.yAxisLabel != null) ...[
-              const Gap(8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  if (chartData.xAxisLabel != null)
-                    Text(
-                      chartData.xAxisLabel!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
+          if (!singleValue &&
+              (chartData.xAxisLabel != null ||
+                  chartData.yAxisLabel != null)) ...[
+            const Gap(8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                if (chartData.xAxisLabel != null)
+                  Text(
+                    chartData.xAxisLabel!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
                     ),
-                  if (chartData.yAxisLabel != null)
-                    Text(
-                      chartData.yAxisLabel!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
+                  ),
+                if (chartData.yAxisLabel != null)
+                  Text(
+                    chartData.yAxisLabel!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
                     ),
-                ],
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSingleValue(BuildContext context, ChartDataPoint point) {
+    final theme = Theme.of(context);
+    final isMoney = chartData.yAxisLabel?.contains(r'$') ?? false;
+    final value = isMoney
+        ? CurrencyUtils.format(point.value)
+        : NumberFormat.decimalPattern('es').format(point.value);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 8,
+          children: [
+            Text(point.label, style: theme.textTheme.bodyMedium),
+            Text(
+              value,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
               ),
-            ],
+            ),
           ],
         ),
-      ),
+        const Gap(8),
+        Container(
+          height: 12,
+          decoration: BoxDecoration(
+            color: theme.colorScheme.primary,
+            borderRadius: BorderRadius.circular(6),
+          ),
+        ),
+      ],
     );
   }
 
@@ -131,32 +173,35 @@ class AnalyticsChartWidget extends StatelessWidget {
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: chartData.data.map((point) {
-        final height = (point.value / maxValue) * (this.height - 40);
-        return Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            Container(
-              width: 30,
-              height: height,
-              decoration: BoxDecoration(
-                color: colorScheme.primary,
-                borderRadius: BorderRadius.circular(4),
+        final height = (point.value / maxValue) * (this.height - 48);
+        return Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Container(
+                width: 30,
+                height: height,
+                decoration: BoxDecoration(
+                  color: colorScheme.primary,
+                  borderRadius: BorderRadius.circular(4),
+                ),
               ),
-            ),
-            const Gap(4),
-            SizedBox(
-              width: 50,
-              child: Text(
-                point.label,
-                style: theme.textTheme.bodySmall,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+              const Gap(4),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    point.label,
+                    style: theme.textTheme.bodySmall,
+                    maxLines: 1,
+                    softWrap: false,
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       }).toList(),
     );

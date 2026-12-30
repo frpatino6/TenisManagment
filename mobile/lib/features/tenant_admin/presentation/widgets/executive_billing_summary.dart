@@ -1,8 +1,8 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
-import 'package:intl/intl.dart';
 import '../../domain/models/booking_stats_model.dart';
+import '../../../../core/utils/currency_utils.dart';
 
 class ExecutiveBillingSummary extends StatelessWidget {
   final BookingStatsModel stats;
@@ -479,10 +479,7 @@ class ExecutiveBillingSummary extends StatelessWidget {
     );
   }
 
-  String _formatCurrency(double value) {
-    final formatter = NumberFormat.currency(locale: 'es_CO', symbol: '\$');
-    return formatter.format(value);
-  }
+  String _formatCurrency(double value) => CurrencyUtils.format(value);
 
   double _calculateTrendChange(List<RevenueTrendPoint> trend) {
     if (trend.length < 2) {

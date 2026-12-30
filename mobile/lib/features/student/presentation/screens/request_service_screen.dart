@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../../../core/constants/timeouts.dart';
@@ -53,7 +52,7 @@ class _RequestServiceScreenState extends ConsumerState<RequestServiceScreen> {
     return FrostedScaffold(
       title: Text(
         'Solicitar Servicio',
-        style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+        style: TextStyle(fontWeight: FontWeight.w600),
       ),
       body: Builder(builder: _buildBody),
     );

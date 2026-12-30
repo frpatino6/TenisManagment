@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/widgets/frosted_surface.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../../../matches/domain/models/pending_match.dart';
 import '../../../matches/presentation/providers/match_providers.dart';
 
@@ -17,14 +17,19 @@ class PendingMatchesPanel extends ConsumerWidget {
       constraints: const BoxConstraints(maxHeight: 220),
       child: ListView(
         shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         children: [
-          for (final match in matches)
-            _PendingMatchCard(
-              match: match,
-              onResolve: busy
-                  ? null
-                  : (confirm) => _resolve(context, ref, match.id, confirm),
-            ),
+          GlassListPanel(
+            rows: [
+              for (final match in matches)
+                _PendingMatchRow(
+                  match: match,
+                  onResolve: busy
+                      ? null
+                      : (confirm) => _resolve(context, ref, match.id, confirm),
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -54,56 +59,47 @@ class PendingMatchesPanel extends ConsumerWidget {
   }
 }
 
-class _PendingMatchCard extends StatelessWidget {
+class _PendingMatchRow extends StatelessWidget {
   final PendingMatch match;
   final ValueChanged<bool>? onResolve;
 
-  const _PendingMatchCard({required this.match, required this.onResolve});
+  const _PendingMatchRow({required this.match, required this.onResolve});
 
   @override
   Widget build(BuildContext context) {
     final result = match.iWon ? 'Ganaste' : 'Perdiste';
 
-    return FrostedSurface(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      padding: const EdgeInsets.all(12),
-      child: SizedBox(
-        width: double.infinity,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '$result contra ${match.opponentName} (${match.score})',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 4),
-            if (match.canConfirm)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: onResolve == null
-                        ? null
-                        : () => onResolve!(false),
-                    child: const Text('Rechazar'),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    onPressed: onResolve == null
-                        ? null
-                        : () => onResolve!(true),
-                    child: const Text('Confirmar'),
-                  ),
-                ],
-              )
-            else
-              Text(
-                'Esperando confirmación de ${match.opponentName}',
-                style: const TextStyle(fontSize: 12),
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GlassListRow(
+          leading: const GlassListIconBlock(icon: Icons.sports_tennis),
+          title: '$result contra ${match.opponentName} (${match.score})',
+          subtitles: [
+            if (!match.canConfirm)
+              'Esperando confirmación de ${match.opponentName}',
           ],
         ),
-      ),
+        if (match.canConfirm)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                TextButton(
+                  onPressed: onResolve == null ? null : () => onResolve!(false),
+                  child: const Text('Rechazar'),
+                ),
+                FilledButton(
+                  onPressed: onResolve == null ? null : () => onResolve!(true),
+                  child: const Text('Confirmar'),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

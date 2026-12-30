@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/widgets/frosted_panel.dart';
 import '../../../preferences/domain/models/user_preferences_model.dart';
 
@@ -46,7 +45,7 @@ class FavoriteProfessorCard extends StatelessWidget {
                         professor.name.isNotEmpty
                             ? professor.name[0].toUpperCase()
                             : '?',
-                        style: GoogleFonts.inter(
+                        style: TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.w700,
                           color: FrostedInk.of(context).accent,
@@ -71,7 +70,7 @@ class FavoriteProfessorCard extends StatelessWidget {
                           Flexible(
                             child: Text(
                               'Profesor Favorito',
-                              style: GoogleFonts.inter(
+                              style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                                 color: FrostedInk.of(context).ink,
@@ -83,7 +82,7 @@ class FavoriteProfessorCard extends StatelessWidget {
                       const Gap(4),
                       Text(
                         professor.name,
-                        style: GoogleFonts.inter(
+                        style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                           color: FrostedInk.of(context).ink,
@@ -93,7 +92,7 @@ class FavoriteProfessorCard extends StatelessWidget {
                         const Gap(4),
                         Text(
                           professor.specialties.join(', '),
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
                             fontSize: 12,
                             color: FrostedInk.of(context).ink,
                           ),
@@ -116,7 +115,7 @@ class FavoriteProfessorCard extends StatelessWidget {
                 icon: const Icon(Icons.book_online, size: 18),
                 label: Text(
                   'Reservar',
-                  style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+                  style: TextStyle(fontWeight: FontWeight.w600),
                 ),
                 style: FrostedPanel.buttonStyle(context, emphasized: true),
               ),

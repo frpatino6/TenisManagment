@@ -5,6 +5,7 @@ import '../../../../core/widgets/frosted_scaffold.dart';
 import '../providers/students_provider.dart';
 import '../widgets/status_tone.dart';
 import '../../domain/models/student_model.dart';
+import '../../../../core/utils/currency_utils.dart';
 
 class StudentProfileScreen extends ConsumerWidget {
   final String studentId;
@@ -151,7 +152,7 @@ class StudentProfileScreen extends ConsumerWidget {
                     context,
                     Icons.account_balance_wallet,
                     'Balance Actual',
-                    '\$${student.balance.toStringAsFixed(2)}',
+                    CurrencyUtils.format(student.balance),
                     valueColor: statusTone(
                       context,
                       student.balance >= 0 ? Colors.green : Colors.red,

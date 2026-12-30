@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../domain/models/tenant_professor_model.dart';
 import 'tenant_frosted.dart';
 
@@ -53,14 +52,14 @@ class ProfessorStatsTab extends ConsumerWidget {
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 14,
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
                 Text(
                   value,
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w600,
                     color: theme.colorScheme.onSurface,

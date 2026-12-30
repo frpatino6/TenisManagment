@@ -3,15 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/constants/timeouts.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/widgets/error_widget.dart';
+import '../../../../core/widgets/glass_list.dart';
 
 import '../../../../core/exceptions/exceptions.dart';
 import '../providers/tenant_admin_provider.dart';
 import '../../domain/models/tenant_professor_model.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
+import '../widgets/tenant_booking_card.dart';
 import '../widgets/tenant_frosted.dart';
 
 enum ProfessorFilter { all, active, inactive }
@@ -95,7 +96,7 @@ class _TenantProfessorsListScreenState
     return FrostedScaffold(
       title: Text(
         'Profesores',
-        style: GoogleFonts.outfit(fontSize: 24, fontWeight: FontWeight.bold),
+        style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
       ),
       actions: [
         IconButton(
@@ -205,14 +206,11 @@ class _TenantProfessorsListScreenState
                   );
                 }
 
-                return SliverPadding(
+                return GlassSliverList(
+                  itemCount: filteredProfessors.length,
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
-                  sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate((context, index) {
-                      final professor = filteredProfessors[index];
-                      return _buildProfessorCard(context, professor);
-                    }, childCount: filteredProfessors.length),
-                  ),
+                  itemBuilder: (context, index) =>
+                      _buildProfessorCard(context, filteredProfessors[index]),
                 );
               },
               loading: () => const SliverFillRemaining(
@@ -245,10 +243,7 @@ class _TenantProfessorsListScreenState
           context.push('/tenant-admin-home/professors/invite');
         },
         icon: const Icon(Icons.person_add_rounded),
-        label: Text(
-          'Invitar',
-          style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-        ),
+        label: Text('Invitar', style: TextStyle(fontWeight: FontWeight.w600)),
       ),
     );
   }
@@ -272,7 +267,7 @@ class _TenantProfessorsListScreenState
         backgroundColor: colorScheme.surfaceContainerHighest.withValues(
           alpha: 0.5,
         ),
-        labelStyle: GoogleFonts.inter(
+        labelStyle: TextStyle(
           color: isSelected
               ? colorScheme.onPrimary
               : colorScheme.onSurfaceVariant,
@@ -296,8 +291,7 @@ class _TenantProfessorsListScreenState
     BuildContext context,
     TenantProfessorModel professor,
   ) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final colorScheme = Theme.of(context).colorScheme;
     final initials = professor.name.isNotEmpty
         ? professor.name
               .trim()
@@ -307,188 +301,42 @@ class _TenantProfessorsListScreenState
               .join()
               .toUpperCase()
         : '?';
+    final name = _capitalizeWords(professor.name);
+    final action = professor.isActive ? 'Desactivar' : 'Activar';
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      shape: professor.isActive
-          ? null
-          : RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: BorderSide(color: colorScheme.outline),
-            ),
-      child: InkWell(
-        onTap: () {
-          context.pushNamed(
-            'tenant-admin-professor-details',
-            pathParameters: {'id': professor.id},
-          );
-        },
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              return Column(
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Avatar
-                      Hero(
-                        tag: 'professor-avatar-${professor.id}',
-                        child: Container(
-                          width: 56,
-                          height: 56,
-                          decoration: BoxDecoration(
-                            color: professor.isActive
-                                ? colorScheme.primaryContainer
-                                : colorScheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            initials,
-                            style: GoogleFonts.outfit(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                              color: professor.isActive
-                                  ? colorScheme.onPrimaryContainer
-                                  : colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const Gap(16),
-
-                      // Info
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    _capitalizeWords(professor.name),
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w600,
-                                      color: colorScheme.onSurface,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                const Gap(8),
-                                _buildStatusBadge(context, professor.isActive),
-                              ],
-                            ),
-                            const Gap(4),
-                            Text(
-                              professor.email,
-                              style: GoogleFonts.inter(
-                                fontSize: 13,
-                                color: colorScheme.onSurfaceVariant,
-                                height: 1.3,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            if (professor.phone != null &&
-                                professor.phone!.isNotEmpty)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 2),
-                                child: Text(
-                                  professor.phone!,
-                                  style: GoogleFonts.inter(
-                                    fontSize: 13,
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Gap(16),
-                  Divider(
-                    color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-                  ),
-                  const Gap(8),
-
-                  // Footer Actions & Stats
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.calendar_month_rounded,
-                            size: 16,
-                            color: colorScheme.primary,
-                          ),
-                          const Gap(6),
-                          Text(
-                            '${professor.bookingsCount} Reservas',
-                            style: GoogleFonts.inter(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                              color: colorScheme.onSurface,
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      // Action Buttons
-                      Row(
-                        children: [
-                          if (professor.isActive)
-                            IconButton.filledTonal(
-                              constraints: const BoxConstraints(
-                                minHeight: 36,
-                                minWidth: 36,
-                              ),
-                              padding: const EdgeInsets.all(8),
-                              iconSize: 18,
-                              tooltip: 'Desactivar',
-                              onPressed: () =>
-                                  _toggleProfessorStatus(context, professor),
-                              style: IconButton.styleFrom(
-                                backgroundColor: colorScheme.errorContainer,
-                                foregroundColor: colorScheme.onErrorContainer,
-                              ),
-                              icon: const Icon(Icons.block_rounded),
-                            )
-                          else
-                            FilledButton.icon(
-                              style: FilledButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                                backgroundColor: Colors.green.shade800,
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                              ),
-                              onPressed: () =>
-                                  _toggleProfessorStatus(context, professor),
-                              icon: const Icon(
-                                Icons.check_circle_outline_rounded,
-                                size: 16,
-                              ),
-                              label: const Text('Activar'),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ],
-              );
-            },
-          ),
+    return GlassListRow(
+      leading: Hero(
+        tag: 'professor-avatar-${professor.id}',
+        child: GlassListAvatarBlock(
+          initials: initials,
+          muted: !professor.isActive,
         ),
       ),
+      title: name,
+      subtitles: [
+        professor.email,
+        if (professor.phone != null && professor.phone!.isNotEmpty)
+          professor.phone!,
+        '${professor.bookingsCount} Reservas',
+      ],
+      status: GlassListStatus(
+        icon: professor.isActive
+            ? Icons.check_circle_outline
+            : Icons.pause_circle_outline,
+        label: professor.isActive ? 'Activo' : 'Inactivo',
+      ),
+      onTap: () {
+        context.pushNamed(
+          'tenant-admin-professor-details',
+          pathParameters: {'id': professor.id},
+        );
+      },
+      actionLabel: action,
+      actionSemanticsLabel: '$action a $name',
+      actionColor: professor.isActive
+          ? colorScheme.error
+          : tenantToneColor(context, Colors.green),
+      onAction: () => _toggleProfessorStatus(context, professor),
     );
   }
 
@@ -502,47 +350,6 @@ class _TenantProfessorsListScreenState
           return '${word[0].toUpperCase()}${word.substring(1)}';
         })
         .join(' ');
-  }
-
-  Widget _buildStatusBadge(BuildContext context, bool isActive) {
-    final tone = tenantStatusTone(
-      context,
-      isActive ? Colors.green : Colors.grey,
-    );
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: isActive
-            ? Colors.green.withValues(alpha: 0.1)
-            : Colors.grey.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isActive
-              ? Colors.green.withValues(alpha: 0.2)
-              : Colors.grey.withValues(alpha: 0.2),
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(color: tone, shape: BoxShape.circle),
-          ),
-          const Gap(6),
-          Text(
-            isActive ? 'Activo' : 'Inactivo',
-            style: GoogleFonts.inter(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: tone,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   Widget _buildEmptyState(BuildContext context, bool hasFilters) {
@@ -569,7 +376,7 @@ class _TenantProfessorsListScreenState
             hasFilters
                 ? 'No se encontraron profesores'
                 : 'No hay profesores registrados',
-            style: GoogleFonts.outfit(
+            style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w600,
               color: colorScheme.onSurface,
@@ -581,7 +388,7 @@ class _TenantProfessorsListScreenState
             hasFilters
                 ? 'Intenta ajustar los filtros de búsqueda'
                 : 'Invita a tu primer profesor para comenzar a gestionar sus horarios.',
-            style: GoogleFonts.inter(
+            style: TextStyle(
               fontSize: 15,
               color: colorScheme.onSurfaceVariant,
               height: 1.5,
@@ -603,20 +410,20 @@ class _TenantProfessorsListScreenState
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           professor.isActive ? 'Desactivar Profesor' : 'Activar Profesor',
-          style: GoogleFonts.outfit(fontWeight: FontWeight.w600),
+          style: TextStyle(fontWeight: FontWeight.w600),
         ),
         content: Text(
           professor.isActive
               ? '¿Estás seguro de que quieres desactivar a ${professor.name}?\n\nNo podrá recibir nuevas reservas.'
               : '¿Estás seguro de que quieres activar a ${professor.name}?',
-          style: GoogleFonts.inter(fontSize: 15),
+          style: TextStyle(fontSize: 15),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(
               'Cancelar',
-              style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+              style: TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
           FilledButton(
@@ -632,7 +439,7 @@ class _TenantProfessorsListScreenState
             ),
             child: Text(
               professor.isActive ? 'Desactivar' : 'Activar',
-              style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+              style: TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -659,7 +466,6 @@ class _TenantProfessorsListScreenState
               professor.isActive
                   ? 'Profesor desactivado exitosamente'
                   : 'Profesor activado exitosamente',
-              style: GoogleFonts.inter(),
             ),
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(

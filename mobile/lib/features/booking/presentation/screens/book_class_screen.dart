@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/utils/friendly_error_message.dart';
 import '../../../../core/constants/timeouts.dart';
@@ -44,7 +43,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
       return FrostedScaffold(
         title: Text(
           'Reservar Clase',
-          style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+          style: TextStyle(fontWeight: FontWeight.w600),
         ),
         body: Builder(
           builder: (context) => BookingStatePanel(
@@ -59,16 +58,13 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                 const Gap(16),
                 Text(
                   'Selecciona un centro primero',
-                  style: GoogleFonts.inter(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                   textAlign: TextAlign.center,
                 ),
                 const Gap(8),
                 Text(
                   'Necesitas seleccionar un centro para poder reservar clases',
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 14,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
@@ -90,7 +86,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
     return FrostedScaffold(
       title: Text(
         'Reservar Clase',
-        style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+        style: TextStyle(fontWeight: FontWeight.w600),
       ),
       body: Builder(
         builder: (context) => Column(
@@ -157,10 +153,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
           BookingSectionTitle(
             child: Text(
               'Selecciona un profesor',
-              style: GoogleFonts.inter(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-              ),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
             ).animate().fadeIn(duration: 400.ms).slideX(begin: -0.2, end: 0),
           ),
           const Gap(16),
@@ -179,7 +172,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                   const Gap(8),
                   Text(
                     'Mis Favoritos',
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: Theme.of(context).colorScheme.error,
@@ -228,10 +221,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
             BookingSectionTitle(
               child: Text(
                 'Tipo de servicio',
-                style: GoogleFonts.inter(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
               ).animate().fadeIn(duration: 400.ms).slideX(begin: -0.2, end: 0),
             ),
             const Gap(16),
@@ -240,10 +230,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
             BookingSectionTitle(
               child: Text(
                 'Horarios disponibles',
-                style: GoogleFonts.inter(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
               ).animate().fadeIn(duration: 400.ms).slideX(begin: -0.2, end: 0),
             ),
             const Gap(16),
@@ -307,7 +294,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                             professor.name.isNotEmpty
                                 ? professor.name[0].toUpperCase()
                                 : '?',
-                            style: GoogleFonts.inter(
+                            style: TextStyle(
                               fontSize: 24,
                               fontWeight: FontWeight.w600,
                               color: colorScheme.primary,
@@ -326,7 +313,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                                 Expanded(
                                   child: Text(
                                     professor.name,
-                                    style: GoogleFonts.inter(
+                                    style: TextStyle(
                                       fontSize: 18,
                                       fontWeight: FontWeight.w700,
                                       color: colorScheme.onSurface,
@@ -427,7 +414,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                                     const Gap(4),
                                     Text(
                                       'Favorito',
-                                      style: GoogleFonts.inter(
+                                      style: TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w600,
                                         color: colorScheme.error,
@@ -448,7 +435,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                                 const Gap(4),
                                 Text(
                                   professor.rating.toStringAsFixed(1),
-                                  style: GoogleFonts.inter(
+                                  style: TextStyle(
                                     fontSize: 14,
                                     color: colorScheme.onSurfaceVariant,
                                   ),
@@ -462,7 +449,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                                 const Gap(4),
                                 Text(
                                   '${professor.experienceYears} años',
-                                  style: GoogleFonts.inter(
+                                  style: TextStyle(
                                     fontSize: 14,
                                     color: colorScheme.onSurfaceVariant,
                                   ),
@@ -494,7 +481,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                           ),
                           child: Text(
                             specialty,
-                            style: GoogleFonts.inter(
+                            style: TextStyle(
                               fontSize: 11,
                               color: colorScheme.onSecondaryContainer,
                             ),
@@ -518,7 +505,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                         children: [
                           Text(
                             'Desde',
-                            style: GoogleFonts.inter(
+                            style: TextStyle(
                               fontSize: 10,
                               color: colorScheme.onSurfaceVariant,
                             ),
@@ -527,7 +514,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                             CurrencyUtils.format(
                               professor.pricing.courtRental.toDouble(),
                             ),
-                            style: GoogleFonts.inter(
+                            style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
                               color: colorScheme.primary,
@@ -544,7 +531,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                         icon: const Icon(Icons.calendar_month, size: 16),
                         label: Text(
                           'Ver horarios',
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                           ),
@@ -630,7 +617,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                       children: [
                         Text(
                           serviceType.displayName,
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                             color: isSelected
@@ -641,7 +628,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                         const Gap(4),
                         Text(
                           _getServiceTypeDescription(serviceType),
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
                             fontSize: 14,
                             color: colorScheme.onSurfaceVariant,
                           ),
@@ -654,7 +641,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                     children: [
                       Text(
                         CurrencyUtils.format(price),
-                        style: GoogleFonts.inter(
+                        style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
                           color: colorScheme.primary,
@@ -662,7 +649,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                       ),
                       Text(
                         'por hora',
-                        style: GoogleFonts.inter(
+                        style: TextStyle(
                           fontSize: 12,
                           color: colorScheme.onSurfaceVariant,
                         ),
@@ -727,7 +714,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                       const Gap(16),
                       Text(
                         'No hay horarios disponibles',
-                        style: GoogleFonts.inter(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w500,
                         ),
@@ -770,10 +757,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                   const Gap(16),
                   Text(
                     'Error al cargar horarios',
-                    style: GoogleFonts.inter(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
                   ),
                 ],
               ),
@@ -828,7 +812,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                         children: [
                           Text(
                             schedule.formattedDate,
-                            style: GoogleFonts.inter(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: colorScheme.onSurface,
@@ -837,7 +821,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                           const Gap(4),
                           Text(
                             schedule.formattedTimeRange,
-                            style: GoogleFonts.inter(
+                            style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w500,
                               color: colorScheme.primary,
@@ -846,7 +830,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                           const Gap(2),
                           Text(
                             '${schedule.durationInMinutes} minutos',
-                            style: GoogleFonts.inter(
+                            style: TextStyle(
                               fontSize: 12,
                               color: colorScheme.onSurfaceVariant,
                             ),
@@ -863,7 +847,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                               _selectedProfessor!.pricing,
                             ),
                           ),
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
                             color: colorScheme.primary,
@@ -871,7 +855,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                         ),
                         Text(
                           _selectedServiceType.displayName,
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
                             fontSize: 12,
                             color: colorScheme.onSurfaceVariant,
                           ),
@@ -902,7 +886,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
                         : const Icon(Icons.check_circle, size: 20),
                     label: Text(
                       isBookingThisSchedule ? 'Reservando...' : 'Reservar',
-                      style: GoogleFonts.inter(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
@@ -951,10 +935,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              '¡Clase reservada exitosamente!',
-              style: GoogleFonts.inter(),
-            ),
+            content: Text('¡Clase reservada exitosamente!'),
             duration: Timeouts.snackbarSuccess,
           ),
         );
@@ -974,10 +955,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            FriendlyErrorMessage.from(error),
-            style: GoogleFonts.inter(),
-          ),
+          content: Text(FriendlyErrorMessage.from(error)),
           backgroundColor: bookingErrorColor(
             context,
             ref.read(frostedPaletteProvider),
@@ -1003,7 +981,7 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
           const Gap(16),
           Text(
             'No hay profesores disponibles',
-            style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -1022,15 +1000,12 @@ class _BookClassScreenState extends ConsumerState<BookClassScreen> {
           const Gap(16),
           Text(
             'Error al cargar profesores',
-            style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
           ),
           const Gap(8),
           Text(
             FriendlyErrorMessage.from(error),
-            style: GoogleFonts.inter(
-              fontSize: 14,
-              color: colorScheme.onSurfaceVariant,
-            ),
+            style: TextStyle(fontSize: 14, color: colorScheme.onSurfaceVariant),
             textAlign: TextAlign.center,
           ),
         ],

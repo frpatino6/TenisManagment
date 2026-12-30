@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:gap/gap.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../../domain/models/student_model.dart';
 import 'status_tone.dart';
 
@@ -12,7 +12,6 @@ class StudentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
 
     final membershipColor = statusTone(
       context,
@@ -21,92 +20,18 @@ class StudentCard extends StatelessWidget {
           : Colors.blue,
     );
 
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: colorScheme.primary.withValues(alpha: 0.1),
-                child: Text(
-                  student.initials,
-                  style: TextStyle(
-                    color: colorScheme.primary,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-              ),
-              const Gap(16),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      student.name,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const Gap(4),
-                    Text(
-                      student.email,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    if (student.phone != null) ...[
-                      const Gap(2),
-                      Text(
-                        student.phone!,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: membershipColor.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      student.membershipTypeDisplayName,
-                      style: TextStyle(
-                        color: membershipColor,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  const Gap(8),
-                  Icon(
-                    Icons.arrow_forward_ios,
-                    size: 16,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ],
-              ),
-            ],
-          ),
+    return GlassListRow(
+      leading: GlassListAvatarBlock(initials: student.initials),
+      title: student.name,
+      subtitles: [student.email, ?student.phone],
+      status: Text(
+        student.membershipTypeDisplayName,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: membershipColor,
+          fontWeight: FontWeight.w600,
         ),
       ),
+      onTap: onTap,
     );
   }
 }

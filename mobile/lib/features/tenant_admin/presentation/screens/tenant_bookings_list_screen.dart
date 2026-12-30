@@ -12,6 +12,7 @@ import '../widgets/tenant_bookings_pagination_footer.dart';
 import '../widgets/tenant_bookings_search_and_filters.dart';
 import '../../../../core/widgets/error_widget.dart';
 import '../../../../core/widgets/loading_widget.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../../booking/presentation/widgets/booking_frosted.dart';
 
@@ -60,11 +61,15 @@ class _TenantBookingsListScreenState
                     children: [
                       ?buildListHeader(context, items),
                       Expanded(
-                        child: ListView.builder(
-                          itemCount: items.length,
-                          padding: listPadding,
-                          itemBuilder: (context, index) =>
-                              buildListItem(context, items[index]),
+                        child: CustomScrollView(
+                          slivers: [
+                            GlassSliverList(
+                              itemCount: items.length,
+                              padding: listPadding,
+                              itemBuilder: (context, index) =>
+                                  buildListItem(context, items[index]),
+                            ),
+                          ],
                         ),
                       ),
                       ?buildPaginationFooter(context),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:gap/gap.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../../domain/models/tenant_professor_model.dart';
@@ -50,7 +49,7 @@ class ProfessorProfileTab extends ConsumerWidget {
                     alignment: Alignment.center,
                     child: Text(
                       initials,
-                      style: GoogleFonts.outfit(
+                      style: TextStyle(
                         fontSize: 32,
                         fontWeight: FontWeight.w700,
                         color: professor.isActive
@@ -66,7 +65,7 @@ class ProfessorProfileTab extends ConsumerWidget {
                       children: [
                         Text(
                           professor.name,
-                          style: GoogleFonts.outfit(
+                          style: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.w600,
                             color: colorScheme.onSurface,
@@ -91,7 +90,7 @@ class ProfessorProfileTab extends ConsumerWidget {
                           ),
                           child: Text(
                             professor.isActive ? 'Activo' : 'Inactivo',
-                            style: GoogleFonts.inter(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: tenantStatusTone(
@@ -160,7 +159,7 @@ class ProfessorProfileTab extends ConsumerWidget {
               return Chip(
                 label: Text(
                   specialty,
-                  style: GoogleFonts.inter(fontWeight: FontWeight.w500),
+                  style: TextStyle(fontWeight: FontWeight.w500),
                 ),
                 backgroundColor: colorScheme.surfaceContainerHighest,
                 side: BorderSide.none,
@@ -196,7 +195,7 @@ class ProfessorProfileTab extends ConsumerWidget {
     return TenantSectionTitle(
       child: Text(
         title,
-        style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.w600),
+        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -222,14 +221,14 @@ class ProfessorProfileTab extends ConsumerWidget {
                 children: [
                   Text(
                     label,
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
                       fontSize: 12,
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                   Text(
                     value,
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
                       color: theme.colorScheme.onSurface,

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../providers/professor_provider.dart';
 
 class StudentsListWidget extends ConsumerWidget {
@@ -38,7 +37,7 @@ class StudentsListWidget extends ConsumerWidget {
                   const Gap(16),
                   Text(
                     'No tienes estudiantes aún',
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
                       fontSize: 16,
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -96,7 +95,7 @@ class StudentsListWidget extends ConsumerWidget {
         child: Center(
           child: Text(
             'Error al cargar estudiantes: $error',
-            style: GoogleFonts.inter(color: colorScheme.error),
+            style: TextStyle(color: colorScheme.error),
           ),
         ),
       ),
@@ -139,7 +138,7 @@ class StudentsListWidget extends ConsumerWidget {
                     student.name.isNotEmpty
                         ? student.name[0].toUpperCase()
                         : '?',
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: colorScheme.primary,
@@ -155,7 +154,7 @@ class StudentsListWidget extends ConsumerWidget {
                   children: [
                     Text(
                       student.name,
-                      style: GoogleFonts.inter(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: colorScheme.onSurface,
@@ -166,7 +165,7 @@ class StudentsListWidget extends ConsumerWidget {
                     const Gap(2),
                     Text(
                       student.level,
-                      style: GoogleFonts.inter(
+                      style: TextStyle(
                         fontSize: 10,
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -192,7 +191,7 @@ class StudentsListWidget extends ConsumerWidget {
               children: [
                 Text(
                   'Próxima clase',
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 10,
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -202,7 +201,7 @@ class StudentsListWidget extends ConsumerWidget {
                   student.nextClassTime != null
                       ? '${student.nextClassDate} ${student.nextClassTime}'
                       : 'Sin clase programada',
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
                     color: colorScheme.onSurface,
@@ -231,7 +230,7 @@ class StudentsListWidget extends ConsumerWidget {
               ),
               child: Text(
                 'Ver perfil',
-                style: GoogleFonts.inter(
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
                   color: colorScheme.primary,

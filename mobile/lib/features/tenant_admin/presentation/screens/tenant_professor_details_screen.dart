@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/widgets/error_widget.dart';
 import '../providers/tenant_admin_provider.dart';
@@ -46,13 +45,11 @@ class _TenantProfessorDetailsScreenState
         fit: BoxFit.scaleDown,
         child: Text(
           'Detalle del Profesor',
-          style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+          style: TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
       bottom: TabBar(
         controller: _tabController,
-        labelStyle: GoogleFonts.inter(fontWeight: FontWeight.w600),
-        unselectedLabelStyle: GoogleFonts.inter(),
         tabs: const [
           Tab(text: 'Perfil'),
           Tab(text: 'Agenda'),
@@ -78,7 +75,7 @@ class _TenantProfessorDetailsScreenState
             return TenantStatePanel(
               child: Text(
                 'Profesor no encontrado',
-                style: GoogleFonts.inter(fontSize: 16),
+                style: TextStyle(fontSize: 16),
               ),
             );
           }

@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:tennis_management/core/widgets/frosted_palette_provider.dart';
 import 'package:tennis_management/core/widgets/frosted_scaffold.dart';
+import 'package:tennis_management/core/widgets/glass_list.dart';
 import 'package:tennis_management/features/balance/domain/models/balance_movement_model.dart';
 import 'package:tennis_management/features/balance/presentation/screens/balance_movements_screen.dart';
 import 'package:tennis_management/features/student/domain/repositories/student_repository.dart';
 import 'package:tennis_management/features/student/presentation/providers/student_provider.dart';
 import 'package:tennis_management/features/tenant_admin/domain/repositories/tenant_admin_repository.dart';
 import 'package:tennis_management/features/tenant_admin/presentation/providers/tenant_admin_provider.dart';
+
+import '../../helpers/large_text.dart';
 
 class MockStudentRepository extends Mock implements StudentRepository {}
 
@@ -44,6 +48,8 @@ BalanceMovementPage pageOf(
 void main() {
   late MockStudentRepository studentRepository;
   late MockTenantAdminRepository adminRepository;
+
+  setUpAll(() => initializeDateFormatting());
 
   setUp(() {
     studentRepository = MockStudentRepository();
@@ -154,6 +160,27 @@ void main() {
     expect(find.text('+\$1.234.567.890'), findsOneWidget);
   });
 
+  testWidgets('rows fit a small phone with large text', (tester) async {
+    useSmallPhone(tester);
+    when(
+      () => studentRepository.getBalanceMovements(page: 1),
+    ).thenAnswer((_) async => pageOf(1, 2, 'a', createdByName: 'Ana'));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          frostedPaletteProvider.overrideWithValue(FrostedPalette.student),
+          studentRepositoryProvider.overrideWithValue(studentRepository),
+        ],
+        child: largeTextApp(const BalanceMovementsScreen(), Brightness.dark),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(GlassListRow), findsOneWidget);
+  });
+
   testWidgets('shows an error with retry', (tester) async {
     when(
       () => studentRepository.getBalanceMovements(page: 1),
@@ -169,5 +196,17 @@ void main() {
     await tester.tap(find.text('Reintentar'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Motivo a'), findsOneWidget);
+  });
+
+  testWidgets('panel con título y contador de movimientos', (tester) async {
+    when(
+      () => studentRepository.getBalanceMovements(page: 1),
+    ).thenAnswer((_) async => pageOf(1, 1, 'a'));
+
+    await pump(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Movimientos'), findsOneWidget);
+    expect(find.text('1 movimiento'), findsOneWidget);
   });
 }

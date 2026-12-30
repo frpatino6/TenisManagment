@@ -5,6 +5,8 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../auth/domain/models/user_model.dart';
 import '../../../student/presentation/providers/student_provider.dart';
 import '../../../student/domain/models/recent_activity_model.dart';
+import '../../../../core/utils/currency_utils.dart';
+import '../../../student/presentation/utils/activity_text.dart';
 
 class RecentActivityList extends ConsumerWidget {
   final UserModel user;
@@ -188,13 +190,15 @@ class RecentActivityList extends ConsumerWidget {
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Gap(4),
-                Text(
-                  activity.description,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+                if (activityDescription(activity.description).isNotEmpty) ...[
+                  const Gap(4),
+                  Text(
+                    activityDescription(activity.description),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
+                ],
                 const Gap(4),
                 Text(
                   activity.timeAgo,
@@ -264,7 +268,7 @@ class RecentActivityList extends ConsumerWidget {
               children: [
                 const Gap(4),
                 Text(
-                  activity.description,
+                  CurrencyUtils.formatAmountsInText(activity.description),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),

@@ -5,6 +5,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:tennis_management/core/widgets/frosted_palette_provider.dart';
 import 'package:tennis_management/core/widgets/frosted_scaffold.dart';
+import 'package:tennis_management/core/widgets/glass_list.dart';
 import 'package:tennis_management/features/auth/domain/models/user_model.dart';
 import 'package:tennis_management/features/auth/presentation/providers/auth_provider.dart';
 import 'package:tennis_management/features/tournaments/domain/models/tournament_model.dart';
@@ -89,7 +90,8 @@ void main() {
 
           expect(tester.takeException(), isNull);
           expect(find.text(tournament.name), findsOneWidget);
-          expect(find.byType(FrostedSurface), findsOneWidget);
+          expect(find.byType(GlassSliverList), findsOneWidget);
+          expect(find.byType(GlassListRow), findsOneWidget);
         },
       );
 

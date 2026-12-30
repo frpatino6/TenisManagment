@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/providers/tenant_provider.dart';
 import '../../../../core/providers/tenant_suspension_provider.dart';
 import '../../../../core/constants/app_strings.dart';
@@ -84,7 +83,7 @@ class TenantSelectorWidget extends ConsumerWidget {
                           header: true,
                           child: Text(
                             '¿En qué centro trabajas hoy?',
-                            style: GoogleFonts.inter(
+                            style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                               color: colorScheme.onSurface,
@@ -97,21 +96,21 @@ class TenantSelectorWidget extends ConsumerWidget {
                             tenant != null
                                 ? 'Centro actual: ${tenant.name}'
                                 : 'Selecciona un centro',
-                            style: GoogleFonts.inter(
+                            style: TextStyle(
                               fontSize: 13,
                               color: colorScheme.onSurface,
                             ),
                           ),
                           loading: () => Text(
                             'Cargando...',
-                            style: GoogleFonts.inter(
+                            style: TextStyle(
                               fontSize: 13,
                               color: colorScheme.onSurface,
                             ),
                           ),
                           error: (error, stackTrace) => Text(
                             'Error al cargar centro',
-                            style: GoogleFonts.inter(
+                            style: TextStyle(
                               fontSize: 13,
                               color: colorScheme.error,
                             ),
@@ -142,7 +141,7 @@ class TenantSelectorWidget extends ConsumerWidget {
                         const Gap(12),
                         Text(
                           'No tienes centros asignados',
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: colorScheme.onSurface,
@@ -152,7 +151,7 @@ class TenantSelectorWidget extends ConsumerWidget {
                         const Gap(8),
                         Text(
                           'Debes ser invitado por un administrador del centro para poder trabajar allí.',
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
                             fontSize: 12,
                             color: colorScheme.onSurface,
                           ),
@@ -178,7 +177,7 @@ class TenantSelectorWidget extends ConsumerWidget {
                               _showTenantSelectorDialog(context, ref),
                           child: Text(
                             'Cambiar',
-                            style: GoogleFonts.inter(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
@@ -236,7 +235,7 @@ class TenantSelectorWidget extends ConsumerWidget {
                                       Flexible(
                                         child: Text(
                                           currentTenantModel.name,
-                                          style: GoogleFonts.inter(
+                                          style: TextStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w600,
                                             color: colorScheme.onSurface,
@@ -251,7 +250,7 @@ class TenantSelectorWidget extends ConsumerWidget {
                                     child: Text(
                                       currentTenantModel.slug,
                                       softWrap: false,
-                                      style: GoogleFonts.inter(
+                                      style: TextStyle(
                                         fontSize: 11,
                                         color: colorScheme.onSurface,
                                       ),
@@ -260,7 +259,7 @@ class TenantSelectorWidget extends ConsumerWidget {
                                   if (currentTenantModel.isSuspended)
                                     Text(
                                       AppStrings.clubSuspended,
-                                      style: GoogleFonts.inter(
+                                      style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
                                         color: colorScheme.error,
@@ -298,7 +297,7 @@ class TenantSelectorWidget extends ConsumerWidget {
                             Expanded(
                               child: Text(
                                 'Para unirte a otro centro, debes ser invitado por su administrador.',
-                                style: GoogleFonts.inter(
+                                style: TextStyle(
                                   fontSize: 12,
                                   color: colorScheme.onSurfaceVariant,
                                 ),
@@ -334,7 +333,7 @@ class TenantSelectorWidget extends ConsumerWidget {
                         child: Text(
                           'No pudimos cargar los centros. '
                           '${FriendlyErrorMessage.from(error)}',
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
                             fontSize: 12,
                             color: colorScheme.onErrorContainer,
                           ),
@@ -428,7 +427,7 @@ class TenantSelectorWidget extends ConsumerWidget {
                                       ),
                                 title: Text(
                                   tenant.name,
-                                  style: GoogleFonts.inter(
+                                  style: TextStyle(
                                     fontWeight: isSelected
                                         ? FontWeight.w600
                                         : FontWeight.normal,

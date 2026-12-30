@@ -4,17 +4,9 @@ import '../../../../core/widgets/frosted_panel.dart';
 import '../../domain/models/owner_models.dart';
 import '../providers/owner_panel_providers.dart';
 import 'panel_states.dart';
+import '../../../../core/utils/currency_utils.dart';
 
-String formatMoney(num value) {
-  final negative = value < 0;
-  final digits = value.abs().round().toString();
-  final buffer = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) buffer.write('.');
-    buffer.write(digits[i]);
-  }
-  return '${negative ? '-' : ''}\$$buffer';
-}
+String formatMoney(num value) => CurrencyUtils.format(value.toDouble());
 
 class MetricsTab extends ConsumerWidget {
   const MetricsTab({super.key});

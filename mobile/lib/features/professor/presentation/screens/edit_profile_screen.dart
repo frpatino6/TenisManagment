@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/providers/tenant_provider.dart';
+import '../../../../core/widgets/frosted_group_panel.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../providers/professor_provider.dart';
@@ -70,10 +70,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     final isSuspended = ref.watch(currentTenantSuspendedProvider);
 
     return FrostedScaffold(
-      title: Text(
-        'Editar Perfil',
-        style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w600),
-      ),
+      title: const Text('Editar Perfil'),
       leading: IconButton(
         onPressed: () => context.pop(),
         icon: const Icon(Icons.arrow_back),
@@ -81,10 +78,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       actions: [
         TextButton(
           onPressed: _isLoading || isSuspended ? null : _saveProfile,
-          child: Text(
-            'Guardar',
-            style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-          ),
+          child: const Text('Guardar'),
         ),
       ],
       body: Builder(
@@ -103,147 +97,112 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                           const TenantSuspendedBanner(),
                           const Gap(16),
                         ],
-                        _buildSection(
-                          context,
-                          'Información Personal',
-                          Icons.person_outline,
-                          [
-                            _buildTextField(
-                              controller: _nameController,
-                              label: 'Nombre completo',
-                              icon: Icons.person,
-                              validator: (value) {
-                                if (value == null || value.trim().isEmpty) {
-                                  return 'El nombre es requerido';
-                                }
-                                return null;
-                              },
-                            ),
-                            const Gap(16),
-                            _buildTextField(
-                              controller: _phoneController,
-                              label: 'Teléfono',
-                              icon: Icons.phone,
-                              keyboardType: TextInputType.phone,
-                            ),
-                            const Gap(16),
-                            _buildTextField(
-                              controller: _bioController,
-                              label: 'Biografía (opcional)',
-                              icon: Icons.description,
-                              maxLines: 3,
-                            ),
-                          ],
-                        ),
+                        _buildSection('Información Personal', [
+                          _buildTextField(
+                            controller: _nameController,
+                            label: 'Nombre completo',
+                            icon: Icons.person,
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return 'El nombre es requerido';
+                              }
+                              return null;
+                            },
+                          ),
+                          const Gap(16),
+                          _buildTextField(
+                            controller: _phoneController,
+                            label: 'Teléfono',
+                            icon: Icons.phone,
+                            keyboardType: TextInputType.phone,
+                          ),
+                          const Gap(16),
+                          _buildTextField(
+                            controller: _bioController,
+                            label: 'Biografía (opcional)',
+                            icon: Icons.description,
+                            maxLines: 3,
+                          ),
+                        ]),
 
                         const Gap(24),
 
-                        _buildSection(
-                          context,
-                          'Información Profesional',
-                          Icons.work_outline,
-                          [
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: colorScheme.primaryContainer,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: colorScheme.primary.withValues(
-                                    alpha: 0.3,
-                                  ),
-                                ),
+                        _buildSection('Información Profesional', [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.info_outline,
+                                color: colorScheme.primary,
+                                size: 20,
                               ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.info_outline,
-                                    color: colorScheme.primary,
-                                    size: 20,
-                                  ),
-                                  const Gap(8),
-                                  Expanded(
-                                    child: Text(
-                                      'Para configurar precios de servicios, ve a la sección "Precios" en el menú principal.',
-                                      style: GoogleFonts.inter(
-                                        fontSize: 12,
-                                        color: colorScheme.onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Gap(16),
-                            _buildTextField(
-                              controller: _experienceController,
-                              label: 'Años de experiencia',
-                              icon: Icons.calendar_today,
-                              keyboardType: TextInputType.number,
-                              validator: (value) {
-                                if (value == null || value.trim().isEmpty) {
-                                  return 'Los años de experiencia son requeridos';
-                                }
-                                final years = int.tryParse(value);
-                                if (years == null || years < 0) {
-                                  return 'Ingresa un número válido';
-                                }
-                                return null;
-                              },
-                            ),
-                          ],
-                        ),
-
-                        const Gap(24),
-
-                        _buildSection(
-                          context,
-                          'Especialidades',
-                          Icons.sports_tennis,
-                          [
-                            Text(
-                              'Selecciona tus especialidades:',
-                              style: GoogleFonts.inter(
-                                fontSize: 14,
-                                color: colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                            const Gap(12),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: _availableSpecialties.map((specialty) {
-                                final isSelected = _selectedSpecialties
-                                    .contains(specialty);
-                                return FilterChip(
-                                  label: Text(specialty),
-                                  selected: isSelected,
-                                  onSelected: (selected) {
-                                    setState(() {
-                                      if (selected) {
-                                        _selectedSpecialties.add(specialty);
-                                      } else {
-                                        _selectedSpecialties.remove(specialty);
-                                      }
-                                    });
-                                  },
-                                );
-                              }).toList(),
-                            ),
-                            if (_selectedSpecialties.isEmpty)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 8),
+                              const Gap(8),
+                              Expanded(
                                 child: Text(
-                                  'Selecciona al menos una especialidad',
-                                  style: GoogleFonts.inter(
-                                    fontSize: 12,
-                                    color: colorScheme.error,
-                                  ),
+                                  'Para configurar precios de servicios, ve a la sección "Precios" en el menú principal.',
+                                  style: Theme.of(context).textTheme.bodySmall,
                                 ),
                               ),
-                          ],
-                        ),
+                            ],
+                          ),
+                          const Gap(16),
+                          _buildTextField(
+                            controller: _experienceController,
+                            label: 'Años de experiencia',
+                            icon: Icons.calendar_today,
+                            keyboardType: TextInputType.number,
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return 'Los años de experiencia son requeridos';
+                              }
+                              final years = int.tryParse(value);
+                              if (years == null || years < 0) {
+                                return 'Ingresa un número válido';
+                              }
+                              return null;
+                            },
+                          ),
+                        ]),
+
+                        const Gap(24),
+
+                        _buildSection('Especialidades', [
+                          Text(
+                            'Selecciona tus especialidades:',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          const Gap(12),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: _availableSpecialties.map((specialty) {
+                              final isSelected = _selectedSpecialties.contains(
+                                specialty,
+                              );
+                              return FilterChip(
+                                label: Text(specialty),
+                                selected: isSelected,
+                                onSelected: (selected) {
+                                  setState(() {
+                                    if (selected) {
+                                      _selectedSpecialties.add(specialty);
+                                    } else {
+                                      _selectedSpecialties.remove(specialty);
+                                    }
+                                  });
+                                },
+                              );
+                            }).toList(),
+                          ),
+                          if (_selectedSpecialties.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Text(
+                                'Selecciona al menos una especialidad',
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(color: colorScheme.error),
+                              ),
+                            ),
+                        ]),
 
                         const Gap(32),
 
@@ -267,13 +226,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                       strokeWidth: 2,
                                     ),
                                   )
-                                : Text(
-                                    'Guardar Cambios',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
+                                : const Text('Guardar Cambios'),
                           ),
                         ),
 
@@ -287,40 +240,18 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     );
   }
 
-  Widget _buildSection(
-    BuildContext context,
-    String title,
-    IconData icon,
-    List<Widget> children,
-  ) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return FrostedSurface(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: colorScheme.primary, size: 20),
-              const Gap(8),
-              Expanded(
-                child: Text(
-                  title,
-                  style: GoogleFonts.inter(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: colorScheme.onSurface,
-                  ),
-                ),
-              ),
-            ],
+  Widget _buildSection(String title, List<Widget> children) {
+    return FrostedGroupPanel(
+      title: title,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: children,
           ),
-          const Gap(16),
-          ...children,
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -337,7 +268,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       keyboardType: keyboardType,
       maxLines: maxLines,
       validator: validator,
-      style: GoogleFonts.inter(fontSize: 16),
       decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon)),
     );
   }

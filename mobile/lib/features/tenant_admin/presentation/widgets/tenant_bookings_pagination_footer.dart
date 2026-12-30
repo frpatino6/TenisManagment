@@ -15,30 +15,38 @@ class TenantBookingsPaginationFooter extends ConsumerWidget {
         .when(
           data: (d) {
             final p = d['pagination'] as BookingPagination;
-            return FrostedSurface(
-              margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.chevron_left),
-                    onPressed: p.hasPrevious
-                        ? () => ref
-                              .read(bookingPageProvider.notifier)
-                              .setPage(p.currentPage - 1)
-                        : null,
-                  ),
-                  Text('Página ${p.currentPage} de ${p.totalPages}'),
-                  IconButton(
-                    icon: const Icon(Icons.chevron_right),
-                    onPressed: p.hasNext
-                        ? () => ref
-                              .read(bookingPageProvider.notifier)
-                              .setPage(p.currentPage + 1)
-                        : null,
-                  ),
-                ],
+            return SafeArea(
+              top: false,
+              child: FrostedSurface(
+                margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.chevron_left),
+                      onPressed: p.hasPrevious
+                          ? () => ref
+                                .read(bookingPageProvider.notifier)
+                                .setPage(p.currentPage - 1)
+                          : null,
+                    ),
+                    Flexible(
+                      child: Text(
+                        'Página ${p.currentPage} de ${p.totalPages}',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.chevron_right),
+                      onPressed: p.hasNext
+                          ? () => ref
+                                .read(bookingPageProvider.notifier)
+                                .setPage(p.currentPage + 1)
+                          : null,
+                    ),
+                  ],
+                ),
               ),
             );
           },

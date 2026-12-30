@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/widgets/frosted_group_panel.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/widgets/error_widget.dart';
@@ -77,7 +76,7 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
     return FrostedScaffold(
       title: Text(
         AppStrings.myBookings,
-        style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+        style: TextStyle(fontWeight: FontWeight.w600),
       ),
       actions: [
         IconButton(
@@ -100,8 +99,6 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
       ],
       bottom: TabBar(
         controller: _tabController,
-        labelStyle: GoogleFonts.inter(fontWeight: FontWeight.w600),
-        unselectedLabelStyle: GoogleFonts.inter(),
         onTap: (index) {
           if (index == 1 && _tabController.previousIndex == 0) {
             ref.read(bookingHistoryProvider(_serviceTypeFilter));
@@ -408,19 +405,15 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
-      child: FrostedSurface(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: _divided([
-            for (final booking in sortedBookings)
-              BookingRow(
-                booking: booking,
-                alwaysShowStatus: true,
-                onTap: () => _showBookingDetails(context, booking),
-              ),
-          ]),
-        ),
+      child: GlassListPanel(
+        rows: [
+          for (final booking in sortedBookings)
+            BookingRow(
+              booking: booking,
+              alwaysShowStatus: true,
+              onTap: () => _showBookingDetails(context, booking),
+            ),
+        ],
       ),
     );
   }
@@ -431,12 +424,12 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
     List<BookingModel> bookings, {
     required bool isSuspended,
   }) {
-    return FrostedGroupPanel(
+    return GlassListGroup(
       title: title,
       detail: bookings.length == 1
           ? '1 reserva'
           : '${bookings.length} reservas',
-      children: _divided([
+      rows: [
         for (final booking in bookings)
           BookingRow(
             booking: booking,
@@ -448,17 +441,8 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
                 ? () => _showCancelDialog(context, booking)
                 : null,
           ),
-      ]),
-    );
-  }
-
-  List<Widget> _divided(List<Widget> rows) {
-    return [
-      for (var i = 0; i < rows.length; i++) ...[
-        if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
-        rows[i],
       ],
-    ];
+    );
   }
 
   String _formatDate(DateTime dateTime) {

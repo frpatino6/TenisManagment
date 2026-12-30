@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../providers/tenant_admin_provider.dart';
 import '../../domain/models/tenant_debt_report_model.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../../../booking/presentation/widgets/booking_frosted.dart';
 import '../widgets/tenant_booking_card.dart';
 
@@ -21,7 +21,7 @@ class TenantDebtReportScreen extends ConsumerWidget {
     return FrostedScaffold(
       title: Text(
         'Reporte de Deudas',
-        style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+        style: TextStyle(fontWeight: FontWeight.w600),
       ),
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(60),
@@ -30,7 +30,7 @@ class TenantDebtReportScreen extends ConsumerWidget {
           child: TextField(
             onChanged: (value) =>
                 ref.read(debtSearchProvider.notifier).set(value),
-            style: GoogleFonts.inter(fontSize: 14),
+            style: TextStyle(fontSize: 14),
             decoration: InputDecoration(
               hintText: 'Buscar por nombre o email...',
               prefixIcon: const Icon(Icons.search, size: 20),
@@ -68,29 +68,22 @@ class TenantDebtReportScreen extends ConsumerWidget {
     TenantDebtReportModel report,
     String searchQuery,
   ) {
-    if (report.debtors.isEmpty && searchQuery.isNotEmpty) {
-      return Column(
-        children: [
-          _buildSummaryHeader(context, report.summary),
-          Expanded(child: _buildNoResultsState(context, searchQuery)),
-        ],
-      );
-    }
-
-    return Column(
-      children: [
-        _buildSummaryHeader(context, report.summary),
-        Expanded(
-          child: report.debtors.isEmpty
-              ? _buildEmptyState(context)
-              : ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: report.debtors.length,
-                  separatorBuilder: (context, index) => const Gap(12),
-                  itemBuilder: (context, index) =>
-                      _buildDebtorCard(context, report.debtors[index]),
-                ),
-        ),
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(child: _buildSummaryHeader(context, report.summary)),
+        if (report.debtors.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: searchQuery.isNotEmpty
+                ? _buildNoResultsState(context, searchQuery)
+                : _buildEmptyState(context),
+          )
+        else
+          GlassSliverList(
+            itemCount: report.debtors.length,
+            itemBuilder: (context, index) =>
+                _buildDebtorRow(context, report.debtors[index]),
+          ),
       ],
     );
   }
@@ -101,8 +94,10 @@ class TenantDebtReportScreen extends ConsumerWidget {
       padding: const EdgeInsets.all(20),
       child: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 16,
+            runSpacing: 8,
             children: [
               _buildSummaryItem(
                 context,
@@ -121,8 +116,10 @@ class TenantDebtReportScreen extends ConsumerWidget {
             ],
           ),
           const Gap(20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 16,
+            runSpacing: 8,
             children: [
               _buildSmallSummaryItem(
                 context,
@@ -152,21 +149,24 @@ class TenantDebtReportScreen extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 16, color: color),
             const Gap(8),
-            Text(
-              label,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+            Flexible(
+              child: Text(
+                label,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+              ),
             ),
           ],
         ),
         const Gap(4),
         Text(
           value,
-          style: GoogleFonts.outfit(
+          style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.bold,
             color: color,
@@ -187,92 +187,44 @@ class TenantDebtReportScreen extends ConsumerWidget {
         Text(label, style: Theme.of(context).textTheme.labelSmall),
         Text(
           value,
-          style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
       ],
     );
   }
 
-  Widget _buildDebtorCard(BuildContext context, DebtorItem debtor) {
-    return FrostedSurface(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  backgroundColor: Theme.of(
-                    context,
-                  ).colorScheme.primary.withValues(alpha: 0.1),
-                  child: Text(
-                    debtor.name[0].toUpperCase(),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                const Gap(16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        debtor.name,
-                        style: GoogleFonts.inter(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 16,
-                        ),
-                      ),
-                      Text(
-                        debtor.email,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      CurrencyUtils.format(debtor.totalDebt),
-                      style: GoogleFonts.outfit(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18,
-                        color: tenantToneColor(context, Colors.red),
-                      ),
-                    ),
-                    Text(
-                      'Deuda Total',
-                      style: Theme.of(context).textTheme.labelSmall,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const Divider(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _buildDebtDetail(
-                  context,
-                  'Balance',
-                  debtor.balance,
-                  Colors.blue,
-                ),
-                _buildDebtDetail(
-                  context,
-                  'Pendientes',
-                  debtor.pendingPaymentsAmount,
-                  Colors.orange,
-                ),
-              ],
-            ),
-          ],
+  Widget _buildDebtorRow(BuildContext context, DebtorItem debtor) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return GlassListRow(
+      leading: Align(
+        alignment: AlignmentDirectional.topStart,
+        child: CircleAvatar(
+          backgroundColor: primary.withValues(alpha: 0.1),
+          child: Text(
+            debtor.name[0].toUpperCase(),
+            textScaler: TextScaler.noScaling,
+            style: TextStyle(color: primary, fontWeight: FontWeight.bold),
+          ),
         ),
       ),
-    ).animate().fadeIn().slideX(begin: 0.1, end: 0);
+      title: debtor.name,
+      subtitles: [debtor.email, 'Deuda Total'],
+      value: CurrencyUtils.format(debtor.totalDebt),
+      valueColor: tenantToneColor(context, Colors.red),
+      status: Wrap(
+        spacing: 16,
+        runSpacing: 4,
+        children: [
+          _buildDebtDetail(context, 'Balance', debtor.balance, Colors.blue),
+          _buildDebtDetail(
+            context,
+            'Pendientes',
+            debtor.pendingPaymentsAmount,
+            Colors.orange,
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildDebtDetail(
@@ -290,7 +242,7 @@ class TenantDebtReportScreen extends ConsumerWidget {
         ),
         Text(
           CurrencyUtils.format(amount),
-          style: GoogleFonts.inter(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.bold,
             color: tenantToneColor(
@@ -318,7 +270,7 @@ class TenantDebtReportScreen extends ConsumerWidget {
           Text(
             '¡No hay deudas pendientes!',
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w600,
               color: color,
@@ -343,13 +295,12 @@ class TenantDebtReportScreen extends ConsumerWidget {
           const Gap(16),
           Text(
             'Sin resultados',
-            style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
           ),
           const Gap(8),
           Text(
             'No encontramos deudores que coincidan con "$query"',
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(),
           ),
         ],
       ),

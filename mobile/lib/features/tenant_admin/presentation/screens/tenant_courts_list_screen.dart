@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/constants/timeouts.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/widgets/error_widget.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../../../core/exceptions/exceptions.dart';
 import '../providers/tenant_admin_provider.dart';
@@ -137,9 +137,7 @@ class _TenantCourtsListScreenState
                               });
                             }
                           },
-                          labelStyle: GoogleFonts.inter(
-                            color: colorScheme.onSurface,
-                          ),
+                          labelStyle: TextStyle(color: colorScheme.onSurface),
                         ),
                         ChoiceChip(
                           label: const Text('Activas'),
@@ -151,9 +149,7 @@ class _TenantCourtsListScreenState
                               });
                             }
                           },
-                          labelStyle: GoogleFonts.inter(
-                            color: colorScheme.onSurface,
-                          ),
+                          labelStyle: TextStyle(color: colorScheme.onSurface),
                         ),
                         ChoiceChip(
                           label: const Text('Inactivas'),
@@ -165,9 +161,7 @@ class _TenantCourtsListScreenState
                               });
                             }
                           },
-                          labelStyle: GoogleFonts.inter(
-                            color: colorScheme.onSurface,
-                          ),
+                          labelStyle: TextStyle(color: colorScheme.onSurface),
                         ),
                       ],
                     ),
@@ -186,13 +180,17 @@ class _TenantCourtsListScreenState
                     }
                     return RefreshIndicator(
                       onRefresh: _refreshCourts,
-                      child: ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: finalFilteredList.length,
-                        itemBuilder: (context, index) {
-                          final court = finalFilteredList[index];
-                          return _buildCourtCard(context, court);
-                        },
+                      child: CustomScrollView(
+                        slivers: [
+                          GlassSliverList(
+                            itemCount: finalFilteredList.length,
+                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+                            itemBuilder: (context, index) => _buildCourtCard(
+                              context,
+                              finalFilteredList[index],
+                            ),
+                          ),
+                        ],
                       ),
                     );
                   },
@@ -254,199 +252,115 @@ class _TenantCourtsListScreenState
         ? Colors.green.shade300
         : Colors.green.shade900;
 
-    return FrostedSurface(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
+    return GlassListRow(
+      leading: GlassListIconBlock(icon: typeIcon),
+      title: court.name,
+      subtitles: [court.typeDisplayName],
+      status: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (court.description != null && court.description!.isNotEmpty) ...[
+            Text(
+              court.description!,
+              style: theme.textTheme.bodySmall,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const Gap(4),
+          ],
+          Text(
+            '${court.formattedPrice}/hora',
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: colorScheme.primary,
+            ),
+          ),
+          const Gap(4),
+          GlassListStatus(
+            icon: court.isActive
+                ? Icons.check_circle_outline
+                : Icons.pause_circle_outline,
+            label: court.isActive ? 'Activa' : 'Inactiva',
+          ),
+          if (court.features.isNotEmpty) ...[
+            const Gap(8),
+            Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: court.features.take(3).map((feature) {
+                return Chip(
+                  label: Text(feature, style: theme.textTheme.labelSmall),
+                  padding: EdgeInsets.zero,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  visualDensity: VisualDensity.compact,
+                );
+              }).toList(),
+            ),
+          ],
+        ],
+      ),
       onTap: () {
         context.push('/tenant-admin-home/courts/${court.id}/edit');
       },
-      child: Row(
-        children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: court.isActive
-                  ? colorScheme.primaryContainer
-                  : colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              typeIcon,
-              color: court.isActive
-                  ? colorScheme.onPrimaryContainer
-                  : colorScheme.onSurfaceVariant,
-              size: 28,
-            ),
-          ),
-          const Gap(16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      trailing: PopupMenuButton<String>(
+        icon: Icon(Icons.more_vert, color: colorScheme.onSurfaceVariant),
+        onSelected: (value) {
+          if (value == 'edit') {
+            context.push('/tenant-admin-home/courts/${court.id}/edit');
+          } else if (value == 'blocks') {
+            showCourtBlocksSheet(context, court);
+          } else if (value == 'toggle') {
+            _toggleCourtStatus(context, court);
+          } else if (value == 'delete') {
+            _deleteCourt(context, court);
+          }
+        },
+        itemBuilder: (context) => [
+          PopupMenuItem(
+            value: 'edit',
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        court.name,
-                        style: GoogleFonts.inter(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: colorScheme.onSurface,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: court.isActive
-                            ? activeColor.withValues(alpha: 0.14)
-                            : colorScheme.onSurface.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        court.isActive ? 'Activa' : 'Inactiva',
-                        style: GoogleFonts.inter(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: court.isActive
-                              ? activeColor
-                              : colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const Gap(4),
-                Text(
-                  court.typeDisplayName,
-                  style: GoogleFonts.inter(
-                    fontSize: 14,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                if (court.description != null &&
-                    court.description!.isNotEmpty) ...[
-                  const Gap(4),
-                  Text(
-                    court.description!,
-                    style: GoogleFonts.inter(
-                      fontSize: 12,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+                Icon(Icons.edit, size: 20, color: colorScheme.onSurface),
                 const Gap(8),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.attach_money,
-                      size: 16,
-                      color: colorScheme.primary,
-                    ),
-                    const Gap(4),
-                    Text(
-                      '${court.formattedPrice}/hora',
-                      style: GoogleFonts.inter(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: colorScheme.primary,
-                      ),
-                    ),
-                  ],
-                ),
-                if (court.features.isNotEmpty) ...[
-                  const Gap(8),
-                  Wrap(
-                    spacing: 4,
-                    runSpacing: 4,
-                    children: court.features.take(3).map((feature) {
-                      return Chip(
-                        label: Text(
-                          feature,
-                          style: GoogleFonts.inter(fontSize: 10),
-                        ),
-                        padding: EdgeInsets.zero,
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        visualDensity: VisualDensity.compact,
-                      );
-                    }).toList(),
-                  ),
-                ],
+                const Flexible(child: Text('Editar')),
               ],
             ),
           ),
-          PopupMenuButton<String>(
-            icon: Icon(Icons.more_vert, color: colorScheme.onSurfaceVariant),
-            onSelected: (value) {
-              if (value == 'edit') {
-                context.push('/tenant-admin-home/courts/${court.id}/edit');
-              } else if (value == 'blocks') {
-                showCourtBlocksSheet(context, court);
-              } else if (value == 'toggle') {
-                _toggleCourtStatus(context, court);
-              } else if (value == 'delete') {
-                _deleteCourt(context, court);
-              }
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'edit',
-                child: Row(
-                  children: [
-                    Icon(Icons.edit, size: 20, color: colorScheme.onSurface),
-                    const Gap(8),
-                    const Text('Editar'),
-                  ],
+          PopupMenuItem(
+            value: 'blocks',
+            child: Row(
+              children: [
+                Icon(Icons.event_busy, size: 20, color: colorScheme.onSurface),
+                const Gap(8),
+                const Flexible(child: Text('Bloqueos')),
+              ],
+            ),
+          ),
+          PopupMenuItem(
+            value: 'toggle',
+            child: Row(
+              children: [
+                Icon(
+                  court.isActive ? Icons.block : Icons.check_circle,
+                  size: 20,
+                  color: court.isActive ? colorScheme.error : activeColor,
                 ),
-              ),
-              PopupMenuItem(
-                value: 'blocks',
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.event_busy,
-                      size: 20,
-                      color: colorScheme.onSurface,
-                    ),
-                    const Gap(8),
-                    const Text('Bloqueos'),
-                  ],
+                const Gap(8),
+                Flexible(
+                  child: Text(court.isActive ? 'Desactivar' : 'Activar'),
                 ),
-              ),
-              PopupMenuItem(
-                value: 'toggle',
-                child: Row(
-                  children: [
-                    Icon(
-                      court.isActive ? Icons.block : Icons.check_circle,
-                      size: 20,
-                      color: court.isActive ? colorScheme.error : activeColor,
-                    ),
-                    const Gap(8),
-                    Text(court.isActive ? 'Desactivar' : 'Activar'),
-                  ],
-                ),
-              ),
-              PopupMenuItem(
-                value: 'delete',
-                child: Row(
-                  children: [
-                    Icon(Icons.delete, size: 20, color: colorScheme.error),
-                    const Gap(8),
-                    Text(
-                      'Eliminar',
-                      style: TextStyle(color: colorScheme.error),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
+          ),
+          PopupMenuItem(
+            value: 'delete',
+            child: Row(
+              children: [
+                Icon(Icons.delete, size: 20, color: colorScheme.error),
+                const Gap(8),
+                Text('Eliminar', style: TextStyle(color: colorScheme.error)),
+              ],
+            ),
           ),
         ],
       ),
@@ -473,7 +387,7 @@ class _TenantCourtsListScreenState
               hasFilters
                   ? 'No se encontraron canchas'
                   : 'No hay canchas registradas',
-              style: GoogleFonts.inter(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
                 color: colorScheme.onSurface,
@@ -484,7 +398,7 @@ class _TenantCourtsListScreenState
               hasFilters
                   ? 'Intenta cambiar los filtros o la búsqueda'
                   : 'Crea tu primera cancha para comenzar',
-              style: GoogleFonts.inter(
+              style: TextStyle(
                 fontSize: 14,
                 color: colorScheme.onSurfaceVariant,
               ),

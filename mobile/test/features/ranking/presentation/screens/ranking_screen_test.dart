@@ -10,6 +10,9 @@ import 'package:tennis_management/features/ranking/presentation/widgets/ranking_
 
 import 'package:tennis_management/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:tennis_management/features/ranking/infrastructure/repositories/mock_ranking_repository.dart';
+import 'package:tennis_management/core/widgets/glass_list.dart';
+
+import '../../../../helpers/large_text.dart';
 
 void main() {
   setUpAll(() {
@@ -86,6 +89,33 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(RankingPodium), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final brightness in Brightness.values) {
+    testWidgets('should list rows at 360px x2 in ${brightness.name}', (
+      tester,
+    ) async {
+      useSmallPhone(tester);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            rankingRepositoryProvider.overrideWithValue(
+              MockRankingRepository(),
+            ),
+            rankingUserProvider.overrideWithValue(null),
+            frostedPaletteProvider.overrideWithValue(FrostedPalette.student),
+          ],
+          child: largeTextApp(const RankingScreen(), brightness),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(GlassListRow), findsWidgets);
       expect(tester.takeException(), isNull);
     });
   }

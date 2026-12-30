@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/widgets/frosted_panel.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../../domain/models/owner_models.dart';
 import '../providers/owner_panel_providers.dart';
 import 'panel_states.dart';
@@ -21,6 +22,51 @@ class LeadsTab extends ConsumerWidget {
     }
   }
 
+  Widget _buildLead(BuildContext context, WidgetRef ref, OwnerLead lead) {
+    final theme = Theme.of(context);
+    final ink = FrostedInk.of(context);
+    final large = GlassListRow.isLargeText(context);
+    final statusMenu = PopupMenuButton<LeadStatus>(
+      key: Key('lead_status_${lead.id}'),
+      tooltip: 'Cambiar estado',
+      constraints: const BoxConstraints(minHeight: 48),
+      onSelected: (status) => _change(context, ref, lead, status),
+      itemBuilder: (_) => [
+        for (final status in LeadStatus.values)
+          PopupMenuItem(value: status, child: Text(status.label)),
+      ],
+      child: Chip(
+        label: Text(lead.status.label),
+        labelStyle: theme.textTheme.labelLarge?.copyWith(color: ink.accent),
+        backgroundColor: ink.well,
+        side: BorderSide(color: ink.accent.withValues(alpha: 0.25)),
+      ),
+    );
+    final row = GlassListRow(
+      leading: const GlassListIconBlock(icon: Icons.person_search_outlined),
+      title: lead.clubName,
+      subtitles: [
+        '${lead.contactName} · ${lead.email}',
+        '${lead.phone} · ${formatPanelDate(lead.createdAt)}',
+      ],
+      trailing: large ? null : statusMenu,
+    );
+    if (!large) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row,
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: statusMenu,
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final leads = ref.watch(ownerLeadsProvider);
@@ -29,7 +75,6 @@ class LeadsTab extends ConsumerWidget {
 
     final ink = FrostedInk.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final textStyle = theme.textTheme.bodySmall?.copyWith(color: ink.ink);
 
     return Column(
       children: [
@@ -86,81 +131,39 @@ class LeadsTab extends ConsumerWidget {
                   message: 'No hay prospectos para mostrar',
                 );
               }
-              return ListView.separated(
-                padding: const EdgeInsets.all(16),
-                itemCount: page.items.length + (page.hasMore ? 1 : 0),
-                separatorBuilder: (_, _) => const SizedBox(height: 12),
-                itemBuilder: (context, index) {
-                  if (index == page.items.length) {
-                    return PanelLoadMore(
-                      onPressed: () async {
-                        try {
-                          await ref
-                              .read(ownerLeadsProvider.notifier)
-                              .loadMore();
-                        } catch (error) {
-                          if (context.mounted) showPanelError(context, error);
-                        }
-                      },
-                    );
-                  }
-                  final lead = page.items[index];
-                  return FrostedPanel(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  lead.clubName,
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    color: ink.ink,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${lead.contactName} · ${lead.email}',
-                                  style: textStyle,
-                                ),
-                                Text(
-                                  '${lead.phone} · ${formatPanelDate(lead.createdAt)}',
-                                  style: textStyle,
-                                ),
-                              ],
-                            ),
-                          ),
-                          PopupMenuButton<LeadStatus>(
-                            key: Key('lead_status_${lead.id}'),
-                            tooltip: 'Cambiar estado',
-                            constraints: const BoxConstraints(minHeight: 48),
-                            onSelected: (status) =>
-                                _change(context, ref, lead, status),
-                            itemBuilder: (_) => [
-                              for (final status in LeadStatus.values)
-                                PopupMenuItem(
-                                  value: status,
-                                  child: Text(status.label),
-                                ),
-                            ],
-                            child: Chip(
-                              label: Text(lead.status.label),
-                              labelStyle: theme.textTheme.labelLarge?.copyWith(
-                                color: ink.accent,
-                              ),
-                              backgroundColor: ink.well,
-                              side: BorderSide(
-                                color: ink.accent.withValues(alpha: 0.25),
-                              ),
-                            ),
-                          ),
-                        ],
+              return CustomScrollView(
+                slivers: [
+                  GlassSliverList(
+                    title: 'Solicitudes',
+                    detail: page.hasMore
+                        ? '${page.items.length} cargados'
+                        : page.items.length == 1
+                        ? '1 prospecto'
+                        : '${page.items.length} prospectos',
+                    itemCount: page.items.length,
+                    itemBuilder: (context, index) =>
+                        _buildLead(context, ref, page.items[index]),
+                  ),
+                  if (page.hasMore)
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      sliver: SliverToBoxAdapter(
+                        child: PanelLoadMore(
+                          onPressed: () async {
+                            try {
+                              await ref
+                                  .read(ownerLeadsProvider.notifier)
+                                  .loadMore();
+                            } catch (error) {
+                              if (context.mounted) {
+                                showPanelError(context, error);
+                              }
+                            }
+                          },
+                        ),
                       ),
                     ),
-                  );
-                },
+                ],
               );
             },
           ),

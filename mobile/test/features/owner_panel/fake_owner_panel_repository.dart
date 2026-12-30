@@ -12,6 +12,7 @@ class FakeOwnerPanelRepository implements OwnerPanelRepository {
     activeTenants: 2,
   );
   Object? error;
+  int? total;
   final searches = <String?>[];
   final activations = <String>[];
   final statusChanges = <String>[];
@@ -42,7 +43,12 @@ class FakeOwnerPanelRepository implements OwnerPanelRepository {
     final items = status == null
         ? leads
         : leads.where((lead) => lead.status == status).toList();
-    return PageResult(items: items, total: items.length, page: page, limit: 20);
+    return PageResult(
+      items: items,
+      total: total ?? items.length,
+      page: page,
+      limit: 20,
+    );
   }
 
   @override
@@ -69,6 +75,11 @@ class FakeOwnerPanelRepository implements OwnerPanelRepository {
   @override
   Future<PageResult<AuditEntry>> listAudit({int page = 1}) async {
     _check();
-    return PageResult(items: audit, total: audit.length, page: page, limit: 20);
+    return PageResult(
+      items: audit,
+      total: total ?? audit.length,
+      page: page,
+      limit: 20,
+    );
   }
 }

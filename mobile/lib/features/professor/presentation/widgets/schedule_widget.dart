@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/utils/friendly_error_message.dart';
 import '../../../../core/constants/app_strings.dart';
@@ -13,6 +12,9 @@ import '../../domain/models/class_schedule_model.dart';
 import '../providers/professor_provider.dart';
 import '../../../../core/widgets/frosted_panel.dart';
 import '../../../../core/widgets/frosted_group_panel.dart';
+import '../../../../core/utils/currency_utils.dart';
+import '../../../../core/widgets/glass_list.dart';
+import '../../../../core/widgets/frosted_theme.dart';
 
 class ScheduleWidget extends ConsumerStatefulWidget {
   const ScheduleWidget({super.key});
@@ -79,6 +81,10 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
     final picked = await showDatePicker(
       context: context,
       locale: const Locale('es'),
+      builder: (dialogContext, child) => Theme(
+        data: frostedTheme(Theme.of(dialogContext), FrostedPalette.of(context)),
+        child: child!,
+      ),
       initialDate: _selectedDate,
       firstDate: DateTime(today.year - 2),
       lastDate: DateTime(today.year + 2, 12, 31),
@@ -178,9 +184,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                     'No pudimos cargar los horarios. '
                     '${FriendlyErrorMessage.from(error)}',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.inter(
-                      color: FrostedInk.of(context).danger,
-                    ),
+                    style: TextStyle(color: FrostedInk.of(context).danger),
                   ),
                 ),
               ),
@@ -251,11 +255,11 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                   Text(
                     DateFormat('EEE', 'es').format(day),
                     softWrap: false,
-                    style: GoogleFonts.inter(fontSize: 12, color: foreground),
+                    style: TextStyle(fontSize: 12, color: foreground),
                   ),
                   Text(
                     '${day.day}',
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: foreground,
@@ -297,7 +301,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                 const Gap(8),
                 Text(
                   _getEmptyMessage(),
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 14,
                     color: FrostedInk.of(context).ink,
                   ),
@@ -356,10 +360,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
               ),
               label: Text(
                 _showAll ? 'Ver menos' : 'Ver ${todayClasses.length - 3} más',
-                style: GoogleFonts.inter(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -369,7 +370,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
 
   Widget _buildClassItem(
     BuildContext context,
-    classData, {
+    ClassScheduleModel classData, {
     required bool isLast,
   }) {
     final isSuspended = ref.watch(currentTenantSuspendedProvider);
@@ -402,8 +403,13 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
             ],
           );
 
-    return Container(
-      padding: const EdgeInsets.all(16),
+    final (statusLabel, statusIcon) = switch (classData.status) {
+      'pending' => ('Pendiente', Icons.schedule),
+      'completed' => ('Completada', Icons.done_all),
+      _ => ('Confirmada', Icons.check_circle_outline),
+    };
+
+    return DecoratedBox(
       decoration: BoxDecoration(
         border: isLast
             ? null
@@ -414,126 +420,29 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                 ),
               ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 4,
-            height: 60,
-            decoration: BoxDecoration(
-              color: classData.status == 'pending'
-                  ? Colors.orange
-                  : Colors.green,
-              borderRadius: BorderRadius.circular(2),
-            ),
+          GlassListRow(
+            leading: GlassListTimeBlock(time: classData.formattedTime),
+            title: classData.studentName,
+            subtitles: [
+              '${classData.typeLabel} • ${classData.formattedDuration}',
+              ?classData.tenantName,
+            ],
+            value: classData.price > 0
+                ? CurrencyUtils.format(classData.price)
+                : null,
+            status: GlassListStatus(icon: statusIcon, label: statusLabel),
           ),
-          const Gap(16),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      classData.formattedTime,
-                      style: GoogleFonts.inter(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: FrostedInk.of(context).ink,
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color:
-                            (classData.status == 'pending'
-                                    ? Colors.orange
-                                    : classData.status == 'completed'
-                                    ? Colors.blue
-                                    : Colors.green)
-                                .withValues(alpha: 0.3),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        classData.status == 'pending'
-                            ? 'Pendiente'
-                            : classData.status == 'completed'
-                            ? 'Completada'
-                            : 'Confirmada',
-                        style: GoogleFonts.inter(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
-                          color: FrostedInk.of(context).ink,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const Gap(4),
-                Text(
-                  classData.studentName,
-                  style: GoogleFonts.inter(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: FrostedInk.of(context).ink,
-                  ),
-                ),
-                const Gap(2),
-                Wrap(
-                  spacing: 4,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      '${classData.typeLabel} • ${classData.formattedDuration}',
-                      style: GoogleFonts.inter(
-                        fontSize: 12,
-                        color: FrostedInk.of(context).ink,
-                      ),
-                    ),
-                    if (classData.tenantName != null)
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            '•',
-                            style: GoogleFonts.inter(
-                              fontSize: 12,
-                              color: FrostedInk.of(context).ink,
-                            ),
-                          ),
-                          const Gap(4),
-                          Icon(
-                            Icons.business,
-                            size: 12,
-                            color: FrostedInk.of(context).accent,
-                          ),
-                          const Gap(4),
-                          Flexible(
-                            child: Text(
-                              classData.tenantName!,
-                              style: GoogleFonts.inter(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: FrostedInk.of(context).accent,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                  ],
-                ),
-                if (actions != null) ...[const Gap(8), actions],
-              ],
+          if (actions != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: actions,
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -554,7 +463,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
             scrollable: true,
             title: Text(
               'Completar Clase',
-              style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+              style: TextStyle(fontWeight: FontWeight.w600),
             ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
@@ -562,13 +471,13 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
               children: [
                 Text(
                   'Estudiante: ${classData.studentName}',
-                  style: GoogleFonts.inter(fontWeight: FontWeight.w500),
+                  style: TextStyle(fontWeight: FontWeight.w500),
                 ),
                 if (classData.type != null) ...[
                   const Gap(4),
                   Text(
                     'Servicio: ${classData.typeLabel}',
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
                       fontSize: 14,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -598,14 +507,14 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                             children: [
                               Text(
                                 'Pago confirmado',
-                                style: GoogleFonts.inter(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w600,
                                   color: Colors.green,
                                 ),
                               ),
                               Text(
                                 'Esta clase ya fue pagada con anterioridad.',
-                                style: GoogleFonts.inter(
+                                style: TextStyle(
                                   fontSize: 12,
                                   color: Colors.green.shade700,
                                 ),
@@ -625,17 +534,15 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                       hintText: 'Ej: 50000',
                       prefixText: '\$ ',
                       border: const OutlineInputBorder(),
-                      labelStyle: GoogleFonts.inter(),
-                      hintStyle: GoogleFonts.inter(),
                       helperText: 'Valor según el servicio reservado',
-                      helperStyle: GoogleFonts.inter(fontSize: 12),
+                      helperStyle: TextStyle(fontSize: 12),
                     ),
                   ),
                   const Gap(16),
                   SwitchListTile(
                     title: Text(
                       '¿Pago recibido?',
-                      style: GoogleFonts.inter(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
                       ),
@@ -644,7 +551,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                       isPaid
                           ? 'El pago se registrará como PAGADO'
                           : 'El pago se registrará como PENDIENTE',
-                      style: GoogleFonts.inter(fontSize: 12),
+                      style: TextStyle(fontSize: 12),
                     ),
                     value: isPaid,
                     onChanged: (value) {
@@ -659,12 +566,12 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: Text('Cancelar', style: GoogleFonts.inter()),
+                child: Text('Cancelar'),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
                 style: FilledButton.styleFrom(backgroundColor: Colors.green),
-                child: Text('Completar', style: GoogleFonts.inter()),
+                child: Text('Completar'),
               ),
             ],
           );
@@ -729,7 +636,6 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                     : isPaid
                     ? 'Clase completada y pago registrado'
                     : 'Clase completada. El pago quedó como PENDIENTE para cobro.',
-                style: GoogleFonts.inter(),
               ),
               backgroundColor: failure != null
                   ? Colors.red
@@ -744,10 +650,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
           Navigator.of(context).pop();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                FriendlyErrorMessage.from(e),
-                style: GoogleFonts.inter(),
-              ),
+              content: Text(FriendlyErrorMessage.from(e)),
               backgroundColor: Colors.red,
             ),
           );
@@ -768,7 +671,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
         scrollable: true,
         title: Text(
           'Cancelar Reserva',
-          style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+          style: TextStyle(fontWeight: FontWeight.w600),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -776,7 +679,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
           children: [
             Text(
               'Estudiante: ${classData.studentName}',
-              style: GoogleFonts.inter(fontWeight: FontWeight.w500),
+              style: TextStyle(fontWeight: FontWeight.w500),
             ),
             const Gap(16),
             TextField(
@@ -785,27 +688,25 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                 labelText: 'Motivo (opcional)',
                 hintText: 'Ej: Enfermedad, emergencia, etc.',
                 border: const OutlineInputBorder(),
-                labelStyle: GoogleFonts.inter(),
-                hintStyle: GoogleFonts.inter(),
               ),
               maxLines: 2,
             ),
             const Gap(16),
             Text(
               'Lo que el estudiante haya pagado se devolverá a su saldo del club.',
-              style: GoogleFonts.inter(fontSize: 12),
+              style: TextStyle(fontSize: 12),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: Text('Volver', style: GoogleFonts.inter()),
+            child: Text('Volver'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
             style: FilledButton.styleFrom(backgroundColor: Colors.orange),
-            child: Text('Cancelar Reserva', style: GoogleFonts.inter()),
+            child: Text('Cancelar Reserva'),
           ),
         ],
       ),
@@ -830,7 +731,6 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                 failure == null
                     ? 'Reserva cancelada. El horario queda disponible nuevamente.'
                     : FriendlyErrorMessage.from(failure),
-                style: GoogleFonts.inter(),
               ),
               backgroundColor: failure == null ? Colors.orange : Colors.red,
             ),
@@ -840,10 +740,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                FriendlyErrorMessage.from(e),
-                style: GoogleFonts.inter(),
-              ),
+              content: Text(FriendlyErrorMessage.from(e)),
               backgroundColor: Colors.red,
             ),
           );

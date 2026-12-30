@@ -23,18 +23,39 @@ class FrostedSurface extends StatelessWidget {
     this.theme,
   });
 
-  @override
-  Widget build(BuildContext context) {
+  static BoxDecoration decorationOf(
+    BuildContext context,
+    BorderRadius borderRadius,
+  ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final palette = FrostedPalette.of(context);
-    final data = theme ?? frostedTheme(Theme.of(context), palette);
-    final fill = isDark ? palette.darkGlass : Colors.white;
+    final fill = isDark ? FrostedPalette.of(context).darkGlass : Colors.white;
     final topAlpha = isDark
         ? FrostedPanel.darkTopFillAlpha
         : FrostedPanel.maxFillAlpha;
     final bottomAlpha = isDark
         ? FrostedPanel.darkBottomFillAlpha
         : FrostedPanel.minFillAlpha;
+    return BoxDecoration(
+      borderRadius: borderRadius,
+      border: Border.all(
+        color: Colors.white.withValues(alpha: isDark ? 0.18 : 0.8),
+      ),
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          fill.withValues(alpha: topAlpha),
+          fill.withValues(alpha: bottomAlpha),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final palette = FrostedPalette.of(context);
+    final data = theme ?? frostedTheme(Theme.of(context), palette);
     final highlightAlpha = isDark ? 0.35 : 1.0;
     Widget content = Padding(padding: padding, child: child);
     if (onTap != null) {
@@ -51,20 +72,7 @@ class FrostedSurface extends StatelessWidget {
     return Padding(
       padding: margin,
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: borderRadius,
-          border: Border.all(
-            color: Colors.white.withValues(alpha: isDark ? 0.18 : 0.8),
-          ),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              fill.withValues(alpha: topAlpha),
-              fill.withValues(alpha: bottomAlpha),
-            ],
-          ),
-        ),
+        decoration: decorationOf(context, borderRadius),
         child: Stack(
           fit: StackFit.passthrough,
           children: [

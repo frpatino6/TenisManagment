@@ -18,6 +18,7 @@ import 'package:tennis_management/features/professor/presentation/screens/edit_p
 import 'package:tennis_management/features/professor/presentation/screens/metric_detail_screen.dart';
 import 'package:tennis_management/features/professor/presentation/screens/student_profile_screen.dart';
 import 'package:tennis_management/features/professor/presentation/screens/students_list_screen.dart';
+import 'package:tennis_management/features/professor/presentation/widgets/analytics_chart_widget.dart';
 
 class _FakeAnalyticsRepository implements AnalyticsRepository {
   @override
@@ -47,8 +48,9 @@ void main() {
     WidgetTester tester,
     Widget screen, {
     Brightness brightness = Brightness.light,
+    Size size = const Size(411, 900),
   }) async {
-    tester.view.physicalSize = const Size(411, 900);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -108,6 +110,7 @@ void main() {
           brightness: brightness,
         );
         expect(find.text('Valor Actual'), findsOneWidget);
+        expect(find.text('\$1.200'), findsOneWidget);
       });
 
       testWidgets('students list', (tester) async {
@@ -130,4 +133,46 @@ void main() {
       });
     });
   }
+
+  for (final screen in <String, Widget>{
+    'analytics dashboard': const AnalyticsDashboardScreen(),
+    'metric detail': const MetricDetailScreen(metric: _metric),
+    'edit profile': const EditProfileScreen(),
+  }.entries) {
+    testWidgets('${screen.key} fits 360x800 at text scale 2.0', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await pump(tester, screen.value, size: const Size(360, 800));
+    });
+  }
+
+  testWidgets('bar chart keeps each label on one line', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: AnalyticsChartWidget(
+            height: 250,
+            chartData: AnalyticsChartData(
+              title: 'Clases por Tipo',
+              type: ChartType.bar,
+              data: [
+                ChartDataPoint(label: 'Individual', value: 3),
+                ChartDataPoint(label: 'Grupal', value: 1),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.widget<Text>(find.text('Individual')).maxLines, 1);
+    expect(tester.takeException(), isNull);
+  });
 }

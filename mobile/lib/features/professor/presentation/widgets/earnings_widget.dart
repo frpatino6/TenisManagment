@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/utils/club_time.dart';
 import '../../../../core/utils/friendly_error_message.dart';
@@ -41,10 +40,7 @@ class EarningsWidget extends ConsumerWidget {
           trailing: Builder(
             builder: (context) => Text(
               _currentMonthLabel(),
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                color: FrostedInk.of(context).ink,
-              ),
+              style: TextStyle(fontSize: 14, color: FrostedInk.of(context).ink),
             ),
           ),
           child: Builder(
@@ -116,7 +112,7 @@ class EarningsWidget extends ConsumerWidget {
                       icon: const Icon(Icons.bar_chart_outlined),
                       label: Text(
                         'Ver detalles completos',
-                        style: GoogleFonts.inter(fontWeight: FontWeight.w500),
+                        style: TextStyle(fontWeight: FontWeight.w500),
                       ),
                       style: FrostedPanel.buttonStyle(
                         context,
@@ -147,7 +143,7 @@ class EarningsWidget extends ConsumerWidget {
                 'No pudimos cargar las ganancias. '
                 '${FriendlyErrorMessage.from(error)}',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.inter(color: FrostedInk.of(context).danger),
+                style: TextStyle(color: FrostedInk.of(context).danger),
               ),
             ),
           ),
@@ -211,7 +207,7 @@ class EarningsWidget extends ConsumerWidget {
           const Gap(8),
           _buildValue(
             amount,
-            GoogleFonts.inter(
+            TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
               color: FrostedInk.of(context).ink,
@@ -219,10 +215,7 @@ class EarningsWidget extends ConsumerWidget {
           ),
           Text(
             title,
-            style: GoogleFonts.inter(
-              fontSize: 12,
-              color: FrostedInk.of(context).ink,
-            ),
+            style: TextStyle(fontSize: 12, color: FrostedInk.of(context).ink),
             textAlign: TextAlign.center,
           ),
         ],
@@ -272,7 +265,7 @@ class EarningsWidget extends ConsumerWidget {
           const Gap(4),
           _buildValue(
             value,
-            GoogleFonts.inter(
+            TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
               color: FrostedInk.of(context).ink,
@@ -280,10 +273,7 @@ class EarningsWidget extends ConsumerWidget {
           ),
           Text(
             title,
-            style: GoogleFonts.inter(
-              fontSize: 11,
-              color: FrostedInk.of(context).ink,
-            ),
+            style: TextStyle(fontSize: 11, color: FrostedInk.of(context).ink),
             textAlign: TextAlign.center,
           ),
         ],

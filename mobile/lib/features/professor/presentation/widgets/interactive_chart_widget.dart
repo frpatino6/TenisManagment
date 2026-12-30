@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
+import 'package:intl/intl.dart';
+import '../../../../core/utils/currency_utils.dart';
 import 'status_tone.dart';
 
 /// Interactive chart widget with tooltips and better visualization
@@ -37,6 +39,7 @@ class _InteractiveChartWidgetState extends State<InteractiveChartWidget> {
     final colorScheme = theme.colorScheme;
 
     return Card(
+      margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -45,10 +48,15 @@ class _InteractiveChartWidgetState extends State<InteractiveChartWidget> {
             _buildHeader(theme, colorScheme),
             const Gap(16),
 
+            if (_hasAxes) ...[
+              Text(widget.yAxisLabel, style: theme.textTheme.labelMedium),
+              Text('Máximo: $_maxLabel', style: theme.textTheme.bodySmall),
+            ],
             SizedBox(
               height: widget.height,
               child: RepaintBoundary(child: _buildChart(theme, colorScheme)),
             ),
+            if (_hasAxes) _buildXAxis(theme),
 
             if (widget.data.isNotEmpty) ...[
               const Gap(16),
@@ -57,6 +65,39 @@ class _InteractiveChartWidgetState extends State<InteractiveChartWidget> {
           ],
         ),
       ),
+    );
+  }
+
+  bool get _hasAxes => widget.data.isNotEmpty && widget.type != ChartType.pie;
+
+  String get _maxLabel {
+    final max = widget.data.map((e) => e.value).reduce((a, b) => a > b ? a : b);
+    return widget.yAxisLabel.contains(r'$')
+        ? CurrencyUtils.format(max)
+        : NumberFormat.decimalPattern('es').format(max);
+  }
+
+  Widget _buildXAxis(ThemeData theme) {
+    final style = theme.textTheme.bodySmall;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 8,
+          children: [
+            Text(widget.data.first.label, style: style),
+            if (widget.data.length > 1)
+              Text(widget.data.last.label, style: style),
+          ],
+        ),
+        Text(
+          widget.xAxisLabel,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.labelMedium,
+        ),
+      ],
     );
   }
 
@@ -357,11 +398,14 @@ class LineChartPainter extends CustomPainter {
     final chartHeight = size.height - (padding * 2);
 
     for (int i = 0; i < data.length; i++) {
-      final x = padding + (i / (data.length - 1)) * chartWidth;
-      final y =
-          padding +
-          chartHeight -
-          ((data[i].value - minValue) / valueRange) * chartHeight;
+      final x = data.length > 1
+          ? padding + (i / (data.length - 1)) * chartWidth
+          : size.width / 2;
+      final y = valueRange > 0
+          ? padding +
+                chartHeight -
+                ((data[i].value - minValue) / valueRange) * chartHeight
+          : size.height / 2;
 
       points.add(Offset(x, y));
 

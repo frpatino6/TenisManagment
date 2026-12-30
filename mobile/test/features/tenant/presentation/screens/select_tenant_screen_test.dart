@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:tennis_management/core/providers/tenant_provider.dart';
 import 'package:tennis_management/core/services/tenant_service.dart' as core;
+import 'package:tennis_management/core/widgets/frosted_scaffold.dart';
 import 'package:tennis_management/features/auth/domain/models/user_model.dart';
 import 'package:tennis_management/features/auth/presentation/providers/auth_provider.dart';
 import 'package:tennis_management/features/preferences/presentation/providers/preferences_provider.dart';
@@ -12,6 +13,8 @@ import 'package:tennis_management/features/tenant/domain/models/directory_tenant
 import 'package:tennis_management/features/tenant/domain/models/tenant_model.dart';
 import 'package:tennis_management/features/tenant/domain/services/tenant_service.dart';
 import 'package:tennis_management/features/tenant/presentation/screens/select_tenant_screen.dart';
+
+import '../../../../helpers/large_text.dart';
 
 class MockTenantService extends Mock implements TenantService {}
 
@@ -225,6 +228,77 @@ void main() {
       await tester.pump();
 
       expect(authNotifier.signOutCalls, equals(1));
+    });
+
+    for (final brightness in Brightness.values) {
+      testWidgets(
+        'should fit large text on a small phone in ${brightness.name}',
+        (tester) async {
+          useSmallPhone(tester);
+          when(() => service.getAvailableTenants()).thenAnswer(
+            (_) async => [
+              TenantModel(
+                id: 't1',
+                name: 'Club Deportivo Vinculado del Norte',
+                slug: 'vinculado-del-norte',
+                isActive: true,
+              ),
+            ],
+          );
+          when(() => service.getMyTenants()).thenAnswer((_) async => []);
+
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                tenantDomainServiceProvider.overrideWithValue(service),
+                tenantServiceProvider.overrideWithValue(coreService),
+                favoriteTenantsProvider.overrideWithValue(const []),
+                authNotifierProvider.overrideWith(() => authNotifier),
+              ],
+              child: largeTextApp(const SelectTenantScreen(), brightness),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.scrollUntilVisible(
+            find.text('Club Directorio'),
+            100,
+            scrollable: find
+                .descendant(
+                  of: find.byType(ListView),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
+
+          expect(tester.takeException(), isNull);
+          expect(find.byType(FrostedSurface), findsAtLeastNWidgets(2));
+        },
+      );
+    }
+
+    testWidgets('should fit large text when loading clubs fails', (
+      tester,
+    ) async {
+      useSmallPhone(tester);
+      when(
+        () => service.getAvailableTenants(),
+      ).thenThrow(Exception('sin conexión con el servidor de clubes'));
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            tenantDomainServiceProvider.overrideWithValue(service),
+            tenantServiceProvider.overrideWithValue(coreService),
+            favoriteTenantsProvider.overrideWithValue(const []),
+            authNotifierProvider.overrideWith(() => authNotifier),
+          ],
+          child: largeTextApp(const SelectTenantScreen(), Brightness.light),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Reintentar'), findsOneWidget);
     });
   });
 }

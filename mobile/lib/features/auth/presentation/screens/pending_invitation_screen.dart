@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import '../../../../core/widgets/frosted_card_layout.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 import '../providers/auth_provider.dart';
 
 class PendingInvitationScreen extends ConsumerWidget {
@@ -10,17 +12,16 @@ class PendingInvitationScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isLoading = ref.watch(authLoadingProvider);
     final error = ref.watch(authErrorProvider);
-    final theme = Theme.of(context);
     final notifier = ref.read(authNotifierProvider.notifier);
 
-    return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
+    return FrostedScaffold(
+      showAppBar: false,
+      body: FrostedCardLayout(
+        builder: (context) {
+          final theme = Theme.of(context);
+          return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Gap(40),
               Icon(
                 Icons.mark_email_unread_outlined,
                 size: 72,
@@ -73,8 +74,8 @@ class PendingInvitationScreen extends ConsumerWidget {
                 ),
               ],
             ],
-          ),
-        ),
+          );
+        },
       ),
     );
   }

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import 'frosted_card_layout.dart';
+import 'frosted_scaffold.dart';
+
 class LoadingScreen extends StatelessWidget {
   final String? message;
 
@@ -8,10 +11,12 @@ class LoadingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+    return FrostedScaffold(
+      palette: FrostedPalette.student,
+      showAppBar: false,
+      body: FrostedCardLayout(
+        builder: (context) => Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Container(
                   width: 80,

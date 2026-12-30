@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/widgets/frosted_card_layout.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../domain/models/club_player.dart';
 import '../providers/match_providers.dart';
 
@@ -79,16 +81,10 @@ class _ReportMatchScreenState extends ConsumerState<ReportMatchScreen> {
   Widget build(BuildContext context) {
     final recordingState = ref.watch(recordMatchActionProvider);
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF121212),
-      appBar: AppBar(
-        title: const Text('Reportar Resultado'),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
+    return FrostedScaffold(
+      title: const Text('Reportar Resultado'),
+      body: FrostedCardLayout(
+        builder: (context) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (widget.isStaff)
@@ -101,101 +97,79 @@ class _ReportMatchScreenState extends ConsumerState<ReportMatchScreen> {
             else
               _OpponentCard(opponent: widget.opponent!),
             const SizedBox(height: 24),
-            const Text(
+            Text(
               '¿Quién ganó?',
-              style: TextStyle(color: Colors.white70, fontSize: 16),
+              style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _ChoiceCard(
-                    label: widget.isStaff ? 'Jugador 1' : 'Yo gané',
-                    selected: _iWon,
-                    onTap: () => setState(() => _iWon = true),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _ChoiceCard(
+                      label: widget.isStaff ? 'Jugador 1' : 'Yo gané',
+                      selected: _iWon,
+                      onTap: () => setState(() => _iWon = true),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _ChoiceCard(
-                    label: widget.isStaff ? 'Jugador 2' : 'Perdí',
-                    selected: !_iWon,
-                    onTap: () => setState(() => _iWon = false),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _ChoiceCard(
+                      label: widget.isStaff ? 'Jugador 2' : 'Perdí',
+                      selected: !_iWon,
+                      onTap: () => setState(() => _iWon = false),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 24),
-            const Text(
+            Text(
               'Marcador (Sets/Games)',
-              style: TextStyle(color: Colors.white70, fontSize: 16),
+              style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _scoreController,
               autofocus: false,
-              style: const TextStyle(color: Colors.white),
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 hintText: 'Ej: 6-2, 6-4 o 6-7, 6-3, 10-8',
-                hintStyle: const TextStyle(color: Colors.white30),
-                filled: true,
-                fillColor: const Color(0xFF1E1E1E),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
+                hintMaxLines: 3,
               ),
             ),
             if (widget.isStaff) ...[
               const SizedBox(height: 24),
               SwitchListTile(
-                title: const Text(
-                  '¿Fue en horario valle?',
-                  style: TextStyle(color: Colors.white),
-                ),
-                subtitle: const Text(
-                  'Otorga puntos extra en La Raza',
-                  style: TextStyle(color: Colors.white54, fontSize: 12),
-                ),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('¿Fue en horario valle?'),
+                subtitle: const Text('Otorga puntos extra en La Raza'),
                 value: _isOffPeak,
-                activeTrackColor: const Color(0xFFCCFF00),
-                activeThumbColor: Colors.black, // thumb color
                 onChanged: (val) => setState(() => _isOffPeak = val),
               ),
               SwitchListTile(
-                title: const Text(
-                  '¿Es de Torneo?',
-                  style: TextStyle(color: Colors.white),
-                ),
-                subtitle: const Text(
-                  'Multiplica x2.5 los puntos',
-                  style: TextStyle(color: Colors.white54, fontSize: 12),
-                ),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('¿Es de Torneo?'),
+                subtitle: const Text('Multiplica x2.5 los puntos'),
                 value: _isTournament,
-                activeTrackColor: const Color(0xFFCCFF00),
-                activeThumbColor: Colors.black, // thumb color
                 onChanged: (val) => setState(() => _isTournament = val),
               ),
             ],
-            const SizedBox(height: 40),
+            const SizedBox(height: 32),
             ElevatedButton(
               onPressed: recordingState.isLoading ? null : _submit,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFCCFF00),
-                foregroundColor: Colors.black,
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                padding: const EdgeInsets.all(16),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
               child: recordingState.isLoading
-                  ? const CircularProgressIndicator(color: Colors.black)
+                  ? const CircularProgressIndicator()
                   : const Text(
                       'Confirmar Resultado',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontWeight: FontWeight.bold),
                     ),
             ),
           ],
@@ -212,10 +186,12 @@ class _OpponentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF1E1E1E),
+        color: FrostedInk.of(context).well,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -226,15 +202,10 @@ class _OpponentCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Oponente',
-                  style: TextStyle(color: Colors.grey, fontSize: 12),
-                ),
+                Text('Oponente', style: textTheme.bodySmall),
                 Text(
                   opponent.name,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
+                  style: textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -267,20 +238,21 @@ class _PlayerSelectors extends ConsumerWidget {
         .when(
           data: (players) => Column(
             children: [
-              _selector(players, 'Jugador 1', firstId, onFirst),
+              _selector(context, players, 'Jugador 1', firstId, onFirst),
               const SizedBox(height: 12),
-              _selector(players, 'Jugador 2', secondId, onSecond),
+              _selector(context, players, 'Jugador 2', secondId, onSecond),
             ],
           ),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => Text(
             'No se pudieron cargar los jugadores',
-            style: const TextStyle(color: Colors.red),
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         );
   }
 
   Widget _selector(
+    BuildContext context,
     List<ClubPlayer> players,
     String label,
     String? value,
@@ -289,18 +261,9 @@ class _PlayerSelectors extends ConsumerWidget {
     return DropdownButtonFormField<String>(
       initialValue: players.any((p) => p.userId == value) ? value : null,
       isExpanded: true,
-      dropdownColor: const Color(0xFF1E1E1E),
-      style: const TextStyle(color: Colors.white, fontSize: 16),
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: const TextStyle(color: Colors.white70),
-        filled: true,
-        fillColor: const Color(0xFF1E1E1E),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
-        ),
-      ),
+      itemHeight: null,
+      dropdownColor: Theme.of(context).colorScheme.surface,
+      decoration: InputDecoration(labelText: label),
       items: [
         for (final player in players)
           DropdownMenuItem(value: player.userId, child: Text(player.name)),
@@ -323,22 +286,26 @@ class _ChoiceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFCCFF00) : const Color(0xFF1E1E1E),
-          borderRadius: BorderRadius.circular(12),
+          color: selected ? colorScheme.primary : FrostedInk.of(context).well,
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: selected ? const Color(0xFFCCFF00) : Colors.white10,
+            color: selected ? colorScheme.primary : colorScheme.outline,
           ),
         ),
         child: Center(
           child: Text(
             label,
+            textAlign: TextAlign.center,
             style: TextStyle(
-              color: selected ? Colors.black : Colors.white,
+              color: selected ? colorScheme.onPrimary : colorScheme.onSurface,
               fontWeight: FontWeight.bold,
             ),
           ),

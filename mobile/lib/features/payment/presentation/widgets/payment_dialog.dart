@@ -5,6 +5,8 @@ import '../providers/payment_providers.dart';
 import '../../../../core/utils/friendly_error_message.dart';
 import '../../../../core/providers/tenant_provider.dart';
 import '../../../../core/widgets/tenant_suspended_banner.dart';
+import '../../../../core/widgets/frosted_dialog_theme.dart';
+import '../../../../core/widgets/frosted_palette_provider.dart';
 import '../../../student/presentation/providers/student_provider.dart';
 import '../../../booking/presentation/providers/booking_provider.dart';
 import '../../../../core/constants/timeouts.dart';
@@ -164,109 +166,116 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
   Widget build(BuildContext context) {
     final isSuspended = ref.watch(currentTenantSuspendedProvider);
 
-    return AlertDialog(
-      title: const Text('Recargar Saldo'),
-      content: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (isSuspended) ...[
-              const TenantSuspendedBanner(),
-              const SizedBox(height: 12),
-            ],
-            TextFormField(
-              controller: _amountController,
-              keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                CurrencyInputFormatter(),
+    return FrostedDialogTheme(
+      palette: ref.watch(frostedPaletteProvider),
+      child: AlertDialog(
+        scrollable: true,
+        insetPadding: const EdgeInsets.all(16),
+        title: const Text('Recargar Saldo'),
+        content: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isSuspended) ...[
+                const TenantSuspendedBanner(),
+                const SizedBox(height: 12),
               ],
-              decoration: const InputDecoration(
-                labelText: 'Monto a recargar',
-                prefixText: '\$ ',
-                helperText: 'Mínimo \$10.000',
+              TextFormField(
+                controller: _amountController,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  CurrencyInputFormatter(),
+                ],
+                decoration: const InputDecoration(
+                  labelText: 'Monto a recargar',
+                  prefixText: '\$ ',
+                  helperText: 'Mínimo \$10.000',
+                  helperMaxLines: 2,
+                  errorMaxLines: 3,
+                  floatingLabelBehavior: FloatingLabelBehavior.always,
+                ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Ingresa un monto';
+                  }
+                  // Remove formatting to validate
+                  final cleanValue = value.replaceAll('.', '');
+                  final amount = double.tryParse(cleanValue);
+                  if (amount == null || amount < 10000) {
+                    return 'El monto mínimo es \$10.000';
+                  }
+                  return null;
+                },
               ),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Ingresa un monto';
-                }
-                // Remove formatting to validate
-                final cleanValue = value.replaceAll('.', '');
-                final amount = double.tryParse(cleanValue);
-                if (amount == null || amount < 10000) {
-                  return 'El monto mínimo es \$10.000';
-                }
-                return null;
-              },
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancelar'),
-        ),
-        Consumer(
-          builder: (context, ref, child) {
-            final paymentState = ref.watch(paymentControllerProvider);
-            final suspended = ref.watch(currentTenantSuspendedProvider);
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar'),
+          ),
+          Consumer(
+            builder: (context, ref, child) {
+              final paymentState = ref.watch(paymentControllerProvider);
+              final suspended = ref.watch(currentTenantSuspendedProvider);
 
-            if (kIsWeb && _checkoutUrl != null) {
-              return FilledButton.icon(
-                onPressed: suspended || _isWaitingForWebResult
+              if (kIsWeb && _checkoutUrl != null) {
+                return FilledButton.icon(
+                  onPressed: suspended || _isWaitingForWebResult
+                      ? null
+                      : _processWebPayment,
+                  icon: const Icon(Icons.open_in_new),
+                  label: Text(
+                    _isWaitingForWebResult
+                        ? 'Esperando confirmación...'
+                        : 'Ir a la pasarela de pago',
+                  ),
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                  ),
+                );
+              }
+
+              return FilledButton(
+                onPressed: paymentState.isLoading || suspended
                     ? null
-                    : _processWebPayment,
-                icon: const Icon(Icons.open_in_new),
-                label: Text(
-                  _isWaitingForWebResult
-                      ? 'Esperando confirmación...'
-                      : 'Ir a la pasarela de pago',
-                ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.green,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-              );
-            }
-
-            return FilledButton(
-              onPressed: paymentState.isLoading || suspended
-                  ? null
-                  : () async {
-                      if (_formKey.currentState!.validate()) {
-                        final cleanAmount = _amountController.text.replaceAll(
-                          '.',
-                          '',
-                        );
-                        final amount = double.parse(cleanAmount);
-                        await _initiatePayment(amount);
-
-                        if (context.mounted && paymentState.hasError) {
-                          final error = paymentState.error;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(FriendlyErrorMessage.from(error)),
-                            ),
+                    : () async {
+                        if (_formKey.currentState!.validate()) {
+                          final cleanAmount = _amountController.text.replaceAll(
+                            '.',
+                            '',
                           );
+                          final amount = double.parse(cleanAmount);
+                          await _initiatePayment(amount);
+
+                          if (context.mounted && paymentState.hasError) {
+                            final error = paymentState.error;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(FriendlyErrorMessage.from(error)),
+                              ),
+                            );
+                          }
                         }
-                      }
-                    },
-              child: paymentState.isLoading
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Text('Pagar con Wompi'),
-            );
-          },
-        ),
-      ],
+                      },
+                child: paymentState.isLoading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Pagar con Wompi'),
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 }

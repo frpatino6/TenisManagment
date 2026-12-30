@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tennis_management/features/tenant_admin/presentation/widgets/balance_adjustment_dialog.dart';
 import 'package:tennis_management/features/tenant_admin/presentation/widgets/manual_collection_dialog.dart';
 
+import '../../../../helpers/large_text.dart';
+
 void main() {
   Future<void> open(
     WidgetTester tester,
@@ -45,6 +47,32 @@ void main() {
 
     expect(result, (method: 'transfer', note: null));
   });
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'manual collection fits large text in ${brightness.name} mode',
+      (tester) async {
+        useSmallPhone(tester);
+        await tester.pumpWidget(
+          largeTextApp(
+            const ManualCollectionDialog(
+              title: 'Confirmar Cobro',
+              message: 'Mensaje',
+            ),
+            brightness,
+          ),
+        );
+
+        await tester.tap(find.text('Confirmar Pago'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(DropdownButtonFormField<String>));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Transferencia'), findsWidgets);
+      },
+    );
+  }
 
   testWidgets('balance adjustment requires a reason of 3 characters', (
     tester,

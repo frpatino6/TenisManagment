@@ -19,8 +19,9 @@ class StandingsTable extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       child: DataTable(
         headingRowColor: WidgetStateProperty.all(
-          Theme.of(context).colorScheme.primaryContainer.withOpacity(0.3),
+          Theme.of(context).colorScheme.primaryContainer,
         ),
+        dataRowMaxHeight: double.infinity,
         columns: const [
           DataColumn(
             label: Text('Pos', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -60,7 +61,9 @@ class StandingsTable extends StatelessWidget {
 
           return DataRow(
             color: WidgetStateProperty.all(
-              isQualified ? Colors.green.withOpacity(0.1) : null,
+              isQualified
+                  ? Theme.of(context).colorScheme.primaryContainer
+                  : null,
             ),
             cells: [
               DataCell(
@@ -75,9 +78,9 @@ class StandingsTable extends StatelessWidget {
                     ),
                     if (isQualified) ...[
                       const SizedBox(width: 4),
-                      const Icon(
+                      Icon(
                         Icons.check_circle,
-                        color: Colors.green,
+                        color: Theme.of(context).colorScheme.primary,
                         size: 16,
                       ),
                     ],

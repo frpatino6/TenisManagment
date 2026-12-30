@@ -94,6 +94,8 @@ class ClassScheduleModel extends Equatable {
     };
   }
 
+  bool hasStarted(DateTime clubTime) => !startTime.isAfter(clubTime);
+
   String get formattedTime {
     // The times are stored in UTC but represent the local time the user selected
     // So we display them directly as UTC hours (no conversion to local)

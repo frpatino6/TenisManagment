@@ -6,9 +6,11 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/providers/tenant_provider.dart';
 import '../../../../core/widgets/frosted_panel.dart';
 
-/// Active center of the student; opens the center selection.
+/// Active center of the user; opens the center selection.
 class ActiveCenterButton extends ConsumerWidget {
-  const ActiveCenterButton({super.key});
+  const ActiveCenterButton({super.key, this.onTap});
+
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,7 +27,7 @@ class ActiveCenterButton extends ConsumerWidget {
       button: true,
       hint: 'Cambiar de centro',
       child: InkWell(
-        onTap: () => context.push('/select-tenant'),
+        onTap: onTap ?? () => context.push('/select-tenant'),
         borderRadius: BorderRadius.circular(12),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),

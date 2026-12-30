@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
+import 'package:tennis_management/core/utils/club_time.dart';
 import 'package:tennis_management/core/widgets/glass_list.dart';
 import 'package:tennis_management/features/professor/presentation/widgets/schedule_widget.dart';
 import 'package:tennis_management/features/professor/presentation/providers/professor_provider.dart';
@@ -66,9 +67,11 @@ void main() {
       container.dispose();
     });
 
-    ClassScheduleModel buildClass() {
-      final now = DateTime.now();
-      final start = DateTime(now.year, now.month, now.day, 10);
+    ClassScheduleModel buildClass({
+      Duration startsIn = const Duration(hours: -1),
+      double price = 50000,
+    }) {
+      final start = clubNow().add(startsIn);
       return ClassScheduleModel(
         id: 'class-1',
         studentName: 'Ana Gómez',
@@ -77,7 +80,7 @@ void main() {
         endTime: start.add(const Duration(hours: 1)),
         type: 'individual_class',
         status: 'confirmed',
-        price: 50000,
+        price: price,
       );
     }
 
@@ -171,6 +174,72 @@ void main() {
       expect(find.byType(GlassListTimeBlock), findsOneWidget);
       expect(find.text('\$50.000'), findsOneWidget);
       expect(find.text('Confirmada'), findsOneWidget);
+    });
+
+    Future<void> pumpClass(
+      WidgetTester tester,
+      ClassScheduleModel classData, {
+      ProfessorRepository? repository,
+    }) async {
+      final now = DateTime.now();
+      final container = ProviderContainer(
+        overrides: [
+          scheduleByDateProvider(
+            DateTime(now.year, now.month, now.day),
+          ).overrideWith((ref) async => [classData]),
+          currentTenantProvider.overrideWith(
+            (ref) async => buildTenant(tenantActive: true),
+          ),
+          if (repository != null)
+            professorRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      addTearDown(container.dispose);
+      await pumpWithTenant(tester, container);
+    }
+
+    FilledButton confirmButton(WidgetTester tester) =>
+        tester.widget(find.widgetWithText(FilledButton, 'Completar'));
+
+    testWidgets('offers completing only once the class started', (
+      tester,
+    ) async {
+      await pumpClass(tester, buildClass(startsIn: const Duration(hours: 1)));
+
+      expect(find.byTooltip('Completar clase'), findsNothing);
+      expect(find.byTooltip('Cancelar reserva'), findsOneWidget);
+    });
+
+    testWidgets('reads a dotted amount as whole pesos', (tester) async {
+      final repository = _RecordingRepository();
+      await pumpClass(tester, buildClass(), repository: repository);
+      await tester.tap(find.byTooltip('Completar clase'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), '50.000');
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Completar'));
+      await tester.pumpAndSettle();
+
+      expect(repository.amount, 50000);
+    });
+
+    testWidgets('blocks a received payment without a positive amount', (
+      tester,
+    ) async {
+      await pumpClass(tester, buildClass(price: 0));
+      await tester.tap(find.byTooltip('Completar clase'));
+      await tester.pumpAndSettle();
+
+      expect(confirmButton(tester).onPressed, isNull);
+      await tester.enterText(find.byType(TextField), '0');
+      await tester.pump();
+      expect(confirmButton(tester).onPressed, isNull);
+      expect(find.text('Ingresa un monto mayor que 0'), findsOneWidget);
+
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pump();
+      expect(confirmButton(tester).onPressed, isNotNull);
     });
 
     testWidgets('reports the failure when completing a class fails', (
@@ -307,6 +376,19 @@ void main() {
       expect(size.height, greaterThanOrEqualTo(48));
     });
   });
+}
+
+class _RecordingRepository extends Fake implements ProfessorRepository {
+  double? amount;
+
+  @override
+  Future<void> completeClass(
+    String scheduleId, {
+    double? paymentAmount,
+    String? paymentStatus,
+  }) async {
+    amount = paymentAmount;
+  }
 }
 
 class _FailingRepository extends Fake implements ProfessorRepository {

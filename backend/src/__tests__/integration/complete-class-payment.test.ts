@@ -195,6 +195,28 @@ describe('ProfessorDashboardController - completeClass Payment Logic', () => {
         expect(payments[0]!.method).toBe('cash');
     });
 
+    it('should reject completing a class that has not started', async () => {
+        const startTime = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+        const schedule = await ScheduleModel.create({
+            professorId: professor._id,
+            studentId: student._id,
+            startTime,
+            endTime: new Date(startTime.getTime() + 60 * 60 * 1000),
+            status: 'confirmed',
+            date: startTime,
+            tenantId: commonTenantId,
+        });
+
+        const response = await request(app)
+            .put(`/api/professor-dashboard/schedule/${schedule._id}/complete`)
+            .send({ paymentAmount: 50000, paymentStatus: 'paid' });
+
+        expect(response.status).toBe(400);
+        expect(response.body.message).toBe('No puedes completar una clase que aún no ha comenzado');
+        expect((await ScheduleModel.findById(schedule._id))!.status).toBe('confirmed');
+        expect(await PaymentModel.countDocuments()).toBe(0);
+    });
+
     it('should NOT create a payment if no amount is provided', async () => {
         // 1. Create a schedule
         const schedule = await ScheduleModel.create({

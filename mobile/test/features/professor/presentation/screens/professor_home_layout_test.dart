@@ -86,8 +86,8 @@ void main() {
                     id: 'class-$i',
                     studentName: 'Ana Gómez',
                     studentId: 'student-1',
-                    startTime: today.add(Duration(hours: 10 + i)),
-                    endTime: today.add(Duration(hours: 11 + i)),
+                    startTime: clubNow().subtract(Duration(hours: i + 1)),
+                    endTime: clubNow().subtract(Duration(hours: i)),
                     type: 'individual_class',
                     status: 'confirmed',
                     price: 50000,
@@ -149,6 +149,14 @@ void main() {
       tester.getBottomLeft(find.byType(ScheduleWidget)).dy,
       lessThanOrEqualTo(740),
     );
+  });
+
+  testWidgets('keeps the center on one compact header line', (tester) async {
+    await pumpHome(tester);
+
+    final selector = tester.getSize(find.byType(TenantSelectorWidget));
+    expect(selector.height, inInclusiveRange(48, 72));
+    expect(find.text(tenant.slug), findsNothing);
   });
 
   testWidgets('offers profile edition from the account menu', (tester) async {

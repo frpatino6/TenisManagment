@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/repositories/professor_repository.dart';
 import '../../infrastructure/repositories/professor_repository_impl.dart';
@@ -33,6 +35,7 @@ final todayScheduleProvider =
 
 final scheduleByDateProvider = FutureProvider.autoDispose
     .family<List<ClassScheduleModel>, DateTime>((ref, date) async {
+      ref.watch(currentTenantIdProvider);
       final repository = ref.read(professorRepositoryProvider);
       return await repository.getScheduleByDate(date);
     });
@@ -56,6 +59,23 @@ final professorSchedulesProvider =
       final repository = ref.read(professorRepositoryProvider);
       return await repository.getMySchedules();
     });
+
+class SelectedScheduleDateNotifier extends Notifier<DateTime> {
+  @override
+  DateTime build() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  void select(DateTime date) {
+    state = date;
+  }
+}
+
+final selectedScheduleDateProvider =
+    NotifierProvider.autoDispose<SelectedScheduleDateNotifier, DateTime>(
+      SelectedScheduleDateNotifier.new,
+    );
 
 class ProfessorNotifier extends Notifier<AsyncValue<void>> {
   @override
@@ -249,6 +269,31 @@ class ProfessorNotifier extends Notifier<AsyncValue<void>> {
     ref.invalidate(weekScheduleProvider);
     ref.invalidate(earningsStatsProvider);
     ref.invalidate(professorSchedulesProvider);
+    ref.invalidate(scheduleByDateProvider);
+
+    final schedule = scheduleByDateProvider(
+      ref.read(selectedScheduleDateProvider),
+    );
+    await Future.wait([
+      if (ref.exists(professorInfoProvider)) _reloaded(professorInfoProvider),
+      if (ref.exists(schedule)) _reloaded(schedule),
+      if (ref.exists(earningsStatsProvider)) _reloaded(earningsStatsProvider),
+    ]);
+  }
+
+  /// Completes on the first result or failure, without waiting for the
+  /// automatic retries that `provider.future` would wait for.
+  Future<void> _reloaded<T>(FutureProvider<T> provider) {
+    final done = Completer<void>();
+    final previousError = ref.read(provider).error;
+    final subscription = ref.listen(provider, (_, next) {
+      final failedAgain =
+          next.hasError && !identical(next.error, previousError);
+      if ((!next.isLoading || failedAgain) && !done.isCompleted) {
+        done.complete();
+      }
+    }, fireImmediately: true);
+    return done.future.whenComplete(subscription.close);
   }
 }
 

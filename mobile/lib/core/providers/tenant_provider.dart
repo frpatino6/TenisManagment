@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/tenant_service.dart';
 import '../interfaces/interfaces.dart';
+import 'tenant_suspension_provider.dart';
 import '../../features/tenant/infrastructure/providers/tenant_provider_impl.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 
@@ -136,6 +137,25 @@ class TenantNotifier extends Notifier<AsyncValue<String?>> {
   void updateTenantDirectly(String? tenantId) {
     state = AsyncValue.data(tenantId);
     ref.read(currentTenantIdProvider.notifier).update(tenantId);
+  }
+
+  /// Persists [tenantId] as the active center without entering the loading
+  /// state. Local state only changes when the backend confirms the save.
+  Future<bool> switchTenant(String tenantId) async {
+    if (ref.read(currentTenantIdProvider) == tenantId &&
+        state.value == tenantId) {
+      return true;
+    }
+
+    try {
+      final success = await ref.read(tenantServiceProvider).setTenant(tenantId);
+      if (!success) return false;
+      ref.read(tenantSuspendedProvider.notifier).clear();
+      updateTenantDirectly(tenantId);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Set tenant and save to backend without going through loading state

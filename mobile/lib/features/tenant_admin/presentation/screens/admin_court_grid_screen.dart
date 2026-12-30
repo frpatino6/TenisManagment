@@ -123,7 +123,6 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
   }
 
   static const TextStyle _courtNameStyle = TextStyle(
-    fontFamily: 'Inter',
     fontSize: 16,
     fontWeight: FontWeight.bold,
     height: 1.2,
@@ -1106,7 +1105,6 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
                               Text(
                                 hour.toString().padLeft(2, '0'),
                                 style: TextStyle(
-                                  fontFamily: 'Inter',
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                   color: isCurrentHour
@@ -1579,7 +1577,6 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
                               child: Text(
                                 initial,
                                 style: const TextStyle(
-                                  fontFamily: 'Inter',
                                   fontWeight: FontWeight.w600,
                                   fontSize: 12,
                                 ),
@@ -1590,7 +1587,6 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
                               child: Text(
                                 displayName,
                                 style: const TextStyle(
-                                  fontFamily: 'Inter',
                                   fontWeight: FontWeight.w600,
                                   fontSize: 13,
                                 ),
@@ -1624,7 +1620,6 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
                             child: Text(
                               initial,
                               style: TextStyle(
-                                fontFamily: 'Inter',
                                 fontWeight: FontWeight.w600,
                                 fontSize: avatarRadius > 12 ? 12 : 10,
                               ),
@@ -1834,7 +1829,6 @@ class _AdminCourtGridScreenState extends ConsumerState<AdminCourtGridScreen> {
                               Text(
                                 hour.toString().padLeft(2, '0'),
                                 style: TextStyle(
-                                  fontFamily: 'Inter',
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                   color: isCurrentHour

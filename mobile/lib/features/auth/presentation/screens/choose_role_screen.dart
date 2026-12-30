@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import '../../../../core/widgets/frosted_card_layout.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
 import '../providers/auth_provider.dart';
 
 class ChooseRoleScreen extends ConsumerWidget {
@@ -10,16 +12,16 @@ class ChooseRoleScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isLoading = ref.watch(authLoadingProvider);
     final error = ref.watch(authErrorProvider);
-    final theme = Theme.of(context);
 
-    return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
+    return FrostedScaffold(
+      palette: FrostedPalette.student,
+      showAppBar: false,
+      body: FrostedCardLayout(
+        builder: (context) {
+          final theme = Theme.of(context);
+          return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Gap(40),
               Center(
                 child: Container(
                   width: 80,
@@ -82,8 +84,8 @@ class ChooseRoleScreen extends ConsumerWidget {
                 _ErrorBanner(message: error),
               ],
             ],
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -109,14 +111,13 @@ class _RoleOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return OutlinedButton.icon(
       onPressed: onTap,
-      icon: Icon(icon, color: theme.colorScheme.primary),
-      label: Text(label),
+      icon: Icon(icon),
+      label: Text(label, textAlign: TextAlign.center),
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(56),
-        side: BorderSide(color: theme.colorScheme.outline),
+        padding: const EdgeInsets.all(12),
       ),
     );
   }

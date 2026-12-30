@@ -6,6 +6,7 @@ import '../../../../core/providers/tenant_provider.dart';
 import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../../domain/models/schedule_model.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../widgets/booking_frosted.dart';
 import '../providers/professor_schedules_provider.dart';
 
@@ -199,29 +200,32 @@ class _ProfessorSchedulesScreenState
                   ).colorScheme.outline.withValues(alpha: 0.2),
                 ),
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              dayName,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: isSelected
-                    ? Theme.of(context).colorScheme.onPrimary
-                    : Theme.of(context).colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w500,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                dayName,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: isSelected
+                      ? Theme.of(context).colorScheme.onPrimary
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              date.day.toString(),
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: isSelected
-                    ? Theme.of(context).colorScheme.onPrimary
-                    : Theme.of(context).colorScheme.onSurface,
-                fontWeight: FontWeight.bold,
+              const SizedBox(height: 4),
+              Text(
+                date.day.toString(),
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: isSelected
+                      ? Theme.of(context).colorScheme.onPrimary
+                      : Theme.of(context).colorScheme.onSurface,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -253,56 +257,30 @@ class _ProfessorSchedulesScreenState
     TenantSchedulesGroup tenantGroup,
     List<SchedulePeriodGroup> periods,
   ) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primaryContainer,
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(20),
-                topRight: Radius.circular(20),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: GlassListPanel(
+        rows: [
+          GlassListRow(
+            leading: Align(
+              alignment: AlignmentDirectional.topStart,
+              child: tenantGroup.tenantLogo != null
+                  ? CircleAvatar(
+                      backgroundImage: NetworkImage(tenantGroup.tenantLogo!),
+                      radius: 20,
+                    )
+                  : const GlassListIconBlock(icon: Icons.business),
+            ),
+            title: tenantGroup.tenantName,
+          ),
+          for (final periodGroup in periods)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: Builder(
+                builder: (context) =>
+                    _buildPeriodSection(context, tenantGroup, periodGroup),
               ),
             ),
-            child: Row(
-              children: [
-                if (tenantGroup.tenantLogo != null)
-                  CircleAvatar(
-                    backgroundImage: NetworkImage(tenantGroup.tenantLogo!),
-                    radius: 20,
-                  )
-                else
-                  CircleAvatar(
-                    backgroundColor: Theme.of(context).colorScheme.primary,
-                    radius: 20,
-                    child: Icon(
-                      Icons.business,
-                      color: Theme.of(context).colorScheme.onPrimary,
-                    ),
-                  ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    tenantGroup.tenantName,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: periods.map((periodGroup) {
-                return _buildPeriodSection(context, tenantGroup, periodGroup);
-              }).toList(),
-            ),
-          ),
         ],
       ),
     );
@@ -342,11 +320,13 @@ class _ProfessorSchedulesScreenState
               color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(width: 8),
-            Text(
-              periodTitle,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.primary,
+            Flexible(
+              child: Text(
+                periodTitle,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
               ),
             ),
           ],
@@ -359,7 +339,6 @@ class _ProfessorSchedulesScreenState
             return _buildTimeSlotChip(context, schedule, tenantGroup);
           }).toList(),
         ),
-        const SizedBox(height: 24),
       ],
     );
   }

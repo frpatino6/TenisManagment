@@ -204,62 +204,74 @@ class _OnboardingContent extends ConsumerWidget {
     final colorScheme = theme.colorScheme;
     final doneColor = colorScheme.primary;
 
+    final stacked = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final statusIcon = Icon(
+      step.done ? Icons.check_circle : Icons.radio_button_unchecked,
+      color: step.done ? doneColor : colorScheme.onSurfaceVariant,
+      size: 28,
+    );
+    final title = Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 6,
+      children: [
+        Icon(step.icon, size: 18, color: colorScheme.onSurface),
+        Text(
+          step.title,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        if (step.optional)
+          Text(
+            'Opcional',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+      ],
+    );
+    final description = Text(
+      step.done ? 'Completado' : step.description,
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: step.done ? doneColor : colorScheme.onSurfaceVariant,
+      ),
+    );
+    final button = OutlinedButton(
+      key: ValueKey('onboarding-step-${step.id}-button'),
+      onPressed: () => _openStep(context, ref, step.location),
+      child: Text(step.done ? 'Revisar' : 'Configurar'),
+    );
+
     return FrostedSurface(
       key: ValueKey('onboarding-step-${step.id}'),
       padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          Icon(
-            step.done ? Icons.check_circle : Icons.radio_button_unchecked,
-            color: step.done ? doneColor : colorScheme.onSurfaceVariant,
-            size: 28,
-          ),
-          const Gap(12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: stacked
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Icon(step.icon, size: 18, color: colorScheme.onSurface),
-                    const Gap(6),
-                    Flexible(
-                      child: Text(
-                        step.title,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    if (step.optional) ...[
-                      const Gap(6),
-                      Text(
-                        'Opcional',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+                statusIcon,
+                const Gap(8),
+                Center(child: title),
                 const Gap(4),
-                Text(
-                  step.done ? 'Completado' : step.description,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: step.done ? doneColor : colorScheme.onSurfaceVariant,
+                Center(child: description),
+                const Gap(12),
+                button,
+              ],
+            )
+          : Row(
+              children: [
+                statusIcon,
+                const Gap(12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [title, const Gap(4), description],
                   ),
                 ),
+                const Gap(8),
+                button,
               ],
             ),
-          ),
-          const Gap(8),
-          OutlinedButton(
-            key: ValueKey('onboarding-step-${step.id}-button'),
-            onPressed: () => _openStep(context, ref, step.location),
-            child: Text(step.done ? 'Revisar' : 'Configurar'),
-          ),
-        ],
-      ),
     );
   }
 

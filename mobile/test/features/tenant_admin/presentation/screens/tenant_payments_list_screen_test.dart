@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:tennis_management/features/tenant_admin/domain/models/tenant_payment_model.dart';
 import 'package:tennis_management/features/tenant_admin/presentation/providers/tenant_admin_provider.dart';
 import 'package:tennis_management/features/tenant_admin/presentation/screens/tenant_payments_list_screen.dart';
@@ -8,6 +9,8 @@ import 'package:tennis_management/core/widgets/frosted_palette.dart';
 import 'package:tennis_management/core/widgets/frosted_palette_provider.dart';
 
 void main() {
+  setUpAll(() => initializeDateFormatting('es'));
+
   testWidgets('shows payments list with refresh action', (tester) async {
     final response = TenantPaymentsResponse(
       payments: [

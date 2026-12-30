@@ -13,7 +13,7 @@ void main() {
   initE2eBinding();
 
   Future<void> adminFlow(WidgetTester tester, String bookingId) async {
-    await login(tester, 'admin1', 'Accesos Rápidos');
+    await login(tester, 'admin1', 'Día a día');
     await tap(tester, find.text('Estudiantes'));
     await tap(tester, find.text('Estudiante Biosalud'));
     await tap(tester, find.text('Ajustar'));
@@ -77,13 +77,13 @@ void main() {
     await waitFor(tester, find.text('Pago confirmado exitosamente'));
     await shot(tester, '06-cobro-confirmado');
     await back(tester);
-    await waitFor(tester, find.text('Accesos Rápidos'));
+    await waitFor(tester, find.text('Día a día'));
     await tester.drag(
       find.byType(SingleChildScrollView).first,
       const Offset(0, 500),
     );
     await wait(tester, 6);
-    await tester.ensureVisible(find.text('Saldo a favor de alumnos'));
+    await tester.ensureVisible(find.text('Saldo a favor'));
     await shot(tester, '07-admin-metricas');
     await logout(tester);
   }

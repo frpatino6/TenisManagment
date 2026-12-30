@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:gap/gap.dart';
 import 'package:intl/intl.dart';
 import '../../domain/models/tenant_professor_model.dart';
@@ -36,7 +35,7 @@ class ProfessorScheduleTab extends ConsumerWidget {
                 const Gap(16),
                 Text(
                   'Sin reservas',
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                     color: colorScheme.onSurfaceVariant,
@@ -45,7 +44,7 @@ class ProfessorScheduleTab extends ConsumerWidget {
                 const Gap(8),
                 Text(
                   'No hay reservas programadas para ${professor.name}',
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 14,
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -116,7 +115,7 @@ class ProfessorScheduleTab extends ConsumerWidget {
             const Gap(16),
             Text(
               'Error cargando agenda',
-              style: GoogleFonts.outfit(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
                 color: Theme.of(context).colorScheme.error,
@@ -125,7 +124,7 @@ class ProfessorScheduleTab extends ConsumerWidget {
             const Gap(8),
             Text(
               error.toString(),
-              style: GoogleFonts.inter(
+              style: TextStyle(
                 fontSize: 14,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -161,7 +160,7 @@ class ProfessorScheduleTab extends ConsumerWidget {
     return TenantSectionTitle(
       child: Text(
         dateLabel,
-        style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600),
+        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -237,7 +236,7 @@ class ProfessorScheduleTab extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     timeRange,
-                    style: GoogleFonts.outfit(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: colorScheme.onSurface,
@@ -263,7 +262,7 @@ class ProfessorScheduleTab extends ConsumerWidget {
                       const Gap(4),
                       Text(
                         _getStatusLabel(booking.status),
-                        style: GoogleFonts.inter(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: statusTone,
@@ -287,7 +286,7 @@ class ProfessorScheduleTab extends ConsumerWidget {
                 const Gap(8),
                 Text(
                   serviceTypeLabel,
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 14,
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -306,7 +305,7 @@ class ProfessorScheduleTab extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     booking.student.name,
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
                       fontSize: 14,
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -328,7 +327,7 @@ class ProfessorScheduleTab extends ConsumerWidget {
                   const Gap(8),
                   Text(
                     booking.court!.name,
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
                       fontSize: 14,
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -342,7 +341,7 @@ class ProfessorScheduleTab extends ConsumerWidget {
               children: [
                 Text(
                   CurrencyUtils.format(booking.price),
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: colorScheme.primary,

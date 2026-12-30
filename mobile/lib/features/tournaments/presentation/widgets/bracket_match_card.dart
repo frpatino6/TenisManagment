@@ -28,7 +28,7 @@ class BracketMatchCard extends StatelessWidget {
         height: height,
         margin: const EdgeInsets.symmetric(vertical: 4),
         decoration: BoxDecoration(
-          color: theme.cardColor,
+          color: theme.colorScheme.surface,
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
@@ -131,7 +131,7 @@ class BracketMatchCard extends StatelessWidget {
                             : theme.textTheme.bodyMedium?.color),
                   fontStyle: isBye ? FontStyle.italic : FontStyle.normal,
                 ),
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ),

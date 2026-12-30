@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tennis_management/core/widgets/glass_list.dart';
 import 'package:tennis_management/features/tenant_admin/presentation/widgets/tenant_booking_card.dart';
 import 'helpers/e2e_api.dart';
 import 'helpers/e2e_ui.dart';
@@ -15,7 +16,9 @@ void main() {
       num.parse(text.replaceAll('.', '').replaceAll(RegExp(r'[^0-9-]'), ''));
 
   List<String> textsIn(WidgetTester tester, Finder finder) => tester
-      .widgetList<Text>(find.descendant(of: finder, matching: find.byType(Text)))
+      .widgetList<Text>(
+        find.descendant(of: finder, matching: find.byType(Text)),
+      )
       .map((text) => text.data ?? '')
       .toList();
 
@@ -56,13 +59,13 @@ void main() {
 
     final card = find.ancestor(
       of: find.text(_student),
-      matching: find.byType(Card),
+      matching: find.byType(GlassListRow),
     );
     if (card.evaluate().isEmpty) {
       debugPrint('READ $step tarjeta: el alumno no aparece');
     } else {
       final texts = textsIn(tester, card.first);
-      final total = money(texts[texts.indexOf('Deuda Total') - 1]);
+      final total = money(texts.last);
       final balance = after(texts, 'Balance');
       final pending = after(texts, 'Pendientes');
       debugPrint(
@@ -80,7 +83,7 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await wait(tester, 3);
     await back(tester);
-    await waitFor(tester, find.text('Accesos Rápidos'));
+    await waitFor(tester, find.text('Día a día'));
   }
 
   Future<void> confirmFromUi(WidgetTester tester, String bookingId) async {
@@ -110,7 +113,7 @@ void main() {
     await tap(tester, confirm);
     await waitFor(tester, find.text('Pago confirmado exitosamente'));
     await back(tester);
-    await waitFor(tester, find.text('Accesos Rápidos'));
+    await waitFor(tester, find.text('Día a día'));
   }
 
   testWidgets('reporte de deudas: total sin contar dos veces', (tester) async {
@@ -133,7 +136,7 @@ void main() {
 
     Object? failure;
     try {
-      await login(tester, 'admin1', 'Accesos Rápidos');
+      await login(tester, 'admin1', 'Día a día');
       await readDebts(tester, '0-inicial');
 
       final both = await bookWithPendingPayment(

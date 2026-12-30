@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../domain/models/tournament_model.dart';
 import '../providers/group_stage_provider.dart';
 import '../providers/tournaments_provider.dart';
+import '../widgets/labeled_field.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
+import '../widgets/tournament_snack_bar.dart';
 
 /// Pantalla para configurar la fase de grupos de un torneo.
 ///
@@ -59,134 +62,121 @@ class _GroupStageConfigScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Configurar Fase de Grupos')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Información general
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Información del Torneo',
-                      style: Theme.of(context).textTheme.titleMedium,
+    return FrostedScaffold(
+      title: const FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text('Configurar Fase de Grupos'),
+      ),
+      body: Builder(builder: _buildBody),
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FrostedSurface(
+            padding: const EdgeInsets.all(16),
+            child: Builder(
+              builder: (context) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Información del Torneo',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
                     ),
-                    const SizedBox(height: 12),
-                    _buildInfoRow(
-                      'Total de participantes',
-                      '${widget.totalParticipants}',
-                    ),
-                    _buildInfoRow('Jugadores por grupo', '$_playersPerGroup'),
-                    _buildInfoRow(
-                      'Total clasificados',
-                      '${_numberOfGroups * _playersAdvancingPerGroup}',
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 12),
+                  _buildInfoRow(
+                    'Total de participantes',
+                    '${widget.totalParticipants}',
+                  ),
+                  _buildInfoRow('Jugadores por grupo', '$_playersPerGroup'),
+                  _buildInfoRow(
+                    'Total clasificados',
+                    '${_numberOfGroups * _playersAdvancingPerGroup}',
+                  ),
+                ],
               ),
             ),
-
-            const SizedBox(height: 24),
-
-            // Configuración
-            Text(
-              'Configuración de Grupos',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 16),
-
-            // Número de grupos
-            _buildDropdownField(
-              label: 'Número de Grupos',
-              value: _numberOfGroups,
-              items: _validGroupCounts,
-              onChanged: (value) {
-                setState(() {
-                  _numberOfGroups = value!;
-                  // Ajustar jugadores que avanzan si es necesario
-                  if (_playersAdvancingPerGroup > _playersPerGroup - 1) {
-                    _playersAdvancingPerGroup = (_playersPerGroup - 1).clamp(
-                      1,
-                      4,
-                    );
-                  }
-                });
-              },
-            ),
-
-            const SizedBox(height: 16),
-
-            // Jugadores que avanzan
-            _buildDropdownField(
-              label: 'Jugadores que Avanzan por Grupo',
-              value: _playersAdvancingPerGroup,
-              items: _validAdvancingCounts,
-              onChanged: (value) {
-                setState(() {
-                  _playersAdvancingPerGroup = value!;
-                });
-              },
-            ),
-
-            const SizedBox(height: 16),
-
-            // Método de seeding
-            _buildSeedingMethodField(),
-
-            const SizedBox(height: 24),
-
-            // Información de ayuda
-            Card(
-              color: Colors.blue.shade50,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Icon(Icons.info_outline, color: Colors.blue.shade700),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'Los grupos se generarán automáticamente. Podrás ajustar manualmente los participantes antes de bloquear.',
-                        style: TextStyle(
-                          color: Colors.blue.shade700,
-                          fontSize: 13,
-                        ),
-                      ),
+          ),
+          const SizedBox(height: 16),
+          FrostedSurface(
+            padding: const EdgeInsets.all(16),
+            child: Builder(
+              builder: (context) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Configuración de Grupos',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 16),
+                  _buildDropdownField(
+                    label: 'Número de Grupos',
+                    value: _numberOfGroups,
+                    items: _validGroupCounts,
+                    onChanged: (value) {
+                      setState(() {
+                        _numberOfGroups = value!;
+                        if (_playersAdvancingPerGroup > _playersPerGroup - 1) {
+                          _playersAdvancingPerGroup = (_playersPerGroup - 1)
+                              .clamp(1, 4);
+                        }
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  _buildDropdownField(
+                    label: 'Jugadores que Avanzan por Grupo',
+                    value: _playersAdvancingPerGroup,
+                    items: _validAdvancingCounts,
+                    onChanged: (value) {
+                      setState(() {
+                        _playersAdvancingPerGroup = value!;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  _buildSeedingMethodField(context),
+                ],
               ),
             ),
-
-            const SizedBox(height: 24),
-
-            // Botón de generar
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton.icon(
-                onPressed: _isGenerating ? null : _generateGroups,
-                icon: _isGenerating
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.auto_awesome),
-                label: Text(
-                  _isGenerating ? 'Generando...' : 'Generar Grupos',
-                  style: const TextStyle(fontSize: 16),
+          ),
+          const SizedBox(height: 16),
+          const FrostedSurface(
+            padding: EdgeInsets.all(16),
+            child: Column(
+              children: [
+                Icon(Icons.info_outline),
+                SizedBox(height: 8),
+                Text(
+                  'Los grupos se generarán automáticamente. Podrás ajustar manualmente los participantes antes de bloquear.',
+                  textAlign: TextAlign.center,
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: _isGenerating ? null : _generateGroups,
+            icon: _isGenerating
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.auto_awesome),
+            label: Text(_isGenerating ? 'Generando...' : 'Generar Grupos'),
+          ),
+        ],
       ),
     );
   }
@@ -194,8 +184,9 @@ class _GroupStageConfigScreenState
   Widget _buildInfoRow(String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 8,
         children: [
           Text(label),
           Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -210,46 +201,52 @@ class _GroupStageConfigScreenState
     required List<int> items,
     required ValueChanged<int?> onChanged,
   }) {
-    return DropdownButtonFormField<int>(
-      value: value,
-      decoration: InputDecoration(
-        labelText: label,
-        border: const OutlineInputBorder(),
+    return LabeledField(
+      label: label,
+      child: DropdownButtonFormField<int>(
+        initialValue: value,
+        isExpanded: true,
+        itemHeight: null,
+        items: items.map((item) {
+          return DropdownMenuItem(value: item, child: Text('$item'));
+        }).toList(),
+        onChanged: onChanged,
       ),
-      items: items.map((item) {
-        return DropdownMenuItem(value: item, child: Text('$item'));
-      }).toList(),
-      onChanged: onChanged,
     );
   }
 
-  Widget _buildSeedingMethodField() {
+  Widget _buildSeedingMethodField(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('Método de Seeding', style: Theme.of(context).textTheme.bodyLarge),
         const SizedBox(height: 8),
-        RadioListTile<SeedingMethod>(
-          title: const Text('Por Ranking (ELO)'),
-          subtitle: const Text('Distribuye jugadores balanceando ELO'),
-          value: SeedingMethod.ranking,
-          groupValue: _seedingMethod,
-          onChanged: (value) {
-            setState(() {
-              _seedingMethod = value!;
-            });
-          },
-        ),
-        RadioListTile<SeedingMethod>(
-          title: const Text('Aleatorio'),
-          subtitle: const Text('Distribuye jugadores aleatoriamente'),
-          value: SeedingMethod.random,
-          groupValue: _seedingMethod,
-          onChanged: (value) {
-            setState(() {
-              _seedingMethod = value!;
-            });
-          },
+        Material(
+          type: MaterialType.transparency,
+          child: RadioGroup<SeedingMethod>(
+            groupValue: _seedingMethod,
+            onChanged: (value) {
+              setState(() {
+                _seedingMethod = value!;
+              });
+            },
+            child: const Column(
+              children: [
+                RadioListTile<SeedingMethod>(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('Por Ranking (ELO)'),
+                  subtitle: Text('Distribuye jugadores balanceando ELO'),
+                  value: SeedingMethod.ranking,
+                ),
+                RadioListTile<SeedingMethod>(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('Aleatorio'),
+                  subtitle: Text('Distribuye jugadores aleatoriamente'),
+                  value: SeedingMethod.random,
+                ),
+              ],
+            ),
+          ),
         ),
       ],
     );
@@ -283,9 +280,10 @@ class _GroupStageConfigScreenState
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error al generar grupos: $e'),
-          backgroundColor: Colors.red,
+        tournamentSnackBar(
+          context,
+          'Error al generar grupos: $e',
+          isError: true,
         ),
       );
     } finally {

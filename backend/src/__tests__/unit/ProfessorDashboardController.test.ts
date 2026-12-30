@@ -143,7 +143,7 @@ describe('ProfessorDashboardController', () => {
         professorId: 'prof-id',
         tenantId: '507f1f77bcf86cd799439011',
         studentId: 'student-id',
-        startTime: new Date(),
+        startTime: new Date('2024-01-15T10:00:00Z'),
         status: 'booked',
         save: jest.fn(),
       };

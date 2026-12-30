@@ -5,8 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/widgets/frosted_panel.dart';
+import '../../../../core/widgets/frosted_group_panel.dart';
 import '../../../../core/widgets/version_widget.dart';
 import '../../../../core/widgets/update_check_wrapper.dart';
+import '../widgets/active_center_button.dart';
 import '../widgets/next_class_card.dart';
 import '../widgets/user_profile_card.dart';
 import '../widgets/quick_actions_grid.dart';
@@ -112,11 +114,14 @@ class HomeScreen extends ConsumerWidget {
                   padding: const EdgeInsets.all(16),
                   sliver: SliverToBoxAdapter(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         UserProfileCard(
                           user: user,
                           onAccountTap: () => _showProfileMenu(context, ref),
+                          footer: user.isProfessor
+                              ? null
+                              : const ActiveCenterButton(),
                         ),
 
                         if (!user.isProfessor) ...[
@@ -126,11 +131,10 @@ class HomeScreen extends ConsumerWidget {
 
                         const Gap(24),
 
-                        _buildSectionTitle(context, 'Acciones Rápidas'),
-
-                        const Gap(12),
-
-                        QuickActionsGrid(user: user),
+                        FrostedGroupPanel(
+                          title: 'Acciones Rápidas',
+                          children: [QuickActionsGrid(user: user)],
+                        ),
 
                         const Gap(24),
 
@@ -159,38 +163,6 @@ class HomeScreen extends ConsumerWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSectionTitle(
-    BuildContext context,
-    String title, {
-    IconData? icon,
-  }) {
-    return Semantics(
-      header: true,
-      child: FrostedPanel(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        borderRadius: BorderRadius.circular(18),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, color: FrostedInk.of(context).danger, size: 24),
-              const Gap(8),
-            ],
-            Flexible(
-              child: Text(
-                title,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: FrostedInk.of(context).ink,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -327,22 +299,68 @@ class HomeScreen extends ConsumerWidget {
     final favoriteProfessors = ref.watch(favoriteProfessorsProvider);
     final favoriteTenants = ref.watch(favoriteTenantsProvider);
 
-    // Show empty state if no favorites
     if (favoriteProfessors.isEmpty && favoriteTenants.isEmpty) {
+      final preferences = ref.watch(preferencesNotifierProvider);
+      if (preferences.isLoading) return _buildFavoritesLoadingState(context);
+      if (preferences.hasError) return _buildFavoritesErrorState(context, ref);
       return _buildEmptyFavoritesState(context, ref);
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return FrostedGroupPanel(
+      title: 'Favoritos',
+      icon: Icons.favorite,
       children: [
-        _buildSectionTitle(context, 'Favoritos', icon: Icons.favorite),
-        const Gap(16),
-        // Favorite Professor
         if (favoriteProfessors.isNotEmpty)
           FavoriteProfessorCard(professor: favoriteProfessors.first),
-        // Favorite Tenant
+        if (favoriteProfessors.isNotEmpty && favoriteTenants.isNotEmpty)
+          const Divider(height: 8, indent: 16, endIndent: 16),
         if (favoriteTenants.isNotEmpty)
           FavoriteTenantCard(tenant: favoriteTenants.first),
+      ],
+    );
+  }
+
+  Widget _buildFavoritesLoadingState(BuildContext context) {
+    return const FrostedGroupPanel(
+      title: 'Favoritos',
+      icon: Icons.favorite,
+      children: [
+        Padding(
+          padding: EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Cargando tus favoritos…'),
+              Gap(12),
+              LinearProgressIndicator(),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFavoritesErrorState(BuildContext context, WidgetRef ref) {
+    return FrostedGroupPanel(
+      title: 'Favoritos',
+      icon: Icons.favorite,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('No pudimos cargar tus favoritos.'),
+              TextButton(
+                onPressed: () => ref
+                    .read(preferencesNotifierProvider.notifier)
+                    .loadPreferences(),
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                child: const Text('Reintentar'),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }

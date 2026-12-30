@@ -36,8 +36,10 @@ class BracketTreeWidget extends StatelessWidget {
 
     // Espaciado dinámico basado en la ronda
     final roundIndex = totalRounds - round;
-    const double cardHeight = 100; // Updated to match new card height
-    const double verticalGap = 32; // Base gap
+    final textScaler = MediaQuery.textScalerOf(context);
+    final double cardHeight = textScaler.scale(100);
+    final double cardWidth = textScaler.scale(200);
+    const double verticalGap = 32;
 
     final double effectiveGap =
         (cardHeight + verticalGap) * (1 << roundIndex) - cardHeight;
@@ -67,8 +69,8 @@ class BracketTreeWidget extends StatelessWidget {
                           onTap: onMatchTap != null
                               ? () => onMatchTap!(match)
                               : null,
-                          width: 200,
-                          height: 100,
+                          width: cardWidth,
+                          height: cardHeight,
                         ),
                         if (round > 1)
                           Positioned(

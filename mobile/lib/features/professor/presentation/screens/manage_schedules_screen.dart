@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../booking/presentation/widgets/booking_frosted.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
+import '../../../../core/widgets/loading_widget.dart';
+import '../widgets/schedule_day_group.dart';
 import '../widgets/schedule_status_colors.dart';
-import 'package:flutter_animate/flutter_animate.dart';
-import 'package:intl/intl.dart';
 import '../../domain/models/professor_schedule_model.dart';
 import '../providers/professor_provider.dart';
 import '../../../../core/providers/tenant_provider.dart';
@@ -72,13 +71,13 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
           children: [
             Text(
               AppStrings.mySchedulesTitle,
-              style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+              style: TextStyle(fontWeight: FontWeight.w600),
             ),
             currentTenant.when(
               data: (tenant) => tenant != null
                   ? Text(
                       tenant.name,
-                      style: GoogleFonts.inter(
+                      style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.normal,
                       ),
@@ -142,49 +141,31 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
                     onRefresh: () async {
                       ref.invalidate(professorSchedulesProvider);
                     },
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildFilterButtons(
-                            context,
+                    child: CustomScrollView(
+                      slivers: [
+                        SliverToBoxAdapter(
+                          child: _buildFilterChips(
                             available.length,
                             blocked.length,
                             booked.length,
                             schedules.length,
                           ),
-                          const Gap(24),
-
-                          if (filteredSchedules.isEmpty)
-                            _buildNoResultsState(context)
-                          else ...[
-                            _buildSectionHeader(
-                              context,
-                              _getFilterTitle(),
-                              _getFilterColor(context),
-                              filteredSchedules.length,
-                            ),
-                            const Gap(16),
-                            ...schedulesByDay.entries.map((dayEntry) {
-                              final dayDate = dayEntry.key;
-                              final daySchedules = dayEntry.value;
-
-                              return _buildDayAccordion(
-                                context,
-                                ref,
-                                dayDate,
-                                daySchedules,
-                                isSuspended: isSuspended,
-                              );
-                            }),
-                          ],
-                        ],
-                      ),
+                        ),
+                        if (filteredSchedules.isEmpty)
+                          SliverToBoxAdapter(
+                            child: _buildNoResultsState(context),
+                          )
+                        else
+                          _buildDayList(
+                            context,
+                            schedulesByDay,
+                            isSuspended: isSuspended,
+                          ),
+                      ],
                     ),
                   );
                 },
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const LoadingWidget(),
                 error: (error, stackTrace) => _buildErrorState(context, error),
               ),
             ),
@@ -194,130 +175,42 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
     );
   }
 
-  Widget _buildFilterButtons(
-    BuildContext context,
-    int available,
-    int blocked,
-    int booked,
-    int total,
-  ) {
-    final status = ScheduleStatusColors.of(context);
-
-    return FrostedSurface(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            AppStrings.filterByStatus,
-            style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
-          ),
-          const Gap(12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _buildFilterChip(
-                context,
-                AppStrings.booked,
-                booked,
-                status.booked,
-                Icons.event_available,
-                ScheduleFilter.booked,
-              ),
-              _buildFilterChip(
-                context,
-                AppStrings.available,
-                available,
-                status.available,
-                Icons.check_circle,
-                ScheduleFilter.available,
-              ),
-              _buildFilterChip(
-                context,
-                AppStrings.blocked,
-                blocked,
-                status.blocked,
-                Icons.block,
-                ScheduleFilter.blocked,
-              ),
-              _buildFilterChip(
-                context,
-                AppStrings.all,
-                total,
-                status.neutral,
-                Icons.list,
-                ScheduleFilter.all,
-              ),
-            ],
-          ),
-        ],
+  Widget _buildFilterChips(int available, int blocked, int booked, int total) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Wrap(
+          spacing: 8,
+          children: [
+            _buildFilterChip(AppStrings.all, total, ScheduleFilter.all),
+            _buildFilterChip(AppStrings.booked, booked, ScheduleFilter.booked),
+            _buildFilterChip(
+              AppStrings.available,
+              available,
+              ScheduleFilter.available,
+            ),
+            _buildFilterChip(
+              AppStrings.blocked,
+              blocked,
+              ScheduleFilter.blocked,
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildFilterChip(
-    BuildContext context,
-    String label,
-    int count,
-    Color color,
-    IconData icon,
-    ScheduleFilter filter,
-  ) {
-    final isSelected = _selectedFilter == filter;
-    final onColor = Theme.of(context).colorScheme.surface;
-
+  Widget _buildFilterChip(String label, int count, ScheduleFilter filter) {
     return FilterChip(
-      selected: isSelected,
+      label: Text('$label ($count)'),
+      selected: _selectedFilter == filter,
       onSelected: (selected) {
         setState(() {
           _selectedFilter = filter;
         });
       },
-      label: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: isSelected ? onColor : color),
-          const Gap(6),
-          Text('$label ($count)'),
-        ],
-      ),
-      backgroundColor: color.withValues(alpha: 0.1),
-      selectedColor: color,
-      checkmarkColor: onColor,
-      labelStyle: GoogleFonts.inter(
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-        color: isSelected ? onColor : color,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
     );
-  }
-
-  String _getFilterTitle() {
-    switch (_selectedFilter) {
-      case ScheduleFilter.available:
-        return AppStrings.available;
-      case ScheduleFilter.blocked:
-        return AppStrings.blocked;
-      case ScheduleFilter.booked:
-        return AppStrings.booked;
-      case ScheduleFilter.all:
-        return AppStrings.allSchedules;
-    }
-  }
-
-  Color _getFilterColor(BuildContext context) {
-    switch (_selectedFilter) {
-      case ScheduleFilter.available:
-        return ScheduleStatusColors.of(context).available;
-      case ScheduleFilter.blocked:
-        return ScheduleStatusColors.of(context).blocked;
-      case ScheduleFilter.booked:
-        return ScheduleStatusColors.of(context).booked;
-      case ScheduleFilter.all:
-        return ScheduleStatusColors.of(context).neutral;
-    }
   }
 
   Widget _buildNoResultsState(BuildContext context) {
@@ -329,12 +222,12 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
           const Gap(16),
           Text(
             AppStrings.noSchedules,
-            style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w600),
+            style: Theme.of(context).textTheme.titleMedium,
           ),
           const Gap(8),
           Text(
             AppStrings.noSchedulesWithFilter,
-            style: GoogleFonts.inter(fontSize: 14),
+            style: Theme.of(context).textTheme.bodyMedium,
             textAlign: TextAlign.center,
           ),
         ],
@@ -342,268 +235,35 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
     );
   }
 
-  Widget _buildSectionHeader(
+  Widget _buildDayList(
     BuildContext context,
-    String title,
-    Color color,
-    int count,
-  ) {
-    return BookingSectionTitle(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 4,
-            height: 24,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const Gap(12),
-          Flexible(
-            child: Text(
-              title,
-              style: GoogleFonts.inter(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          const Gap(8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              count.toString(),
-              style: GoogleFonts.inter(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: color,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildScheduleCard(
-    BuildContext context,
-    WidgetRef ref,
-    ProfessorScheduleModel schedule,
-    int index,
-    String type, {
+    Map<DateTime, List<ProfessorScheduleModel>> schedulesByDay, {
     required bool isSuspended,
   }) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final days = schedulesByDay.entries.toList();
+    final courtNames = {for (final court in _courts) court.id: court.name};
 
-    Color cardColor;
-    IconData leadingIcon;
-
-    switch (type) {
-      case 'blocked':
-        cardColor = ScheduleStatusColors.of(context).blocked;
-        leadingIcon = Icons.block;
-        break;
-      case 'booked':
-        cardColor = ScheduleStatusColors.of(context).booked;
-        leadingIcon = Icons.person;
-        break;
-      default:
-        cardColor = ScheduleStatusColors.of(context).available;
-        leadingIcon = Icons.check_circle;
-    }
-
-    return Card(
-          margin: const EdgeInsets.only(bottom: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: cardColor.withValues(alpha: 0.3), width: 2),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: cardColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(leadingIcon, color: cardColor),
-                    ),
-                    const Gap(16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            schedule.formattedDate,
-                            style: GoogleFonts.inter(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const Gap(4),
-                          Text(
-                            schedule.formattedTimeRange,
-                            style: GoogleFonts.inter(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
-                              color: colorScheme.primary,
-                            ),
-                          ),
-                          if (schedule.studentName != null) ...[
-                            const Gap(4),
-                            Text(
-                              '${AppStrings.student}: ${schedule.studentName}',
-                              style: GoogleFonts.inter(
-                                fontSize: 12,
-                                color: colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                          if (schedule.isBlocked &&
-                              schedule.blockReason != null) ...[
-                            const Gap(4),
-                            Text(
-                              '🚫 ${schedule.blockReason}',
-                              style: GoogleFonts.inter(
-                                fontSize: 12,
-                                color: ScheduleStatusColors.of(context).blocked,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        if (schedule.price != null)
-                          Text(
-                            '\$${schedule.price!.toStringAsFixed(0)}',
-                            style: GoogleFonts.inter(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: colorScheme.primary,
-                            ),
-                          ),
-                        if (schedule.type != null)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: cardColor.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              _getTypeLabel(schedule.type!),
-                              style: GoogleFonts.inter(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                color: cardColor,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-                if (!isSuspended) ...[
-                  const Gap(12),
-                  Row(
-                    children: [
-                      if (type == 'available') ...[
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () =>
-                                _showBlockDialog(context, ref, schedule),
-                            icon: const Icon(Icons.block, size: 16),
-                            label: Text(
-                              AppStrings.block,
-                              style: GoogleFonts.inter(fontSize: 12),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: ScheduleStatusColors.of(
-                                context,
-                              ).blocked,
-                            ),
-                          ),
-                        ),
-                        const Gap(8),
-                      ],
-                      if (type == 'blocked') ...[
-                        Expanded(
-                          child: FilledButton.icon(
-                            onPressed: () =>
-                                _unblockSchedule(context, ref, schedule.id),
-                            icon: const Icon(Icons.check_circle, size: 16),
-                            label: Text(
-                              'Desbloquear',
-                              style: GoogleFonts.inter(fontSize: 12),
-                            ),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: ScheduleStatusColors.of(
-                                context,
-                              ).available,
-                            ),
-                          ),
-                        ),
-                        const Gap(8),
-                      ],
-                      if (type != 'booked') ...[
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () =>
-                                _deleteSchedule(context, ref, schedule.id),
-                            icon: const Icon(Icons.delete, size: 16),
-                            label: Text(
-                              'Eliminar',
-                              style: GoogleFonts.inter(fontSize: 12),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: ScheduleStatusColors.of(
-                                context,
-                              ).error,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-        )
-        .animate()
-        .fadeIn(duration: 400.ms, delay: (index * 50).ms)
-        .slideX(begin: -0.2, end: 0);
-  }
-
-  String _getTypeLabel(String type) {
-    switch (type) {
-      case 'individual':
-        return 'Individual';
-      case 'group':
-        return 'Grupal';
-      case 'court_rental':
-        return 'Cancha';
-      default:
-        return type;
-    }
+    return SliverPadding(
+      padding: const EdgeInsets.all(16),
+      sliver: SliverList.separated(
+        itemCount: days.length,
+        separatorBuilder: (_, _) => const Gap(16),
+        itemBuilder: (_, index) => ScheduleDayGroup(
+          day: days[index].key,
+          schedules: days[index].value,
+          courtNames: courtNames,
+          onBlock: isSuspended
+              ? null
+              : (schedule) => _showBlockDialog(context, ref, schedule),
+          onUnblock: isSuspended
+              ? null
+              : (schedule) => _unblockSchedule(context, ref, schedule.id),
+          onDelete: isSuspended
+              ? null
+              : (schedule) => _deleteSchedule(context, ref, schedule.id),
+        ),
+      ),
+    );
   }
 
   Future<void> _showBlockDialog(
@@ -623,20 +283,13 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
       builder: (context) => StatefulBuilder(
         builder: (context, setState) {
           return AlertDialog(
-            title: Text(
-              AppStrings.blockSchedule,
-              style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-            ),
+            title: Text(AppStrings.blockSchedule),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   '${schedule.formattedDate}\n${schedule.formattedTimeRange}',
-                  style: GoogleFonts.inter(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
                 ),
                 const Gap(16),
                 if (_isLoadingCourts)
@@ -657,15 +310,12 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
                       items: [
                         DropdownMenuItem<String>(
                           value: null,
-                          child: Text(
-                            'General (Todas)',
-                            style: GoogleFonts.inter(),
-                          ),
+                          child: Text('General (Todas)'),
                         ),
                         ..._courts.map(
                           (court) => DropdownMenuItem<String>(
                             value: court.id,
-                            child: Text(court.name, style: GoogleFonts.inter()),
+                            child: Text(court.name),
                           ),
                         ),
                       ],
@@ -682,8 +332,6 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
                     labelText: 'Motivo (opcional)',
                     hintText: 'Ej: Almuerzo, reunión, etc.',
                     border: const OutlineInputBorder(),
-                    labelStyle: GoogleFonts.inter(),
-                    hintStyle: GoogleFonts.inter(),
                   ),
                   maxLines: 2,
                 ),
@@ -692,7 +340,7 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
             actions: [
               TextButton(
                 onPressed: isLoading ? null : () => Navigator.of(context).pop(),
-                child: Text('Cancelar', style: GoogleFonts.inter()),
+                child: Text('Cancelar'),
               ),
               FilledButton(
                 onPressed: isLoading
@@ -718,10 +366,7 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
                             Navigator.of(context).pop();
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text(
-                                  'Horario bloqueado exitosamente',
-                                  style: GoogleFonts.inter(),
-                                ),
+                                content: Text('Horario bloqueado exitosamente'),
                                 backgroundColor: ScheduleStatusColors.of(
                                   context,
                                 ).blocked,
@@ -735,10 +380,7 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
                             });
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text(
-                                  e.toString(),
-                                  style: GoogleFonts.inter(),
-                                ),
+                                content: Text(e.toString()),
                                 backgroundColor: ScheduleStatusColors.of(
                                   context,
                                 ).error,
@@ -756,7 +398,7 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
                         height: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Text('Bloquear', style: GoogleFonts.inter()),
+                    : Text('Bloquear'),
               ),
             ],
           );
@@ -776,25 +418,19 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(
-          'Desbloquear Horario',
-          style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-        ),
-        content: Text(
-          '¿Quieres hacer este horario disponible nuevamente?',
-          style: GoogleFonts.inter(),
-        ),
+        title: Text('Desbloquear Horario'),
+        content: Text('¿Quieres hacer este horario disponible nuevamente?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text('Cancelar', style: GoogleFonts.inter()),
+            child: Text('Cancelar'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: FilledButton.styleFrom(
               backgroundColor: ScheduleStatusColors.of(context).available,
             ),
-            child: Text('Desbloquear', style: GoogleFonts.inter()),
+            child: Text('Desbloquear'),
           ),
         ],
       ),
@@ -810,10 +446,7 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                'Horario desbloqueado exitosamente',
-                style: GoogleFonts.inter(),
-              ),
+              content: Text('Horario desbloqueado exitosamente'),
               backgroundColor: ScheduleStatusColors.of(context).available,
             ),
           );
@@ -822,7 +455,7 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(e.toString(), style: GoogleFonts.inter()),
+              content: Text(e.toString()),
               backgroundColor: ScheduleStatusColors.of(context).error,
             ),
           );
@@ -840,25 +473,19 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(
-          'Eliminar Horario',
-          style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-        ),
-        content: Text(
-          '¿Estás seguro de que quieres eliminar este horario?',
-          style: GoogleFonts.inter(),
-        ),
+        title: Text('Eliminar Horario'),
+        content: Text('¿Estás seguro de que quieres eliminar este horario?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text('Cancelar', style: GoogleFonts.inter()),
+            child: Text('Cancelar'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: FilledButton.styleFrom(
               backgroundColor: ScheduleStatusColors.of(context).error,
             ),
-            child: Text('Eliminar', style: GoogleFonts.inter()),
+            child: Text('Eliminar'),
           ),
         ],
       ),
@@ -872,10 +499,7 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                'Horario eliminado exitosamente',
-                style: GoogleFonts.inter(),
-              ),
+              content: Text('Horario eliminado exitosamente'),
               backgroundColor: ScheduleStatusColors.of(context).error,
             ),
           );
@@ -884,7 +508,7 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(e.toString(), style: GoogleFonts.inter()),
+              content: Text(e.toString()),
               backgroundColor: ScheduleStatusColors.of(context).error,
             ),
           );
@@ -904,13 +528,12 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
           const Gap(16),
           Text(
             'No tienes horarios creados',
-            style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w600),
+            style: Theme.of(context).textTheme.titleMedium,
           ),
           const Gap(8),
           Text(
             'Usa el botón "Crear Horario" para agregar tu disponibilidad',
-            style: GoogleFonts.inter(
-              fontSize: 14,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: colorScheme.onSurfaceVariant,
             ),
             textAlign: TextAlign.center,
@@ -931,13 +554,12 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
           const Gap(16),
           Text(
             'Error al cargar horarios',
-            style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w600),
+            style: Theme.of(context).textTheme.titleMedium,
           ),
           const Gap(8),
           Text(
             error.toString(),
-            style: GoogleFonts.inter(
-              fontSize: 14,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: colorScheme.onSurfaceVariant,
             ),
             textAlign: TextAlign.center,
@@ -973,169 +595,6 @@ class _ManageSchedulesScreenState extends ConsumerState<ManageSchedulesScreen> {
 
     return Map.fromEntries(
       sortedDays.map((day) => MapEntry(day, grouped[day]!)),
-    );
-  }
-
-  Widget _buildDayAccordion(
-    BuildContext context,
-    WidgetRef ref,
-    DateTime dayDate,
-    List<ProfessorScheduleModel> daySchedules, {
-    required bool isSuspended,
-  }) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final isToday = dayDate == today;
-    final isTomorrow = dayDate == today.add(const Duration(days: 1));
-
-    String dayLabel;
-    if (isToday) {
-      dayLabel = 'Hoy';
-    } else if (isTomorrow) {
-      dayLabel = 'Mañana';
-    } else {
-      dayLabel = DateFormat('EEEE', 'es_ES').format(dayDate);
-      dayLabel = dayLabel[0].toUpperCase() + dayLabel.substring(1);
-    }
-
-    final dateFormat = DateFormat('d MMM yyyy', 'es_ES');
-    final formattedDate = dateFormat.format(dayDate);
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: isToday
-            ? BorderSide(
-                color: colorScheme.primary.withValues(alpha: 0.3),
-                width: 1.5,
-              )
-            : BorderSide.none,
-      ),
-      child: ExpansionTile(
-        initiallyExpanded: isToday,
-        tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        backgroundColor: isToday
-            ? colorScheme.primaryContainer.withValues(alpha: 0.3)
-            : Colors.transparent,
-        collapsedBackgroundColor: isToday
-            ? colorScheme.primaryContainer.withValues(alpha: 0.1)
-            : Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        collapsedShape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        leading: Container(
-          width: 4,
-          height: 40,
-          decoration: BoxDecoration(
-            color: isToday
-                ? colorScheme.primary
-                : colorScheme.primary.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-        title: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        dayLabel,
-                        style: GoogleFonts.inter(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: isToday
-                              ? colorScheme.onPrimaryContainer
-                              : colorScheme.onSurface,
-                        ),
-                      ),
-                      if (isToday) ...[
-                        const Gap(8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colorScheme.primary,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            'HOY',
-                            style: GoogleFonts.inter(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: colorScheme.onPrimary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  const Gap(2),
-                  Text(
-                    formattedDate,
-                    style: GoogleFonts.inter(
-                      fontSize: 13,
-                      color: isToday
-                          ? colorScheme.onPrimaryContainer.withValues(
-                              alpha: 0.7,
-                            )
-                          : colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color:
-                    (isToday
-                            ? colorScheme.primary
-                            : colorScheme.primary.withValues(alpha: 0.1))
-                        .withValues(alpha: isToday ? 1.0 : 0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                '${daySchedules.length} ${daySchedules.length == 1 ? 'horario' : 'horarios'}',
-                style: GoogleFonts.inter(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: isToday ? colorScheme.onPrimary : colorScheme.primary,
-                ),
-              ),
-            ),
-          ],
-        ),
-        children: [
-          const Gap(8),
-          ...daySchedules.asMap().entries.map((entry) {
-            final schedule = entry.value;
-            String category = 'available';
-            if (schedule.isBlocked) {
-              category = 'blocked';
-            } else if (!schedule.isAvailable && schedule.studentName != null) {
-              category = 'booked';
-            }
-
-            return _buildScheduleCard(
-              context,
-              ref,
-              schedule,
-              entry.key,
-              category,
-              isSuspended: isSuspended,
-            );
-          }),
-        ],
-      ),
     );
   }
 }

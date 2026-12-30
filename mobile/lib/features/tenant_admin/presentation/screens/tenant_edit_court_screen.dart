@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/widgets/error_widget.dart';
@@ -137,10 +136,7 @@ class _TenantEditCourtScreenState extends ConsumerState<TenantEditCourtScreen> {
       actions: [
         TextButton(
           onPressed: _isLoading || !_hasChanges ? null : _saveCourt,
-          child: Text(
-            'Guardar',
-            style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-          ),
+          child: Text('Guardar', style: TextStyle(fontWeight: FontWeight.w600)),
         ),
       ],
       body: Builder(
@@ -245,7 +241,7 @@ class _TenantEditCourtScreenState extends ConsumerState<TenantEditCourtScreen> {
                         )
                       : Text(
                           'Guardar Cambios',
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                           ),
@@ -274,7 +270,7 @@ class _TenantEditCourtScreenState extends ConsumerState<TenantEditCourtScreen> {
       validator: validator,
       maxLines: maxLines,
       onChanged: onChanged,
-      style: GoogleFonts.inter(fontSize: 16),
+      style: TextStyle(fontSize: 16),
       decoration: InputDecoration(
         labelText: label,
         hintText: hintText,
@@ -323,7 +319,7 @@ class _TenantEditCourtScreenState extends ConsumerState<TenantEditCourtScreen> {
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       onChanged: (_) => _markAsChanged(),
-      style: GoogleFonts.inter(fontSize: 16),
+      style: TextStyle(fontSize: 16),
       decoration: InputDecoration(
         labelText: 'Precio por hora',
         prefixIcon: Icon(Icons.attach_money),

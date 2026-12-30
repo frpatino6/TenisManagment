@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../providers/student_provider.dart';
+import '../widgets/booking_row.dart';
 import '../../domain/models/student_payment_model.dart';
 
 class StudentPaymentHistoryScreen extends ConsumerStatefulWidget {
@@ -35,7 +36,7 @@ class _StudentPaymentHistoryScreenState
     return FrostedScaffold(
       title: Text(
         'Historial de Pagos',
-        style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+        style: TextStyle(fontWeight: FontWeight.w600),
       ),
       actions: [
         Builder(
@@ -56,12 +57,14 @@ class _StudentPaymentHistoryScreenState
                   if (payments.isEmpty) {
                     return _buildEmptyState();
                   }
-                  return ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: payments.length,
-                    separatorBuilder: (context, index) => const Gap(12),
-                    itemBuilder: (context, index) =>
-                        _buildPaymentItem(context, payments[index]),
+                  return CustomScrollView(
+                    slivers: [
+                      GlassSliverList(
+                        itemCount: payments.length,
+                        itemBuilder: (context, index) =>
+                            _buildPaymentItem(payments[index]),
+                      ),
+                    ],
                   );
                 },
                 loading: () => const Center(child: CircularProgressIndicator()),
@@ -136,86 +139,22 @@ class _StudentPaymentHistoryScreenState
     );
   }
 
-  Widget _buildPaymentItem(BuildContext context, StudentPaymentModel payment) {
+  Widget _buildPaymentItem(StudentPaymentModel payment) {
     final isPaid = payment.status == 'paid';
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: (isPaid ? Colors.green : Colors.orange).withValues(
-                  alpha: 0.1,
-                ),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                isPaid ? Icons.check_circle_outline : Icons.pending_outlined,
-                color: isPaid ? Colors.green : Colors.orange,
-              ),
-            ),
-            const Gap(16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    payment.description,
-                    style: GoogleFonts.inter(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    DateFormat('dd MMM yyyy, HH:mm').format(payment.date),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const Gap(4),
-                  Text(
-                    'Centro: ${payment.tenantName}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  CurrencyUtils.format(payment.amount),
-                  style: GoogleFonts.outfit(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: (isPaid ? Colors.green : Colors.orange).withValues(
-                      alpha: 0.1,
-                    ),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    isPaid ? 'APROBADO' : 'PENDIENTE',
-                    style: GoogleFonts.inter(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+    return GlassListRow(
+      leading: GlassListDateBlock(date: payment.date),
+      title: CurrencyUtils.formatAmountsInText(
+        localizeServiceCodes(payment.description),
+      ),
+      subtitles: [
+        DateFormat('HH:mm').format(payment.date),
+        'Centro: ${payment.tenantName}',
+      ],
+      value: CurrencyUtils.format(payment.amount),
+      status: GlassListStatus(
+        icon: isPaid ? Icons.check_circle_outline : Icons.pending_outlined,
+        label: isPaid ? 'APROBADO' : 'PENDIENTE',
       ),
     );
   }
@@ -232,10 +171,7 @@ class _StudentPaymentHistoryScreenState
             const Gap(16),
             Text(
               'No se encontraron pagos',
-              style: GoogleFonts.inter(
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
             ),
             if (_fromDate != null || _toDate != null || _statusFilter != null)
               TextButton(
@@ -270,16 +206,10 @@ class _StudentPaymentHistoryScreenState
                 children: [
                   Text(
                     'Filtrar Pagos',
-                    style: GoogleFonts.inter(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                   const Gap(24),
-                  Text(
-                    'Estado',
-                    style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-                  ),
+                  Text('Estado', style: TextStyle(fontWeight: FontWeight.w600)),
                   const Gap(12),
                   Row(
                     children: [
@@ -311,7 +241,7 @@ class _StudentPaymentHistoryScreenState
                   const Gap(24),
                   Text(
                     'Rango de Fechas',
-                    style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+                    style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   const Gap(12),
                   Row(

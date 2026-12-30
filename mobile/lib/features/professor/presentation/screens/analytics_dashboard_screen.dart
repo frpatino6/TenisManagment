@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../providers/analytics_provider.dart';
 import '../../domain/models/analytics_error.dart';
 import '../widgets/analytics_metric_card.dart';
@@ -104,9 +105,11 @@ class _AnalyticsDashboardScreenState
               onRefresh: _refreshAnalytics,
             ),
             const Gap(16),
-            _buildLastUpdatedInfo(context, analytics.lastUpdated),
-            const Gap(16),
-            _buildMetricsSection(context, analytics.metrics),
+            _buildMetricsSection(
+              context,
+              analytics.metrics,
+              analytics.lastUpdated,
+            ),
             const Gap(24),
             _buildChartsSection(context, analytics.charts),
           ],
@@ -117,19 +120,18 @@ class _AnalyticsDashboardScreenState
 
   Widget _buildLastUpdatedInfo(BuildContext context, DateTime lastUpdated) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
 
-    return FrostedSurface(
-      padding: const EdgeInsets.all(12),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Row(
         children: [
-          Icon(Icons.update, size: 16, color: colorScheme.onSurfaceVariant),
+          Icon(Icons.update, size: 16, color: theme.colorScheme.onSurface),
           const Gap(8),
           Expanded(
             child: Text(
               'Última actualización: ${_formatDateTime(lastUpdated)}',
               style: theme.textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+                color: theme.colorScheme.onSurface,
               ),
             ),
           ),
@@ -138,110 +140,53 @@ class _AnalyticsDashboardScreenState
     );
   }
 
-  Widget _buildMetricsSection(BuildContext context, metrics) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        FrostedSurface(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Text(
-            'Métricas Principales',
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: colorScheme.onSurface,
-            ),
-          ),
-        ),
-        const Gap(12),
+  Widget _buildMetricsSection(
+    BuildContext context,
+    metrics,
+    DateTime lastUpdated,
+  ) {
+    return GlassListGroup(
+      title: 'Métricas Principales',
+      rows: [
         if (metrics.isEmpty)
           const AnalyticsSkeletonLoading(
             itemCount: 4,
             type: SkeletonType.metric,
           )
         else
-          LayoutBuilder(
-            builder: (context, constraints) {
-              const crossAxisCount = 2;
-              const childAspectRatio = 1.2;
-              const crossAxisSpacing = 8.0;
-              const mainAxisSpacing = 8.0;
-
-              final itemWidth =
-                  (constraints.maxWidth - crossAxisSpacing) / crossAxisCount;
-              final itemHeight = itemWidth / childAspectRatio;
-              final rowCount = (metrics.length / crossAxisCount).ceil();
-              final totalHeight =
-                  (rowCount * itemHeight) + ((rowCount - 1) * mainAxisSpacing);
-
-              return SizedBox(
-                height: totalHeight,
-                child: GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    childAspectRatio: 1.2,
-                    crossAxisSpacing: 8,
-                    mainAxisSpacing: 8,
+          for (var index = 0; index < metrics.length; index++)
+            AnalyticsMetricCard(
+              key: ValueKey(
+                'metric_${metrics[index].title}_${metrics[index].icon}_$index',
+              ),
+              metric: metrics[index],
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        MetricDetailScreen(metric: metrics[index]),
                   ),
-                  itemCount: metrics.length,
-                  itemBuilder: (context, index) {
-                    final metric = metrics[index];
-                    return AnalyticsMetricCard(
-                      key: ValueKey(
-                        'metric_${metric.title}_${metric.icon}_$index',
-                      ),
-                      metric: metric,
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                MetricDetailScreen(metric: metric),
-                          ),
-                        );
-                      },
-                    );
-                  },
-                ),
-              );
-            },
-          ),
+                );
+              },
+            ),
+        Builder(
+          builder: (context) => _buildLastUpdatedInfo(context, lastUpdated),
+        ),
       ],
     );
   }
 
   Widget _buildChartsSection(BuildContext context, charts) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     if (charts.isEmpty) {
       return _buildEmptyChartsState(context);
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        FrostedSurface(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Text(
-            'Análisis Detallado',
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: colorScheme.onSurface,
-            ),
-          ),
-        ),
-        const Gap(12),
-        ...charts.map(
-          (chart) => Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: AnalyticsChartWidget(chartData: chart, height: 250),
-          ),
-        ),
+    return GlassListGroup(
+      title: 'Análisis Detallado',
+      rows: [
+        for (final chart in charts)
+          AnalyticsChartWidget(chartData: chart, height: 250),
       ],
     );
   }

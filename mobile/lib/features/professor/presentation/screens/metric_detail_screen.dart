@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
+import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../domain/models/analytics_metric.dart';
 import '../widgets/metric_detail_widget.dart';
@@ -15,11 +16,11 @@ class MetricDetailScreen extends StatelessWidget {
     return FrostedScaffold(
       title: FittedBox(fit: BoxFit.scaleDown, child: Text(metric.title)),
       body: Builder(
-        builder: (context) => Column(
-          children: [
-            _buildMetricHeader(context),
-            Expanded(child: MetricDetailWidget(metric: metric)),
+        builder: (context) => NestedScrollView(
+          headerSliverBuilder: (context, innerBoxIsScrolled) => [
+            SliverToBoxAdapter(child: _buildMetricHeader(context)),
           ],
+          body: MetricDetailWidget(metric: metric),
         ),
       ),
     );
@@ -88,61 +89,67 @@ class MetricDetailScreen extends StatelessWidget {
             ],
           ),
           const Gap(20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Valor Actual',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurface,
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Valor Actual',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurface,
+                      ),
                     ),
-                  ),
-                  const Gap(4),
-                  Text(
-                    metric.value,
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: colorScheme.onSurface,
+                    const Gap(4),
+                    Text(
+                      CurrencyUtils.formatAmountsInText(metric.value),
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
+                  ],
+                ),
+                if (metric.change != null) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: changeColor.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          metric.isPositive
+                              ? Icons.trending_up
+                              : Icons.trending_down,
+                          size: 16,
+                          color: changeColor,
+                        ),
+                        const Gap(4),
+                        Text(
+                          metric.change!,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: changeColor,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
-              ),
-              if (metric.change != null) ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: changeColor.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        metric.isPositive
-                            ? Icons.trending_up
-                            : Icons.trending_down,
-                        size: 16,
-                        color: changeColor,
-                      ),
-                      const Gap(4),
-                      Text(
-                        metric.change!,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: changeColor,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               ],
-            ],
+            ),
           ),
         ],
       ),

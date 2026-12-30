@@ -23,11 +23,14 @@ class ClubPendingMatchesPanel extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           borderRadius: BorderRadius.circular(18),
           child: Builder(
-            builder: (context) => Text(
-              'Partidos por validar',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: FrostedInk.of(context).ink,
-                fontWeight: FontWeight.w700,
+            builder: (context) => Semantics(
+              header: true,
+              child: Text(
+                'Partidos por validar',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: FrostedInk.of(context).ink,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
@@ -39,7 +42,7 @@ class ClubPendingMatchesPanel extends ConsumerWidget {
                 ? null
                 : (confirm) => _resolve(context, ref, match.id, confirm),
           ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
       ],
     );
   }
@@ -61,7 +64,7 @@ class ClubPendingMatchesPanel extends ConsumerWidget {
       SnackBar(
         content: Text(
           error != null
-              ? 'Error: $error'
+              ? 'No se pudo guardar el resultado. Inténtalo de nuevo.'
               : confirm
               ? 'Resultado confirmado'
               : 'Resultado rechazado',

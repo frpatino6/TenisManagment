@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/providers/tenant_provider.dart';
-import '../../../../core/providers/tenant_suspension_provider.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/constants/timeouts.dart';
 import '../../../../core/interfaces/interfaces.dart';
 import '../../../../features/tenant/infrastructure/providers/tenant_provider_impl.dart';
 import '../providers/professor_provider.dart';
 import '../../../../core/widgets/frosted_panel.dart';
+import '../../../../core/utils/friendly_error_message.dart';
+import '../../../home/presentation/widgets/active_center_button.dart';
 
 /// Provider for professor's tenants
 final professorTenantsProvider = FutureProvider.autoDispose<List<ITenantInfo>>((
@@ -28,335 +27,62 @@ class TenantSelectorWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final currentTenantId = ref.watch(currentTenantIdProvider);
-    final AsyncValue<ITenantInfo?> currentTenant = ref.watch(
-      currentTenantProvider,
-    );
+    final isSuspended = ref.watch(currentTenantSuspendedProvider);
     final AsyncValue<List<ITenantInfo>> tenantsAsync = ref.watch(
       professorTenantsProvider,
     );
+    final ink = FrostedInk.of(context);
+    final textTheme = Theme.of(context).textTheme;
 
-    return tenantsAsync.when(
-      data: (tenants) {
-        return _buildSelectorCard(
-          context,
-          ref,
-          colorScheme,
-          currentTenantId,
-          currentTenant,
-          tenantsAsync,
-        );
-      },
-      loading: () => _buildSelectorCard(
-        context,
-        ref,
-        colorScheme,
-        currentTenantId,
-        currentTenant,
-        tenantsAsync,
-      ),
-      error: (error, stackTrace) => _buildSelectorCard(
-        context,
-        ref,
-        colorScheme,
-        currentTenantId,
-        currentTenant,
-        tenantsAsync,
-      ),
-    );
-  }
+    final tenants = tenantsAsync.value;
+    if (tenants == null) {
+      if (!tenantsAsync.hasError) return const SizedBox.shrink();
+      return Row(
+        children: [
+          Expanded(
+            child: Text(
+              'No pudimos cargar los centros. '
+              '${FriendlyErrorMessage.from(tenantsAsync.error)}',
+              style: textTheme.bodySmall?.copyWith(color: ink.danger),
+            ),
+          ),
+          TextButton(
+            onPressed: () => ref.invalidate(professorTenantsProvider),
+            child: const Text(AppStrings.retry),
+          ),
+        ],
+      );
+    }
+    if (tenants.length == 1) return const SizedBox.shrink();
+    if (tenants.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(
+          'No tienes centros asignados. Debes ser invitado por un '
+          'administrador del centro para poder trabajar allí.',
+          style: textTheme.bodySmall?.copyWith(color: ink.ink),
+        ),
+      );
+    }
 
-  Widget _buildSelectorCard(
-    BuildContext context,
-    WidgetRef ref,
-    ColorScheme colorScheme,
-    String? currentTenantId,
-    AsyncValue<ITenantInfo?> currentTenant,
-    AsyncValue<List<ITenantInfo>> tenantsAsync,
-  ) {
-    return FrostedPanel(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(20),
-      child: Builder(
-        builder: (context) {
-          final colorScheme = Theme.of(context).colorScheme;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.business, color: colorScheme.primary, size: 24),
-                  const Gap(12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '¿En qué centro trabajas hoy?',
-                          style: GoogleFonts.inter(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: colorScheme.onSurface,
-                          ),
-                        ),
-                        const Gap(4),
-                        currentTenant.when(
-                          data: (tenant) => Text(
-                            tenant != null
-                                ? 'Centro actual: ${tenant.name}'
-                                : 'Selecciona un centro',
-                            style: GoogleFonts.inter(
-                              fontSize: 13,
-                              color: colorScheme.onSurface,
-                            ),
-                          ),
-                          loading: () => Text(
-                            'Cargando...',
-                            style: GoogleFonts.inter(
-                              fontSize: 13,
-                              color: colorScheme.onSurface,
-                            ),
-                          ),
-                          error: (error, stackTrace) => Text(
-                            'Error al cargar centro',
-                            style: GoogleFonts.inter(
-                              fontSize: 13,
-                              color: colorScheme.error,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    style: FrostedPanel.buttonStyle(context),
-                    icon: const Icon(Icons.arrow_drop_down),
-                    onPressed: () => _showTenantSelectorDialog(context, ref),
-                  ),
-                ],
-              ),
-              const Gap(16),
-              tenantsAsync.when(
-                data: (tenants) {
-                  if (tenants.isEmpty) {
-                    return Column(
-                      children: [
-                        Icon(
-                          Icons.info_outline,
-                          color: colorScheme.onSurface,
-                          size: 32,
-                        ),
-                        const Gap(12),
-                        Text(
-                          'No tienes centros asignados',
-                          style: GoogleFonts.inter(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: colorScheme.onSurface,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const Gap(8),
-                        Text(
-                          'Debes ser invitado por un administrador del centro para poder trabajar allí.',
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            color: colorScheme.onSurface,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    );
-                  }
-
-                  final matchingTenants = tenants
-                      .where((t) => t.id == currentTenantId)
-                      .toList();
-                  final ITenantInfo currentTenantModel =
-                      matchingTenants.isNotEmpty
-                      ? matchingTenants.first
-                      : tenants.first;
-
-                  return Column(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: FrostedInk.of(context).well,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: colorScheme.primary.withValues(alpha: 0.3),
-                            width: 2,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            if (currentTenantModel.logo != null &&
-                                currentTenantModel.logo!.isNotEmpty)
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: Image.network(
-                                  currentTenantModel.logo!,
-                                  width: 40,
-                                  height: 40,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return TenantSelectorWidget._buildDefaultIcon(
-                                      colorScheme,
-                                    );
-                                  },
-                                ),
-                              )
-                            else
-                              TenantSelectorWidget._buildDefaultIcon(
-                                colorScheme,
-                              ),
-                            const Gap(12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Icon(
-                                        Icons.check_circle,
-                                        size: 16,
-                                        color: colorScheme.primary,
-                                      ),
-                                      const Gap(4),
-                                      Flexible(
-                                        child: Text(
-                                          currentTenantModel.name,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: GoogleFonts.inter(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w600,
-                                            color: colorScheme.onSurface,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const Gap(2),
-                                  Text(
-                                    currentTenantModel.slug,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 11,
-                                      color: colorScheme.onSurface,
-                                    ),
-                                  ),
-                                  if (currentTenantModel.isSuspended)
-                                    Text(
-                                      AppStrings.clubSuspended,
-                                      style: GoogleFonts.inter(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        color: colorScheme.error,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                            if (tenants.length > 1)
-                              OutlinedButton(
-                                style: FrostedPanel.buttonStyle(context),
-                                onPressed: () =>
-                                    _showTenantSelectorDialog(context, ref),
-                                child: Text(
-                                  'Cambiar',
-                                  style: GoogleFonts.inter(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      const Gap(12),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: FrostedInk.of(context).well,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: colorScheme.outline.withValues(alpha: 0.3),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.info_outline,
-                              color: colorScheme.onSurfaceVariant,
-                              size: 20,
-                            ),
-                            const Gap(8),
-                            Expanded(
-                              child: Text(
-                                'Para unirte a otro centro, debes ser invitado por su administrador.',
-                                style: GoogleFonts.inter(
-                                  fontSize: 12,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  );
-                },
-                loading: () => const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(16),
-                    child: CircularProgressIndicator(),
-                  ),
-                ),
-                error: (error, stackTrace) => Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: colorScheme.errorContainer,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.error_outline,
-                        color: colorScheme.onErrorContainer,
-                        size: 20,
-                      ),
-                      const Gap(8),
-                      Expanded(
-                        child: Text(
-                          'Error al cargar centros: ${error.toString()}',
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            color: colorScheme.onErrorContainer,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    ).animate().fadeIn(duration: 300.ms).slideY(begin: 0.1, end: 0);
-  }
-
-  static Widget _buildDefaultIcon(ColorScheme colorScheme) {
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
-        color: colorScheme.primary.withValues(alpha: 0.2),
-      ),
-      child: Icon(Icons.business, color: colorScheme.primary, size: 20),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Tooltip(
+          message: 'Seleccionar centro',
+          child: ActiveCenterButton(
+            onTap: () => _showTenantSelectorDialog(context, ref),
+          ),
+        ),
+        if (isSuspended)
+          Text(
+            AppStrings.clubSuspended,
+            style: textTheme.bodySmall?.copyWith(
+              color: ink.danger,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+      ],
     );
   }
 
@@ -425,7 +151,7 @@ class TenantSelectorWidget extends ConsumerWidget {
                                       ),
                                 title: Text(
                                   tenant.name,
-                                  style: GoogleFonts.inter(
+                                  style: TextStyle(
                                     fontWeight: isSelected
                                         ? FontWeight.w600
                                         : FontWeight.normal,
@@ -456,14 +182,18 @@ class TenantSelectorWidget extends ConsumerWidget {
                                   panelContext,
                                 ).well,
                                 onTap: () async {
-                                  if (!isSelected) {
-                                    ref
-                                        .read(tenantSuspendedProvider.notifier)
-                                        .clear();
-                                    await ref
-                                        .read(tenantNotifierProvider.notifier)
-                                        .setTenantWithoutLoading(tenant.id);
+                                  if (isSelected) {
+                                    Navigator.of(dialogContext).pop();
+                                    return;
+                                  }
+                                  final messenger = ScaffoldMessenger.of(
+                                    context,
+                                  );
+                                  final switched = await ref
+                                      .read(tenantNotifierProvider.notifier)
+                                      .switchTenant(tenant.id);
 
+                                  if (switched && context.mounted) {
                                     ref.invalidate(professorTenantsProvider);
                                     ref.invalidate(professorInfoProvider);
                                     ref.invalidate(professorStudentsProvider);
@@ -471,28 +201,26 @@ class TenantSelectorWidget extends ConsumerWidget {
                                     ref.invalidate(weekScheduleProvider);
                                     ref.invalidate(earningsStatsProvider);
                                     ref.invalidate(professorSchedulesProvider);
-
-                                    if (dialogContext.mounted) {
-                                      Navigator.of(dialogContext).pop();
-                                    }
-
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            'Centro cambiado a ${tenant.name}',
-                                          ),
-                                          duration: Timeouts.snackbarSuccess,
-                                        ),
-                                      );
-                                    }
-                                  } else {
-                                    if (dialogContext.mounted) {
-                                      Navigator.of(dialogContext).pop();
-                                    }
                                   }
+
+                                  if (dialogContext.mounted) {
+                                    Navigator.of(dialogContext).pop();
+                                  }
+
+                                  messenger.showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        switched
+                                            ? 'Centro cambiado a ${tenant.name}'
+                                            : 'No pudimos cambiar de centro. '
+                                                  'Inténtalo de nuevo.',
+                                      ),
+                                      backgroundColor: switched
+                                          ? null
+                                          : colorScheme.error,
+                                      duration: Timeouts.snackbarSuccess,
+                                    ),
+                                  );
                                 },
                               );
                             },
@@ -506,7 +234,8 @@ class TenantSelectorWidget extends ConsumerWidget {
                         ),
                       ),
                       error: (error, stackTrace) => Text(
-                        'Error al cargar centros: ${error.toString()}',
+                        'No pudimos cargar los centros. '
+                        '${FriendlyErrorMessage.from(error)}',
                         style: TextStyle(color: colorScheme.error),
                       ),
                     ),

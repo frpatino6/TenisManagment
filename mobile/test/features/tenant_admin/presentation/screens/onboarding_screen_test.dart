@@ -8,6 +8,8 @@ import 'package:tennis_management/features/tenant_admin/presentation/providers/t
 import 'package:tennis_management/features/tenant_admin/presentation/screens/onboarding_screen.dart';
 import 'package:tennis_management/features/tenant_admin/presentation/widgets/onboarding_wizard.dart';
 
+import '../../../../helpers/large_text.dart';
+
 void main() {
   const status = OnboardingStatusModel(
     steps: OnboardingStepsModel(
@@ -45,5 +47,30 @@ void main() {
 
       expect(find.byType(OnboardingWizard), findsOneWidget);
     });
+
+    for (final brightness in Brightness.values) {
+      testWidgets('keeps words whole with large text ${brightness.name}', (
+        tester,
+      ) async {
+        useSmallPhone(tester);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              frostedPaletteProvider.overrideWithValue(FrostedPalette.admin),
+              onboardingStatusProvider.overrideWithValue(
+                AsyncValue.data(status),
+              ),
+            ],
+            child: largeTextApp(const OnboardingScreen(), brightness),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final title = find.text('Precios');
+        await tester.scrollUntilVisible(title, 200);
+        expect(tester.getSize(title).height, lessThan(60));
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 }

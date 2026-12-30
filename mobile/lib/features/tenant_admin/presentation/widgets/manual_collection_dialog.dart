@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 
+import '../../../../core/widgets/frosted_dialog_theme.dart';
+import '../../../../core/widgets/frosted_palette.dart';
+
 typedef ManualCollection = ({String method, String? note});
 
 Future<ManualCollection?> showManualCollectionDialog(
@@ -49,54 +52,60 @@ class _ManualCollectionDialogState extends State<ManualCollectionDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.title),
-      content: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(widget.message),
-              const Gap(16),
-              DropdownButtonFormField<String>(
-                initialValue: _method,
-                decoration: const InputDecoration(
-                  labelText: 'Método de pago',
-                  border: OutlineInputBorder(),
-                ),
-                items: const [
-                  DropdownMenuItem(value: 'cash', child: Text('Efectivo')),
-                  DropdownMenuItem(
-                    value: 'transfer',
-                    child: Text('Transferencia'),
+    return FrostedDialogTheme(
+      palette: FrostedPalette.admin,
+      child: AlertDialog(
+        insetPadding: const EdgeInsets.all(16),
+        title: Text(widget.title),
+        content: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(widget.message),
+                const Gap(16),
+                DropdownButtonFormField<String>(
+                  initialValue: _method,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Método de pago',
+                    floatingLabelBehavior: FloatingLabelBehavior.always,
+                    errorMaxLines: 3,
                   ),
-                ],
-                onChanged: (value) => _method = value,
-                validator: (value) =>
-                    value == null ? 'Selecciona el método de pago' : null,
-              ),
-              const Gap(12),
-              TextFormField(
-                controller: _noteController,
-                maxLength: 500,
-                decoration: const InputDecoration(
-                  labelText: 'Nota (opcional)',
-                  border: OutlineInputBorder(),
+                  items: const [
+                    DropdownMenuItem(value: 'cash', child: Text('Efectivo')),
+                    DropdownMenuItem(
+                      value: 'transfer',
+                      child: Text('Transferencia'),
+                    ),
+                  ],
+                  onChanged: (value) => _method = value,
+                  validator: (value) =>
+                      value == null ? 'Selecciona el método de pago' : null,
                 ),
-              ),
-            ],
+                const Gap(12),
+                TextFormField(
+                  controller: _noteController,
+                  maxLength: 500,
+                  decoration: const InputDecoration(
+                    labelText: 'Nota (opcional)',
+                    floatingLabelBehavior: FloatingLabelBehavior.always,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(onPressed: _submit, child: const Text('Confirmar Pago')),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancelar'),
-        ),
-        FilledButton(onPressed: _submit, child: const Text('Confirmar Pago')),
-      ],
     );
   }
 }

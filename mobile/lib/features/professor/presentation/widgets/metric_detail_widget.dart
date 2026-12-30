@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../../domain/models/analytics_metric.dart';
 import '../../domain/models/analytics_error.dart';
 import '../../domain/repositories/analytics_repository.dart';
@@ -9,6 +10,7 @@ import '../providers/analytics_provider.dart';
 import 'analytics_error_widget.dart';
 import 'interactive_chart_widget.dart';
 import 'status_tone.dart';
+import '../../../../core/utils/currency_utils.dart';
 
 class MetricDetailWidget extends ConsumerStatefulWidget {
   final AnalyticsMetric metric;
@@ -261,7 +263,7 @@ class _MetricDetailWidgetState extends ConsumerState<MetricDetailWidget> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Center(
+    return SingleChildScrollView(
       child: FrostedSurface(
         margin: const EdgeInsets.all(16),
         padding: const EdgeInsets.all(24),
@@ -390,23 +392,9 @@ class _MetricDetailWidgetState extends ConsumerState<MetricDetailWidget> {
       return const SizedBox.shrink();
     }
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Desglose',
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-            ),
-            const Gap(16),
-            ...breakdown.map((item) => _buildBreakdownItem(item)),
-          ],
-        ),
-      ),
+    return GlassListGroup(
+      title: 'Desglose',
+      rows: [for (final item in breakdown) _buildBreakdownItem(item)],
     );
   }
 
@@ -415,76 +403,88 @@ class _MetricDetailWidgetState extends ConsumerState<MetricDetailWidget> {
     final colorScheme = theme.colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            Text(
               item.keys.contains('category')
                   ? (item['category'] ?? 'N/A')
                   : (item['status'] ?? item['timeSlot'] ?? 'N/A'),
               style: theme.textTheme.bodyMedium,
             ),
-          ),
-          if (item['percentage'] != null) ...[
-            Text(
-              '${item['percentage']}%',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: colorScheme.primary,
-              ),
-            ),
-            const Gap(8),
-            Container(
-              width: 60,
-              height: 8,
-              decoration: BoxDecoration(
-                color: colorScheme.outlineVariant,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: item['percentage'] / 100,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: colorScheme.primary,
-                    borderRadius: BorderRadius.circular(4),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                if (item['percentage'] != null) ...[
+                  Text(
+                    '${item['percentage']}%',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: colorScheme.primary,
+                    ),
                   ),
-                ),
-              ),
+                  Container(
+                    width: 60,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: colorScheme.outlineVariant,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: item['percentage'] / 100,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: colorScheme.primary,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                if (item['count'] != null) ...[
+                  Text(
+                    item['count'].toString(),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: colorScheme.primary,
+                    ),
+                  ),
+                ],
+                if (item['amount'] != null) ...[
+                  Text(
+                    CurrencyUtils.format(
+                      double.tryParse('${item['amount']}') ?? 0,
+                    ),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: colorScheme.primary,
+                    ),
+                  ),
+                ],
+                if (item['occupancy'] != null) ...[
+                  Text(
+                    '${item['occupancy']}%',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: statusTone(
+                        context,
+                        _getOccupancyColor(item['occupancy']),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ],
-          if (item['count'] != null) ...[
-            Text(
-              item['count'].toString(),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: colorScheme.primary,
-              ),
-            ),
-          ],
-          if (item['amount'] != null) ...[
-            Text(
-              '\$${item['amount'].toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: colorScheme.primary,
-              ),
-            ),
-          ],
-          if (item['occupancy'] != null) ...[
-            Text(
-              '${item['occupancy']}%',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: statusTone(
-                  context,
-                  _getOccupancyColor(item['occupancy']),
-                ),
-              ),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }
@@ -505,84 +505,24 @@ class _MetricDetailWidgetState extends ConsumerState<MetricDetailWidget> {
   Widget _buildRecentStudents() {
     final recent = _detailData!['recent'] as List<dynamic>;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Estudiantes Recientes',
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-            ),
-            const Gap(16),
-            ...recent.map((student) => _buildStudentItem(student)),
-          ],
-        ),
-      ),
+    return GlassListGroup(
+      title: 'Estudiantes Recientes',
+      rows: [for (final student in recent) _buildStudentItem(student)],
     );
   }
 
   Widget _buildStudentItem(Map<String, dynamic> student) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final statusColor = statusTone(
-      context,
-      (student['status'] ?? 'Inactivo') == 'Activo' ? Colors.green : Colors.red,
-    );
+    final String status = student['status'] ?? 'Inactivo';
+    final String name = student['name'] ?? 'Estudiante';
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 16,
-            backgroundColor: colorScheme.primary.withValues(alpha: 0.1),
-            child: Text(
-              (student['name'] ?? 'N')[0],
-              style: TextStyle(
-                color: colorScheme.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          const Gap(12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  student['name'] ?? 'Estudiante',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                Text(
-                  'Última clase: ${student['lastClass'] ?? 'N/A'}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurface,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: statusColor.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              student['status'] ?? 'Inactivo',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: statusColor,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
+    return GlassListRow(
+      leading: GlassListAvatarBlock(initials: name.isEmpty ? 'N' : name[0]),
+      title: name,
+      subtitles: ['Última clase: ${student['lastClass'] ?? 'N/A'}'],
+      status: GlassListStatus(
+        icon: status == 'Activo' ? Icons.check_circle : Icons.cancel,
+        label: status,
+        isError: status != 'Activo',
       ),
     );
   }

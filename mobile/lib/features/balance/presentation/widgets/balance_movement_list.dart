@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/widgets/frosted_surface.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/utils/friendly_error_message.dart';
 import '../../domain/models/balance_movement_model.dart';
@@ -20,13 +21,25 @@ class BalanceMovementList extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = history.items;
 
-    return ListView.builder(
+    return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
-      itemCount: items.length + (history.hasMore ? 1 : 0),
-      itemBuilder: (context, index) => index < items.length
-          ? _MovementCard(movement: items[index])
-          : _buildFooter(context),
+      slivers: [
+        GlassSliverList(
+          title: 'Movimientos',
+          detail: history.hasMore
+              ? '${items.length} cargados'
+              : items.length == 1
+              ? '1 movimiento'
+              : '${items.length} movimientos',
+          itemCount: items.length,
+          itemBuilder: (context, index) => _MovementRow(movement: items[index]),
+        ),
+        if (history.hasMore)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            sliver: SliverToBoxAdapter(child: _buildFooter(context)),
+          ),
+      ],
     );
   }
 
@@ -62,10 +75,10 @@ class BalanceMovementList extends StatelessWidget {
   }
 }
 
-class _MovementCard extends StatelessWidget {
+class _MovementRow extends StatelessWidget {
   final BalanceMovementModel movement;
 
-  const _MovementCard({required this.movement});
+  const _MovementRow({required this.movement});
 
   static const _typeLabels = {
     'opening': 'Saldo inicial',
@@ -93,37 +106,21 @@ class _MovementCard extends StatelessWidget {
         ? '-'
         : '';
     final method = _methodLabels[movement.method];
-    final details = [
-      DateFormat('dd/MM/yyyy, HH:mm').format(movement.createdAt.toLocal()),
-      if (movement.reason case final reason? when reason != title) reason,
-      if (method != null) 'Método: $method',
-      if (movement.note case final note? when note.isNotEmpty) 'Nota: $note',
-      if (movement.createdByName case final name?) 'Hecho por: $name',
-      'Saldo: ${CurrencyUtils.format(movement.balanceAfter)}',
-    ];
+    final createdAt = movement.createdAt.toLocal();
 
-    return Card(
-      child: ListTile(
-        title: Text(title),
-        subtitle: Text(details.join('\n')),
-        trailing: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 130),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerRight,
-            child: Text(
-              '$sign${CurrencyUtils.format(movement.amount.abs())}',
-              maxLines: 1,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: movement.amount < 0
-                    ? theme.colorScheme.error
-                    : theme.colorScheme.primary,
-              ),
-            ),
-          ),
-        ),
-      ),
+    return GlassListRow(
+      leading: GlassListDateBlock(date: createdAt),
+      title: title,
+      subtitles: [
+        DateFormat('HH:mm').format(createdAt),
+        if (movement.reason case final reason? when reason != title) reason,
+        if (method != null) 'Método: $method',
+        if (movement.note case final note? when note.isNotEmpty) 'Nota: $note',
+        if (movement.createdByName case final name?) 'Hecho por: $name',
+        'Saldo: ${CurrencyUtils.format(movement.balanceAfter)}',
+      ],
+      value: '$sign${CurrencyUtils.format(movement.amount.abs())}',
+      valueColor: movement.amount < 0 ? theme.colorScheme.error : null,
     );
   }
 }

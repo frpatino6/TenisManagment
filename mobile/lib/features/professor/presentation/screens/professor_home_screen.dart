@@ -3,20 +3,20 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/widgets/frosted_panel.dart';
+import '../../../../core/widgets/frosted_group_panel.dart';
+import '../../../../core/widgets/action_tile_grid.dart';
 import '../../../../core/widgets/version_widget.dart';
 import '../../../../core/widgets/update_check_wrapper.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/providers/tenant_provider.dart';
 import '../../../../core/widgets/tenant_suspended_banner.dart';
-import '../widgets/professor_profile_card.dart';
 import '../widgets/schedule_widget.dart';
 import '../widgets/earnings_widget.dart';
 import '../widgets/tenant_selector_widget.dart';
+import '../../../../core/utils/friendly_error_message.dart';
 import '../providers/professor_provider.dart';
-import '../../../../core/utils/currency_utils.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 
 class ProfessorHomeScreen extends ConsumerStatefulWidget {
@@ -47,47 +47,52 @@ class _ProfessorHomeScreenState extends ConsumerState<ProfessorHomeScreen> {
                   edgeOffset: MediaQuery.paddingOf(context).top,
                   notificationPredicate: (notification) =>
                       professorInfo.hasValue && notification.depth == 0,
-                  onRefresh: () async {
-                    ref.read(professorNotifierProvider.notifier).refreshAll();
+                  onRefresh: () {
                     ref.invalidate(professorTenantsProvider);
+                    return ref
+                        .read(professorNotifierProvider.notifier)
+                        .refreshAll();
                   },
-                  child: CustomScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    slivers: [
-                      SliverSafeArea(
-                        sliver: SliverPadding(
-                          padding: const EdgeInsets.all(16),
-                          sliver: SliverToBoxAdapter(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _buildHeader(
-                                  context,
-                                  professorInfo.whenOrNull(
-                                    data: (professor) => professor,
-                                  ),
-                                ),
-                                const Gap(24),
-                                professorInfo.when(
-                                  data: (professor) => Builder(
-                                    builder: (context) =>
-                                        _buildProfessorContent(context),
-                                  ),
-                                  loading: () => const FrostedPanel(
-                                    padding: EdgeInsets.all(24),
-                                    child: LoadingWidget(
-                                      message: AppStrings.loading,
+                  child: SafeArea(
+                    bottom: false,
+                    child: CustomScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      slivers: [
+                        SliverSafeArea(
+                          sliver: SliverPadding(
+                            padding: const EdgeInsets.all(16),
+                            sliver: SliverToBoxAdapter(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _buildHeader(
+                                    context,
+                                    professorInfo.whenOrNull(
+                                      data: (professor) => professor,
                                     ),
                                   ),
-                                  error: (error, stackTrace) =>
-                                      _buildError(error),
-                                ),
-                              ],
+                                  const Gap(16),
+                                  professorInfo.when(
+                                    data: (professor) => Builder(
+                                      builder: (context) =>
+                                          _buildProfessorContent(context),
+                                    ),
+                                    loading: () => const FrostedPanel(
+                                      padding: EdgeInsets.all(24),
+                                      child: LoadingWidget(
+                                        message: AppStrings.loading,
+                                      ),
+                                    ),
+                                    error: (error, stackTrace) =>
+                                        _buildError(error),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -102,46 +107,33 @@ class _ProfessorHomeScreenState extends ConsumerState<ProfessorHomeScreen> {
     return FrostedPanel(
       padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
       child: Builder(
-        builder: (context) {
-          final ink = FrostedInk.of(context);
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  if (Navigator.of(context).canPop()) const BackButton(),
-                  Icon(Icons.sports_tennis, color: ink.accent),
-                  const Gap(12),
-                  Expanded(
+        builder: (context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
                     child: Text(
-                      AppStrings.professorPanel,
-                      overflow: TextOverflow.ellipsis,
+                      professor == null ? 'Hola' : 'Hola, ${professor.name}',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: ink.ink,
-                        fontWeight: FontWeight.w600,
+                        color: FrostedInk.of(context).ink,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => context.push('/manage-schedules'),
-                    icon: const Icon(Icons.calendar_month),
-                    tooltip: AppStrings.viewMySchedules,
-                  ),
-                  IconButton(
-                    onPressed: () => _showProfileMenu(context),
-                    icon: const Icon(Icons.account_circle_outlined),
-                  ),
-                ],
-              ),
-              if (professor != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(0, 12, 12, 12),
-                  child: _buildWelcomeSection(context, professor),
                 ),
-            ],
-          );
-        },
+                IconButton(
+                  onPressed: () => _showProfileMenu(context),
+                  icon: const Icon(Icons.account_circle_outlined),
+                  tooltip: 'Mi cuenta',
+                ),
+              ],
+            ),
+            if (professor != null) const TenantSelectorWidget(),
+          ],
+        ),
       ),
     );
   }
@@ -160,7 +152,7 @@ class _ProfessorHomeScreenState extends ConsumerState<ProfessorHomeScreen> {
             ),
             const Gap(16),
             Text(
-              error.toString(),
+              FriendlyErrorMessage.from(error),
               style: Theme.of(context).textTheme.bodyLarge,
               textAlign: TextAlign.center,
             ),
@@ -180,416 +172,115 @@ class _ProfessorHomeScreenState extends ConsumerState<ProfessorHomeScreen> {
   Widget _buildProfessorContent(BuildContext context) {
     final tenantsAsync = ref.watch(professorTenantsProvider);
     final isSuspended = ref.watch(currentTenantSuspendedProvider);
-    final hasTenants = tenantsAsync.maybeWhen(
-      data: (tenants) => tenants.isNotEmpty,
-      orElse: () => false,
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Tenant selector for professors with multiple centers
-        const TenantSelectorWidget(),
-        if (isSuspended) ...[
-          const Gap(12),
-          const TenantSuspendedBanner(
-            message: AppStrings.clubSuspendedScheduleReadOnly,
-          ),
-        ],
-        const Gap(24),
-
-        const ProfessorProfileCard(),
-        const Gap(24),
-
-        if (hasTenants) ...[
-          _buildTodaySchedule(context),
-          const Gap(24),
-
-          _buildQuickActionsGrid(context),
-          const Gap(24),
-
-          _buildQuickStats(context),
-          const Gap(24),
-
-          _buildEarningsSection(context),
-          const Gap(24),
-        ],
-
-        Center(
-          child:
-              FrostedPanel(
-                    padding: const EdgeInsets.all(8),
-                    child: VersionBadge(
-                      showBuildNumber: true,
-                      margin: EdgeInsets.zero,
-                    ),
-                  )
-                  .animate()
-                  .fadeIn(duration: 400.ms, delay: 1200.ms)
-                  .slideY(begin: 0.2, end: 0),
-        ),
-
-        const Gap(24),
-      ],
-    );
-  }
-
-  Widget _buildWelcomeSection(BuildContext context, professor) {
-    final textTheme = Theme.of(context).textTheme;
-    final ink = FrostedInk.of(context).ink;
+    final isLoadingTenants = tenantsAsync.isLoading && !tenantsAsync.hasValue;
+    final hasTenants = tenantsAsync.value?.isNotEmpty ?? false;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          AppStrings.welcomeProfessorWithName(professor.name),
-          style: textTheme.headlineSmall?.copyWith(
-            color: ink,
-            fontWeight: FontWeight.bold,
+        if (isSuspended) ...[
+          const TenantSuspendedBanner(
+            message: AppStrings.clubSuspendedScheduleReadOnly,
           ),
-        ).animate().fadeIn(duration: 600.ms).slideX(begin: -0.2, end: 0),
-        const Gap(8),
-        Text(
-              'Gestiona tus clases y estudiantes de manera eficiente',
-              style: textTheme.bodyLarge?.copyWith(color: ink),
-            )
-            .animate()
-            .fadeIn(duration: 600.ms, delay: 200.ms)
-            .slideX(begin: -0.2, end: 0),
-      ],
-    );
-  }
+          const Gap(16),
+        ],
 
-  Widget _buildSectionTitle(BuildContext context, String title) {
-    return FrostedPanel(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      borderRadius: BorderRadius.circular(18),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-          color: FrostedInk.of(context).ink,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildQuickStats(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final professorInfo = ref.watch(professorInfoProvider);
-    final todaySchedule = ref.watch(todayScheduleProvider);
-    final earningsStats = ref.watch(earningsStatsProvider);
-
-    return professorInfo.when(
-      data: (professor) {
-        return todaySchedule.when(
-          data: (classes) {
-            return earningsStats.when(
-              data: (earnings) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildSectionTitle(
-                      context,
-                      'Estadísticas Rápidas',
-                    ).animate().fadeIn(duration: 400.ms, delay: 400.ms),
-                    const Gap(16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildStatCard(
-                            context,
-                            'Estudiantes',
-                            professor.totalStudents.toString(),
-                            Icons.people_outline,
-                            colorScheme.primary,
-                          ),
-                        ),
-                        const Gap(12),
-                        Expanded(
-                          child: _buildStatCard(
-                            context,
-                            'Clases Hoy',
-                            classes.length.toString(),
-                            Icons.schedule_outlined,
-                            colorScheme.secondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Gap(12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildStatCard(
-                            context,
-                            'Ganancias',
-                            CurrencyUtils.format(
-                              (earnings['weeklyEarnings'] ?? 0).toDouble(),
-                            ),
-                            Icons.attach_money_outlined,
-                            Colors.green,
-                          ),
-                        ),
-                        const Gap(12),
-                        Expanded(
-                          child: _buildStatCard(
-                            context,
-                            'Rating',
-                            professor.rating.toStringAsFixed(1),
-                            Icons.star_outline,
-                            Colors.orange,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                );
-              },
-              loading: () => _buildLoadingStats(context),
-              error: (error, stackTrace) => _buildErrorStats(context, error),
-            );
-          },
-          loading: () => _buildLoadingStats(context),
-          error: (error, stackTrace) => _buildErrorStats(context, error),
-        );
-      },
-      loading: () => _buildLoadingStats(context),
-      error: (error, stackTrace) => _buildErrorStats(context, error),
-    );
-  }
-
-  Widget _buildStatCard(
-    BuildContext context,
-    String title,
-    String value,
-    IconData icon,
-    Color color,
-  ) {
-    final textTheme = Theme.of(context).textTheme;
-    final ink = FrostedInk.of(context).ink;
-
-    return FrostedPanel(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildIconBadge(context, icon, color),
-              const Gap(8),
-              Text(
-                value,
-                style: textTheme.titleLarge?.copyWith(
-                  color: ink,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Text(title, style: textTheme.bodySmall?.copyWith(color: ink)),
-            ],
+        if (isLoadingTenants) ...[
+          const FrostedPanel(
+            padding: EdgeInsets.all(24),
+            child: LoadingWidget(message: AppStrings.loading),
           ),
-        )
-        .animate()
-        .scale(duration: 400.ms, curve: Curves.easeOut)
-        .fadeIn(duration: 300.ms);
-  }
+          const Gap(24),
+        ],
 
-  Widget _buildIconBadge(BuildContext context, IconData icon, Color color) {
-    return Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Icon(icon, color: FrostedInk.of(context).ink, size: 20),
-    );
-  }
+        if (hasTenants) ...[
+          const ScheduleWidget(),
+          const Gap(24),
 
-  Widget _buildQuickActionsGrid(BuildContext context) {
-    final isSuspended = ref.watch(currentTenantSuspendedProvider);
+          _buildQuickActions(context),
+          const Gap(24),
 
-    return GridView.count(
-      padding: EdgeInsets.zero,
-      primary: false,
-      clipBehavior: Clip.none,
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
-      childAspectRatio: 1.3,
-      children: [
-        _buildQuickActionCard(
-          context: context,
-          icon: Icons.people,
-          title: 'Mis Estudiantes',
-          subtitle: 'Ver lista completa',
-          color: Colors.blue,
-          onTap: () {
-            context.push('/students-list');
-          },
-        ),
-        _buildQuickActionCard(
-          context: context,
-          icon: Icons.calendar_today,
-          title: 'Mis Horarios',
-          subtitle: 'Gestionar disponibilidad',
-          color: Colors.green,
-          onTap: () {
-            context.push('/manage-schedules');
-          },
-        ),
-        if (!isSuspended)
-          _buildQuickActionCard(
-            context: context,
-            icon: Icons.add_circle,
-            title: 'Crear Horario',
-            subtitle: 'Agregar disponibilidad',
-            color: Colors.orange,
-            onTap: () {
-              context.push('/create-schedule');
-            },
-          ),
-        _buildQuickActionCard(
-          context: context,
-          icon: Icons.analytics,
-          title: 'Analytics',
-          subtitle: 'Dashboard de métricas',
-          color: Colors.teal,
-          onTap: () {
-            context.push('/analytics-dashboard');
-          },
-        ),
-        _buildQuickActionCard(
-          context: context,
-          icon: Icons.leaderboard,
-          title: 'Ranking',
-          subtitle: 'Posiciones y partidos',
-          color: Colors.amber,
-          onTap: () {
-            context.push('/ranking');
-          },
-        ),
-        _buildQuickActionCard(
-          context: context,
-          icon: Icons.price_change,
-          title: 'Precios',
-          subtitle: 'Configurar tarifas',
-          color: Colors.purple,
-          onTap: () {
-            context.push('/pricing-config');
-          },
-        ),
-      ],
-    ).animate().fadeIn(duration: 400.ms, delay: 400.ms);
-  }
+          const EarningsWidget(),
+          const Gap(24),
+        ],
 
-  Widget _buildQuickActionCard({
-    required BuildContext context,
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    final textTheme = Theme.of(context).textTheme;
-    final ink = FrostedInk.of(context).ink;
-
-    return FrostedPanel(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Center(
+        Center(
+          child: FrostedPanel(
+            padding: const EdgeInsets.all(8),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _buildIconBadge(context, icon, color),
-                  const Gap(6),
-                  Text(
-                    title,
-                    style: textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: ink,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const Gap(4),
-                  Text(
-                    subtitle,
-                    style: textTheme.bodySmall?.copyWith(color: ink),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+              child: VersionBadge(
+                showBuildNumber: true,
+                margin: EdgeInsets.zero,
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
 
-  Widget _buildTodaySchedule(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildSectionTitle(
-          context,
-          'Horarios de Hoy',
-        ).animate().fadeIn(duration: 400.ms, delay: 800.ms),
-        const Gap(16),
-        const ScheduleWidget(),
+        const Gap(24),
       ],
     );
   }
 
-  Widget _buildEarningsSection(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildSectionTitle(
-          context,
-          'Ganancias del Mes',
-        ).animate().fadeIn(duration: 400.ms, delay: 1000.ms),
-        const Gap(16),
-        const EarningsWidget(),
-      ],
-    );
-  }
+  Widget _buildQuickActions(BuildContext context) {
+    final isSuspended = ref.watch(currentTenantSuspendedProvider);
 
-  Widget _buildLoadingStats(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return FrostedGroupPanel(
+      title: 'Acciones Rápidas',
       children: [
-        _buildSectionTitle(context, 'Estadísticas Rápidas'),
-        const Gap(16),
-        const FrostedPanel(
-          padding: EdgeInsets.all(24),
-          child: Center(child: CircularProgressIndicator()),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildErrorStats(BuildContext context, error) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildSectionTitle(context, 'Estadísticas Rápidas'),
-        const Gap(16),
-        FrostedPanel(
-          padding: const EdgeInsets.all(24),
-          child: Center(
-            child: Text(
-              'Error al cargar estadísticas: $error',
-              style: TextStyle(color: FrostedInk.of(context).danger),
+        ActionTileGrid(
+          columnOptions: const [3, 2, 1],
+          actions: [
+            QuickAction(
+              icon: Icons.people,
+              title: 'Mis Estudiantes',
+              color: Colors.blue,
+              onTap: () {
+                context.push('/students-list');
+              },
             ),
-          ),
+            QuickAction(
+              icon: Icons.calendar_today,
+              title: 'Mis Horarios',
+              color: Colors.green,
+              onTap: () {
+                context.push('/manage-schedules');
+              },
+            ),
+            if (!isSuspended)
+              QuickAction(
+                icon: Icons.add_circle,
+                title: 'Crear Horario',
+                color: Colors.orange,
+                onTap: () {
+                  context.push('/create-schedule');
+                },
+              ),
+            QuickAction(
+              icon: Icons.analytics,
+              title: 'Analytics',
+              color: Colors.teal,
+              onTap: () {
+                context.push('/analytics-dashboard');
+              },
+            ),
+            QuickAction(
+              icon: Icons.leaderboard,
+              title: 'Ranking',
+              color: Colors.amber,
+              onTap: () {
+                context.push('/ranking');
+              },
+            ),
+            QuickAction(
+              icon: Icons.price_change,
+              title: 'Precios',
+              color: Colors.purple,
+              onTap: () {
+                context.push('/pricing-config');
+              },
+            ),
+          ],
         ),
       ],
     );
@@ -599,7 +290,7 @@ class _ProfessorHomeScreenState extends ConsumerState<ProfessorHomeScreen> {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (context) => SafeArea(
+      builder: (sheetContext) => SafeArea(
         child: FrostedPanel(
           margin: const EdgeInsets.all(16),
           child: Column(
@@ -610,43 +301,43 @@ class _ProfessorHomeScreenState extends ConsumerState<ProfessorHomeScreen> {
                 height: 4,
                 margin: const EdgeInsets.symmetric(vertical: 12),
                 decoration: BoxDecoration(
-                  color: FrostedInk.of(context).ink.withValues(alpha: 0.3),
+                  color: FrostedInk.of(sheetContext).ink.withValues(alpha: 0.3),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
               ListTile(
                 leading: Icon(
                   Icons.person_outline,
-                  color: FrostedInk.of(context).ink,
+                  color: FrostedInk.of(sheetContext).ink,
                 ),
-                title: const Text('Perfil'),
+                title: const Text('Editar perfil'),
                 onTap: () {
-                  Navigator.pop(context);
+                  Navigator.pop(sheetContext);
                   context.push('/edit-profile');
                 },
               ),
               ListTile(
                 leading: Icon(
                   Icons.palette_outlined,
-                  color: FrostedInk.of(context).ink,
+                  color: FrostedInk.of(sheetContext).ink,
                 ),
                 title: const Text('Tema'),
                 onTap: () {
-                  Navigator.pop(context);
+                  Navigator.pop(sheetContext);
                   context.push('/theme-settings');
                 },
               ),
               ListTile(
                 leading: Icon(
                   Icons.logout,
-                  color: FrostedInk.of(context).danger,
+                  color: FrostedInk.of(sheetContext).danger,
                 ),
                 title: Text(
                   'Cerrar Sesión',
-                  style: TextStyle(color: FrostedInk.of(context).danger),
+                  style: TextStyle(color: FrostedInk.of(sheetContext).danger),
                 ),
                 onTap: () {
-                  Navigator.pop(context);
+                  Navigator.pop(sheetContext);
                   _handleLogout(context);
                 },
               ),
@@ -712,11 +403,13 @@ class _ProfessorHomeScreenState extends ConsumerState<ProfessorHomeScreen> {
         if (context.mounted) {
           context.go('/login');
         }
-      } catch (e) {
+      } catch (_) {
         if (context.mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Error al cerrar sesión: $e')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('No pudimos cerrar sesión. Inténtalo de nuevo.'),
+            ),
+          );
         }
       }
     }

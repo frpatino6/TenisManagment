@@ -266,7 +266,7 @@ class _TenantBookingCreationScreenState
                           style: theme.textTheme.bodySmall,
                         ),
                         trailing: Text(
-                          '\$${student.balance.toStringAsFixed(0)}',
+                          CurrencyUtils.format(student.balance),
                           style: theme.textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                             color: student.balance >= 0
@@ -486,8 +486,8 @@ class _TenantBookingCreationScreenState
         warnings.add(
           _warningCard(
             theme,
-            'Saldo insuficiente en el monedero (\$${_selectedStudent!.balance.toStringAsFixed(0)}). '
-            'El costo es \$${price.toStringAsFixed(0)}',
+            'Saldo insuficiente en el monedero (${CurrencyUtils.format(_selectedStudent!.balance)}). '
+            'El costo es ${CurrencyUtils.format(price.toDouble())}',
             Icons.error_outline,
             theme.colorScheme.error,
           ),

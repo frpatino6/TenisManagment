@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/exceptions/exceptions.dart';
 import '../providers/tenant_admin_provider.dart';
@@ -115,7 +114,7 @@ class _TenantInviteProfessorScreenState
         fit: BoxFit.scaleDown,
         child: Text(
           'Invitar Profesor',
-          style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w600),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
         ),
       ),
       leading: IconButton(
@@ -125,10 +124,7 @@ class _TenantInviteProfessorScreenState
       actions: [
         TextButton(
           onPressed: _isLoading ? null : _inviteProfessor,
-          child: Text(
-            'Invitar',
-            style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-          ),
+          child: Text('Invitar', style: TextStyle(fontWeight: FontWeight.w600)),
         ),
       ],
       body: Builder(builder: _buildBody),
@@ -155,7 +151,7 @@ class _TenantInviteProfessorScreenState
                     Expanded(
                       child: Text(
                         'Si el profesor no está registrado, se creará automáticamente y deberá completar su registro para acceder al centro.',
-                        style: GoogleFonts.inter(fontSize: 14),
+                        style: TextStyle(fontSize: 14),
                       ),
                     ),
                   ],
@@ -183,16 +179,13 @@ class _TenantInviteProfessorScreenState
               child: ExpansionTile(
                 title: Text(
                   'Precios Personalizados (Opcional)',
-                  style: GoogleFonts.inter(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
                 subtitle: Text(
                   _showPricing
                       ? 'Los precios personalizados se aplicarán solo a este profesor'
                       : 'Si no se especifican, se usarán los precios base del centro',
-                  style: GoogleFonts.inter(fontSize: 12),
+                  style: TextStyle(fontSize: 12),
                 ),
                 leading: Icon(Icons.attach_money, color: colorScheme.primary),
                 onExpansionChanged: (expanded) {
@@ -244,7 +237,7 @@ class _TenantInviteProfessorScreenState
                       )
                     : Text(
                         'Enviar Invitación',
-                        style: GoogleFonts.inter(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),
@@ -268,7 +261,7 @@ class _TenantInviteProfessorScreenState
       controller: controller,
       validator: validator,
       keyboardType: keyboardType,
-      style: GoogleFonts.inter(fontSize: 16),
+      style: TextStyle(fontSize: 16),
       decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon)),
     );
   }
@@ -282,7 +275,7 @@ class _TenantInviteProfessorScreenState
       controller: controller,
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      style: GoogleFonts.inter(fontSize: 16),
+      style: TextStyle(fontSize: 16),
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: Icon(icon),

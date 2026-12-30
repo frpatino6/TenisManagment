@@ -35,7 +35,9 @@ final tenantMetricsProvider = FutureProvider<TenantMetricsModel>((ref) async {
 });
 
 /// Provider for today's club summary
-final daySummaryProvider = FutureProvider<DaySummaryModel>((ref) async {
+final daySummaryProvider = FutureProvider.autoDispose<DaySummaryModel>((
+  ref,
+) async {
   final tenantId = ref.watch(currentTenantIdProvider);
   if (tenantId == null || tenantId.isEmpty) {
     throw Exception('Tenant ID requerido. Cargando tenant...');

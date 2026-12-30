@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/exceptions/exceptions.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
@@ -112,10 +111,7 @@ class _TenantCreateCourtScreenState
       actions: [
         TextButton(
           onPressed: _isLoading ? null : _saveCourt,
-          child: Text(
-            'Guardar',
-            style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-          ),
+          child: Text('Guardar', style: TextStyle(fontWeight: FontWeight.w600)),
         ),
       ],
       body: Form(
@@ -173,7 +169,7 @@ class _TenantCreateCourtScreenState
                           )
                         : Text(
                             'Crear Cancha',
-                            style: GoogleFonts.inter(
+                            style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                             ),
@@ -201,7 +197,7 @@ class _TenantCreateCourtScreenState
       controller: controller,
       validator: validator,
       maxLines: maxLines,
-      style: GoogleFonts.inter(fontSize: 16),
+      style: TextStyle(fontSize: 16),
       decoration: InputDecoration(
         labelText: label,
         hintText: hintText,
@@ -244,7 +240,7 @@ class _TenantCreateCourtScreenState
       controller: _priceController,
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      style: GoogleFonts.inter(fontSize: 16),
+      style: TextStyle(fontSize: 16),
       decoration: InputDecoration(
         labelText: 'Precio por hora',
         prefixIcon: Icon(Icons.attach_money),

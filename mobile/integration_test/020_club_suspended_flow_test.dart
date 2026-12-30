@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tennis_management/features/student/presentation/widgets/booking_row.dart';
 import 'package:tennis_management/core/utils/club_time.dart';
+import 'package:tennis_management/core/widgets/glass_list.dart';
 import 'helpers/e2e_api.dart';
 import 'helpers/e2e_ui.dart';
 
@@ -416,7 +418,7 @@ void main() {
       await openTenantList(tester);
       final clubTile = find.ancestor(
         of: find.text(clubName),
-        matching: find.byType(ListTile),
+        matching: find.byType(GlassListRow),
       );
       expect(
         find.descendant(of: clubTile, matching: find.text(suspendedLabel)),
@@ -442,7 +444,7 @@ void main() {
       await tap(tester, find.text('Mis Reservas'));
       await waitFor(tester, find.text('Próximas'));
       await waitFor(tester, find.text(readOnlyMessage));
-      await waitFor(tester, find.text('Detalles'));
+      await waitFor(tester, find.byType(BookingRow));
       expect(find.text('Cancelar'), findsNothing);
       await shot(tester, '04-alumno-reservas-solo-lectura');
       await tap(tester, find.text('Historial'));
@@ -460,7 +462,7 @@ void main() {
       await openTenantList(tester);
       final activeTile = find.ancestor(
         of: find.text(bioName),
-        matching: find.byType(ListTile),
+        matching: find.byType(GlassListRow),
       );
       expect(
         find.descendant(of: activeTile, matching: find.text(suspendedLabel)),
@@ -512,7 +514,7 @@ void main() {
       await openTenantList(tester);
       final reactivatedTile = find.ancestor(
         of: find.text(clubName),
-        matching: find.byType(ListTile),
+        matching: find.byType(GlassListRow),
       );
       expect(
         find.descendant(

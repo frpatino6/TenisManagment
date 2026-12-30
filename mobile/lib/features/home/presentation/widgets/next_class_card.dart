@@ -87,10 +87,15 @@ class NextClassCard extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final ink = FrostedInk.of(context).ink;
 
+    final isRental = booking.serviceType == 'court_rental';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Próxima clase', style: textTheme.labelMedium),
+        Text(
+          isRental ? 'Próxima reserva' : 'Próxima clase',
+          style: textTheme.labelMedium,
+        ),
         const Gap(4),
         Text(
           _formatDate(booking),
@@ -100,7 +105,10 @@ class NextClassCard extends ConsumerWidget {
           ),
         ),
         const Gap(4),
-        Text(booking.professor.name, style: textTheme.bodyMedium),
+        Text(
+          isRental ? booking.court?.name ?? 'Cancha' : booking.professor.name,
+          style: textTheme.bodyMedium,
+        ),
       ],
     );
   }

@@ -10,7 +10,10 @@ import '../../domain/services/tenant_service.dart' as tenant_domain;
 import '../../domain/models/tenant_model.dart';
 import '../../../preferences/presentation/providers/preferences_provider.dart';
 import '../../../../core/widgets/web_image.dart';
+import '../../../../core/widgets/frosted_scaffold.dart';
+import '../../../../core/widgets/glass_list.dart';
 import '../widgets/tenant_directory_section.dart';
+import '../../../preferences/domain/models/user_preferences_model.dart';
 
 /// Screen for selecting a tenant (center)
 ///
@@ -106,10 +109,7 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
   Future<void> _selectTenant(TenantModel tenant) async {
     if (!tenant.isActive) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Este centro no está activo'),
-          backgroundColor: Colors.orange,
-        ),
+        const SnackBar(content: Text('Este centro no está activo')),
       );
       return;
     }
@@ -134,7 +134,7 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error al seleccionar centro: ${e.toString()}'),
-            backgroundColor: Colors.red,
+            backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
       }
@@ -211,7 +211,7 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error: ${e.toString()}'),
-            backgroundColor: Colors.red,
+            backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
       }
@@ -231,10 +231,7 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
   Future<void> _searchByCode(String code) async {
     if (code.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Por favor ingresa un código'),
-          backgroundColor: Colors.orange,
-        ),
+        const SnackBar(content: Text('Por favor ingresa un código')),
       );
       return;
     }
@@ -253,9 +250,9 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
         });
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Código de centro no válido'),
-              backgroundColor: Colors.red,
+            SnackBar(
+              content: const Text('Código de centro no válido'),
+              backgroundColor: Theme.of(context).colorScheme.error,
             ),
           );
         }
@@ -277,250 +274,263 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
     final currentTenantId = ref.watch(currentTenantIdProvider);
     final favoriteTenants = ref.watch(favoriteTenantsProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Seleccionar Centro'),
-        actions: [
-          if (currentTenantId != null)
-            IconButton(
-              icon: const Icon(Icons.check_circle, color: Colors.green),
-              tooltip: 'Centro seleccionado',
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Ya tienes un centro seleccionado'),
-                    duration: Timeouts.snackbarSuccess,
-                  ),
-                );
-              },
-            ),
+    return FrostedScaffold(
+      title: const FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text('Seleccionar Centro'),
+      ),
+      actions: [
+        if (currentTenantId != null)
           IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Cerrar sesión',
-            onPressed: () => ref.read(authNotifierProvider.notifier).signOut(),
+            icon: const Icon(Icons.check_circle),
+            tooltip: 'Centro seleccionado',
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Ya tienes un centro seleccionado'),
+                  duration: Timeouts.snackbarSuccess,
+                ),
+              );
+            },
+          ),
+        IconButton(
+          icon: const Icon(Icons.logout),
+          tooltip: 'Cerrar sesión',
+          onPressed: () => ref.read(authNotifierProvider.notifier).signOut(),
+        ),
+      ],
+      body: SafeArea(
+        top: false,
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: FrostedSurface(
+                margin: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(12),
+                child: Builder(builder: _buildSearch),
+              ),
+            ),
+            Builder(
+              builder: (context) =>
+                  _buildContent(context, currentTenantId, favoriteTenants),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSearch(BuildContext context) {
+    final codeField = TextField(
+      controller: _codeController,
+      textCapitalization: TextCapitalization.characters,
+      decoration: const InputDecoration(
+        hintText: 'Ingresar código del centro',
+        hintMaxLines: 2,
+        prefixIcon: Icon(Icons.qr_code),
+      ),
+      onSubmitted: _searchByCode,
+    );
+    final joinButton = ElevatedButton.icon(
+      onPressed: () => _searchByCode(_codeController.text),
+      icon: const Icon(Icons.login),
+      label: const Text('Unirme'),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _searchController,
+          decoration: InputDecoration(
+            hintText: 'Buscar entre tus centros',
+            hintMaxLines: 2,
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _searchController.text.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.clear),
+                    onPressed: () {
+                      _searchController.clear();
+                      _filterTenants('');
+                    },
+                  )
+                : null,
+          ),
+          onChanged: _filterTenants,
+        ),
+        const SizedBox(height: 12),
+        codeField,
+        const SizedBox(height: 8),
+        joinButton,
+      ],
+    );
+  }
+
+  Widget _buildStateCard(List<Widget> children) {
+    return SliverFillRemaining(
+      hasScrollBody: false,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: FrostedSurface(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: children),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent(
+    BuildContext context,
+    String? currentTenantId,
+    List<FavoriteTenant> favoriteTenants,
+  ) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    if (_isLoading) {
+      return _buildStateCard(const [CircularProgressIndicator()]);
+    }
+    if (_errorMessage != null) {
+      return _buildStateCard([
+        Icon(Icons.error_outline, size: 64, color: colors.error),
+        const SizedBox(height: 16),
+        Text(
+          _errorMessage!,
+          style: TextStyle(color: colors.error),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 16),
+        ElevatedButton(
+          onPressed: _loadTenants,
+          child: const Text('Reintentar'),
+        ),
+      ]);
+    }
+    if (_filteredTenants.isEmpty && !_isSearching) {
+      return SliverPadding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        sliver: SliverToBoxAdapter(
+          child: TenantDirectorySection(onJoined: _selectJoinedTenant),
+        ),
+      );
+    }
+    if (_filteredTenants.isEmpty) {
+      return _buildStateCard([
+        const Icon(Icons.search_off, size: 64),
+        const SizedBox(height: 16),
+        Text(
+          'No se encontraron centros',
+          style: theme.textTheme.titleMedium,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Intenta con otro término de búsqueda',
+          style: theme.textTheme.bodyMedium,
+          textAlign: TextAlign.center,
+        ),
+      ]);
+    }
+    return SliverMainAxisGroup(
+      slivers: [
+        GlassSliverList(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          itemCount: _filteredTenants.length,
+          itemBuilder: (context, index) {
+            final tenant = _filteredTenants[index];
+            return _buildTenantRow(
+              context,
+              tenant,
+              isSelected: currentTenantId == tenant.id,
+              isFavorite: favoriteTenants.any((t) => t.id == tenant.id),
+            );
+          },
+        ),
+        if (!_isSearching)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            sliver: SliverToBoxAdapter(
+              child: TenantDirectorySection(
+                onJoined: _selectJoinedTenant,
+                hasLinkedClubs: true,
+                excludeIds: _allTenants.map((t) => t.id).toSet(),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildTenantRow(
+    BuildContext context,
+    TenantModel tenant, {
+    required bool isSelected,
+    required bool isFavorite,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    final fallback = Icon(Icons.business, color: colors.onPrimary);
+    final row = GlassListRow(
+      leading: Align(
+        alignment: AlignmentDirectional.topStart,
+        child: CircleAvatar(
+          backgroundColor: colors.primary,
+          child: tenant.logo != null
+              ? ClipOval(
+                  child: WebImage(
+                    imageUrl: tenant.logo!,
+                    width: 40,
+                    height: 40,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => fallback,
+                  ),
+                )
+              : fallback,
+        ),
+      ),
+      title: tenant.name,
+      subtitles: ['Código: ${tenant.slug}'],
+      status: tenant.isSuspended
+          ? const GlassListStatus(
+              icon: Icons.block,
+              label: AppStrings.clubSuspended,
+              isError: true,
+            )
+          : null,
+      onTap: () => _selectTenant(tenant),
+      onTapHint: 'seleccionar',
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            icon: Icon(
+              isFavorite ? Icons.favorite : Icons.favorite_border,
+              color: isFavorite ? colors.error : colors.onSurfaceVariant,
+              size: 24,
+            ),
+            onPressed: () => _toggleFavoriteTenant(tenant),
+            tooltip: isFavorite
+                ? 'Eliminar de favoritos'
+                : 'Agregar a favoritos',
+          ),
+          SizedBox(
+            height: 48,
+            child: isSelected
+                ? Icon(Icons.check_circle, color: colors.primary)
+                : const Icon(Icons.chevron_right),
           ),
         ],
       ),
-      body: Column(
-        children: [
-          // Search bar
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              children: [
-                TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: 'Buscar entre tus centros',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              _searchController.clear();
-                              _filterTenants('');
-                            },
-                          )
-                        : null,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  onChanged: _filterTenants,
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _codeController,
-                        textCapitalization: TextCapitalization.characters,
-                        decoration: InputDecoration(
-                          hintText: 'Ingresar código del centro',
-                          prefixIcon: const Icon(Icons.qr_code),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        onSubmitted: _searchByCode,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    ElevatedButton.icon(
-                      onPressed: () => _searchByCode(_codeController.text),
-                      icon: const Icon(Icons.login),
-                      label: const Text('Unirme'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-
-          // Content
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _errorMessage != null
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          size: 64,
-                          color: Colors.red,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          _errorMessage!,
-                          style: const TextStyle(color: Colors.red),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 16),
-                        ElevatedButton(
-                          onPressed: _loadTenants,
-                          child: const Text('Reintentar'),
-                        ),
-                      ],
-                    ),
-                  )
-                : _filteredTenants.isEmpty && !_isSearching
-                ? SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: TenantDirectorySection(
-                      onJoined: _selectJoinedTenant,
-                    ),
-                  )
-                : _filteredTenants.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.search_off,
-                          size: 64,
-                          color: Colors.grey,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'No se encontraron centros',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Intenta con otro término de búsqueda',
-                          style: Theme.of(context).textTheme.bodyMedium,
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: _filteredTenants.length + (_isSearching ? 0 : 1),
-                    itemBuilder: (context, index) {
-                      if (index == _filteredTenants.length) {
-                        return TenantDirectorySection(
-                          onJoined: _selectJoinedTenant,
-                          hasLinkedClubs: true,
-                          excludeIds: _allTenants.map((t) => t.id).toSet(),
-                        );
-                      }
-                      final tenant = _filteredTenants[index];
-                      final isSelected = currentTenantId == tenant.id;
-                      final isFavorite = favoriteTenants.any(
-                        (t) => t.id == tenant.id,
-                      );
-
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        elevation: isSelected ? 4 : 2,
-                        color: isSelected
-                            ? Theme.of(context).colorScheme.primaryContainer
-                            : null,
-                        child: ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor: Theme.of(
-                              context,
-                            ).colorScheme.primary,
-                            child: tenant.logo != null
-                                ? ClipOval(
-                                    child: WebImage(
-                                      imageUrl: tenant.logo!,
-                                      width: 40,
-                                      height: 40,
-                                      fit: BoxFit.cover,
-                                      errorBuilder:
-                                          (context, error, stackTrace) {
-                                            return const Icon(
-                                              Icons.business,
-                                              color: Colors.white,
-                                            );
-                                          },
-                                    ),
-                                  )
-                                : const Icon(
-                                    Icons.business,
-                                    color: Colors.white,
-                                  ),
-                          ),
-                          title: Text(
-                            tenant.name,
-                            style: TextStyle(
-                              fontWeight: isSelected
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
-                            ),
-                          ),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Código: ${tenant.slug}'),
-                              if (tenant.isSuspended)
-                                Text(
-                                  AppStrings.clubSuspended,
-                                  style: TextStyle(
-                                    color: Theme.of(context).colorScheme.error,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                            ],
-                          ),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              // Favorite button
-                              IconButton(
-                                icon: Icon(
-                                  isFavorite
-                                      ? Icons.favorite
-                                      : Icons.favorite_border,
-                                  color: isFavorite ? Colors.red : Colors.grey,
-                                  size: 24,
-                                ),
-                                onPressed: () => _toggleFavoriteTenant(tenant),
-                                tooltip: isFavorite
-                                    ? 'Eliminar de favoritos'
-                                    : 'Agregar a favoritos',
-                              ),
-                              // Selection indicator
-                              if (isSelected)
-                                const Icon(
-                                  Icons.check_circle,
-                                  color: Colors.green,
-                                )
-                              else
-                                const Icon(Icons.chevron_right),
-                            ],
-                          ),
-                          onTap: () => _selectTenant(tenant),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ],
+    );
+    if (!isSelected) return row;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Material(
+        color: colors.primaryContainer,
+        borderRadius: const BorderRadius.all(Radius.circular(12)),
+        clipBehavior: Clip.antiAlias,
+        child: Semantics(selected: true, child: row),
       ),
     );
   }

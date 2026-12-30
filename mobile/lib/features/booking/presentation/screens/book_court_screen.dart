@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../payment/presentation/widgets/payment_dialog.dart';
 import '../../../../core/constants/timeouts.dart';
 import '../../../../core/constants/app_strings.dart';
@@ -248,7 +247,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
     return FrostedScaffold(
       title: Text(
         'Reservar Cancha',
-        style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+        style: TextStyle(fontWeight: FontWeight.w600),
       ),
       body: Builder(
         builder: (context) => Stack(
@@ -303,7 +302,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                 const Gap(20),
                 Text(
                   message ?? 'Procesando reserva...',
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(
                     color: Colors.white,
                     fontSize: 18,
                     fontWeight: FontWeight.w500,
@@ -312,10 +311,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                 const Gap(8),
                 Text(
                   'Estamos sincronizando con el servidor',
-                  style: GoogleFonts.outfit(
-                    color: Colors.white70,
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: Colors.white70, fontSize: 14),
                 ),
               ],
             ),
@@ -330,7 +326,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
     return FrostedScaffold(
       title: Text(
         'Reservar Cancha',
-        style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+        style: TextStyle(fontWeight: FontWeight.w600),
       ),
       body: Builder(
         builder: (context) => BookingStatePanel(
@@ -345,16 +341,13 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
               const Gap(16),
               Text(
                 'Selecciona un centro primero',
-                style: GoogleFonts.inter(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                 textAlign: TextAlign.center,
               ),
               const Gap(8),
               Text(
                 'Necesitas seleccionar un centro para poder reservar canchas',
-                style: GoogleFonts.inter(
+                style: TextStyle(
                   fontSize: 14,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -386,13 +379,13 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
           const Gap(16),
           Text(
             'No hay canchas disponibles',
-            style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
             textAlign: TextAlign.center,
           ),
           const Gap(8),
           Text(
             'No hay canchas disponibles en este centro en este momento',
-            style: GoogleFonts.inter(
+            style: TextStyle(
               fontSize: 14,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -420,13 +413,13 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
           const Gap(16),
           Text(
             errorMessage,
-            style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
             textAlign: TextAlign.center,
           ),
           const Gap(8),
           Text(
             FriendlyErrorMessage.from(error),
-            style: GoogleFonts.inter(
+            style: TextStyle(
               fontSize: 14,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -499,7 +492,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                                       const Gap(4),
                                       Text(
                                         'Error al cargar imagen',
-                                        style: GoogleFonts.inter(
+                                        style: TextStyle(
                                           fontSize: 12,
                                           color: Theme.of(
                                             context,
@@ -547,7 +540,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                                     child: Text(
                                       currentTenant.config!['address']
                                           .toString(),
-                                      style: GoogleFonts.inter(
+                                      style: TextStyle(
                                         fontSize: 14,
                                         color: Theme.of(
                                           context,
@@ -586,7 +579,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                                     child: Text(
                                       currentTenant.config!['website']
                                           .toString(),
-                                      style: GoogleFonts.inter(
+                                      style: TextStyle(
                                         fontSize: 14,
                                         color: Theme.of(
                                           context,
@@ -616,10 +609,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
           BookingSectionTitle(
             child: Text(
               'Selecciona una cancha',
-              style: GoogleFonts.inter(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
             ),
           ),
           const Gap(12),
@@ -632,10 +622,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
             BookingSectionTitle(
               child: Text(
                 'Selecciona la fecha',
-                style: GoogleFonts.inter(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
               ),
             ),
             const Gap(12),
@@ -649,10 +636,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
             BookingSectionTitle(
               child: Text(
                 'Selecciona la hora',
-                style: GoogleFonts.inter(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
               ),
             ),
             const Gap(12),
@@ -697,7 +681,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                       Expanded(
                         child: Text(
                           currentTenant.name,
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                           ),
@@ -731,7 +715,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                           Expanded(
                             child: Text(
                               tenant.name,
-                              style: GoogleFonts.inter(
+                              style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -742,7 +726,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                       );
                     }).toList();
                   },
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: Theme.of(context).colorScheme.onSurface,
@@ -806,7 +790,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                             Expanded(
                               child: Text(
                                 tenant.name,
-                                style: GoogleFonts.inter(
+                                style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: isSelected
                                       ? FontWeight.w600
@@ -887,7 +871,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                   Expanded(
                     child: Text(
                       currentTenant.name,
-                      style: GoogleFonts.inter(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -910,7 +894,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                   Expanded(
                     child: Text(
                       currentTenant.name,
-                      style: GoogleFonts.inter(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -992,7 +976,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                       children: [
                         Text(
                           court.name,
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                           ),
@@ -1000,7 +984,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                         const Gap(4),
                         Text(
                           court.typeDisplayName,
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
                             fontSize: 14,
                             color: Theme.of(
                               context,
@@ -1010,7 +994,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                         const Gap(4),
                         Text(
                           '${court.formattedPrice}/hora',
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                             color: Theme.of(context).colorScheme.primary,
@@ -1110,7 +1094,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                 children: [
                   Text(
                     'Fecha',
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
                       fontSize: 12,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -1120,10 +1104,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                     _selectedDate != null
                         ? '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}'
                         : 'Selecciona una fecha',
-                    style: GoogleFonts.inter(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
                   ),
                 ],
               ),
@@ -1208,7 +1189,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                       Expanded(
                         child: Text(
                           'No hay horarios disponibles para esta fecha',
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
                             color: Theme.of(
                               context,
                             ).colorScheme.onErrorContainer,
@@ -1227,7 +1208,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                 BookingSectionTitle(
                   child: Text(
                     'Selecciona un horario disponible',
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -1254,7 +1235,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                     return FilterChip(
                       label: Text(
                         timeOfDay.format(context),
-                        style: GoogleFonts.inter(
+                        style: TextStyle(
                           fontWeight: isSelected
                               ? FontWeight.w600
                               : FontWeight.normal,
@@ -1286,7 +1267,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                   BookingSectionTitle(
                     child: Text(
                       'Horarios ocupados: ${bookedSlots.join(", ")}',
-                      style: GoogleFonts.inter(
+                      style: TextStyle(
                         fontSize: 12,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontStyle: FontStyle.italic,
@@ -1308,12 +1289,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
                   const Gap(12),
-                  Expanded(
-                    child: Text(
-                      'Cargando horarios disponibles...',
-                      style: GoogleFonts.inter(),
-                    ),
-                  ),
+                  Expanded(child: Text('Cargando horarios disponibles...')),
                 ],
               ),
             ),
@@ -1343,7 +1319,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                             isConfigError
                                 ? 'El centro no tiene horarios configurados'
                                 : 'Error al cargar horarios',
-                            style: GoogleFonts.inter(
+                            style: TextStyle(
                               fontWeight: FontWeight.w600,
                               color: Theme.of(
                                 context,
@@ -1368,7 +1344,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                       const Gap(8),
                       Text(
                         errorMessage,
-                        style: GoogleFonts.inter(
+                        style: TextStyle(
                           fontSize: 12,
                           color: Theme.of(context).colorScheme.onErrorContainer,
                         ),
@@ -1377,7 +1353,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                       const Gap(8),
                       Text(
                         'Contacta al administrador del centro para configurar los horarios de operación.',
-                        style: GoogleFonts.inter(
+                        style: TextStyle(
                           fontSize: 12,
                           color: Theme.of(context).colorScheme.onErrorContainer,
                         ),
@@ -1408,10 +1384,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
           children: [
             Text(
               'Resumen de la reserva',
-              style: GoogleFonts.inter(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             ),
             const Gap(12),
             _buildSummaryRow(
@@ -1442,14 +1415,11 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
               children: [
                 Text(
                   'Precio por hora',
-                  style: GoogleFonts.inter(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
                 Text(
                   _selectedCourt!.formattedPrice,
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                     color: Theme.of(context).colorScheme.primary,
@@ -1480,7 +1450,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
         Expanded(
           child: Text(
             label,
-            style: GoogleFonts.inter(
+            style: TextStyle(
               fontSize: 14,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -1488,7 +1458,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
         ),
         Text(
           value,
-          style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500),
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
         ),
       ],
     );
@@ -1609,7 +1579,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
                     )
                   : Text(
                       'Confirmar Reserva',
-                      style: GoogleFonts.inter(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1694,10 +1664,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              'Reserva realizada exitosamente',
-              style: GoogleFonts.inter(),
-            ),
+            content: Text('Reserva realizada exitosamente'),
 
             duration: Timeouts.snackbarSuccess,
           ),
@@ -1725,10 +1692,7 @@ class _BookCourtScreenState extends ConsumerState<BookCourtScreen> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              FriendlyErrorMessage.from(e),
-              style: GoogleFonts.inter(),
-            ),
+            content: Text(FriendlyErrorMessage.from(e)),
             backgroundColor: bookingErrorColor(
               context,
               ref.read(frostedPaletteProvider),

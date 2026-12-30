@@ -15,7 +15,6 @@ import '../providers/booking_provider.dart';
 import '../../../payment/presentation/widgets/payment_dialog.dart';
 import '../../../student/presentation/providers/student_provider.dart';
 import '../../../../core/logging/logger.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/providers/tenant_provider.dart';
 import '../../../../core/config/app_config.dart';
 
@@ -263,7 +262,7 @@ class _ConfirmBookingScreenState extends ConsumerState<ConfirmBookingScreen> {
                         children: [
                           Text(
                             'Detalles de la Reserva',
-                            style: GoogleFonts.outfit(
+                            style: TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.bold,
                             ),
@@ -331,14 +330,14 @@ class _ConfirmBookingScreenState extends ConsumerState<ConfirmBookingScreen> {
                         children: [
                           Text(
                             'Precio',
-                            style: GoogleFonts.outfit(
+                            style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           Text(
                             CurrencyUtils.format(_price),
-                            style: GoogleFonts.outfit(
+                            style: TextStyle(
                               fontSize: 28,
                               fontWeight: FontWeight.bold,
                               color: Theme.of(context).colorScheme.primary,
@@ -535,7 +534,7 @@ class _ConfirmBookingScreenState extends ConsumerState<ConfirmBookingScreen> {
                         const SizedBox(height: 20),
                         Text(
                           'Procesando reserva...',
-                          style: GoogleFonts.outfit(
+                          style: TextStyle(
                             color: Colors.white,
                             fontSize: 18,
                             fontWeight: FontWeight.w500,
@@ -544,10 +543,7 @@ class _ConfirmBookingScreenState extends ConsumerState<ConfirmBookingScreen> {
                         const SizedBox(height: 8),
                         Text(
                           'Estamos sincronizando con el servidor',
-                          style: GoogleFonts.outfit(
-                            color: Colors.white70,
-                            fontSize: 14,
-                          ),
+                          style: TextStyle(color: Colors.white70, fontSize: 14),
                         ),
                       ],
                     ),

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/services/http_client.dart';
+import '../../../../core/providers/tenant_provider.dart';
 import '../../domain/models/recent_activity_model.dart';
 import '../../domain/models/booking_model.dart';
 import '../../domain/models/cancellation_models.dart';
@@ -85,6 +86,7 @@ final balanceSyncProvider =
 final studentBookingsProvider = FutureProvider.autoDispose<List<BookingModel>>((
   ref,
 ) async {
+  ref.watch(currentTenantIdProvider);
   final repository = ref.watch(studentRepositoryProvider);
   return repository.getBookings();
 });

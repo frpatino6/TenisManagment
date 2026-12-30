@@ -1280,6 +1280,11 @@ export class ProfessorDashboardController {
         return res.status(400).json({ error: 'Este horario no tiene una reserva' });
       }
 
+      if (schedule.startTime > clubNow()) {
+        const message = 'No puedes completar una clase que aún no ha comenzado';
+        return res.status(400).json({ success: false, message, error: message });
+      }
+
       // Build booking query with tenantId filter if present
       const bookingQuery: any = {
         scheduleId: schedule._id,

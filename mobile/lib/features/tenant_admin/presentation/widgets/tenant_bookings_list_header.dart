@@ -22,20 +22,12 @@ class TenantBookingsListHeader extends ConsumerWidget {
               margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               borderRadius: const BorderRadius.all(Radius.circular(14)),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Mostrando ${items.length} de ${p.totalItems} reservas',
-                      style: t.bodySmall,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Página ${p.currentPage} / ${p.totalPages}',
-                    style: t.bodySmall,
-                  ),
-                ],
+              child: SizedBox(
+                width: double.infinity,
+                child: Text(
+                  'Mostrando ${items.length} de ${p.totalItems} reservas',
+                  style: t.bodySmall,
+                ),
               ),
             );
           },

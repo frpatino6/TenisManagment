@@ -106,6 +106,8 @@ class CustomTextField extends StatelessWidget {
             ),
             decoration: InputDecoration(
               hintText: hint,
+              hintMaxLines: 3,
+              errorMaxLines: 4,
               helperText: helperText,
               errorText: errorText,
               prefixIcon: prefixIcon != null

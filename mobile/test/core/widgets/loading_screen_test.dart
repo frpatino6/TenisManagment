@@ -42,7 +42,8 @@ void main() {
 
         // Should display loading indicator and icon
         expect(find.byType(CircularProgressIndicator), findsOneWidget);
-        expect(find.byIcon(Icons.sports_tennis), findsOneWidget);
+        final image = tester.widget<Image>(find.byType(Image));
+        expect((image.image as AssetImage).assetName, 'assets/app_icon.png');
 
         // Clean up
         await tester.pumpWidget(Container());

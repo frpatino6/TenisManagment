@@ -16,6 +16,10 @@ class ScheduleStatusColors {
     required this.neutral,
   });
 
+  static const double tintAlpha = 0.28;
+  static const double fillAlpha = 0.8;
+  static const double freeTextAlpha = 0.85;
+
   static const _light = ScheduleStatusColors._(
     available: Color(0xFF1B5E20),
     blocked: Color(0xFF8A3B00),

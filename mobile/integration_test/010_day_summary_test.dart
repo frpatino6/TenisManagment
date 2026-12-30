@@ -43,34 +43,13 @@ void main() {
     // Verificar que los campos de dinero están presentes (dentro de la tarjeta del resumen)
     final daySummaryCard = find.byType(DaySummaryCard);
 
-    final cobradoLabel = find.descendant(
-      of: daySummaryCard,
-      matching: find.text('Cobrado'),
-    );
-    final porCobrarLabel = find.descendant(
-      of: daySummaryCard,
-      matching: find.text('Por cobrar'),
-    );
-    final saldoFavorLabel = find.descendant(
-      of: daySummaryCard,
-      matching: find.text('Saldo a favor'),
-    );
-
-    expect(
-      cobradoLabel,
-      findsOneWidget,
-      reason: 'Label Cobrado visible en tarjeta',
-    );
-    expect(
-      porCobrarLabel,
-      findsOneWidget,
-      reason: 'Label Por cobrar visible en tarjeta',
-    );
-    expect(
-      saldoFavorLabel,
-      findsOneWidget,
-      reason: 'Label Saldo a favor visible en tarjeta',
-    );
+    for (final label in ['Cobrado hoy', 'Saldo a favor de alumnos']) {
+      expect(
+        find.descendant(of: daySummaryCard, matching: find.text(label)),
+        findsOneWidget,
+        reason: 'Label $label visible en tarjeta',
+      );
+    }
 
     // Extraer valores de la tarjeta (solo los que están dentro de la tarjeta del resumen)
     final allTexts = tester
@@ -80,21 +59,14 @@ void main() {
         .map((t) => t.data ?? '')
         .toList();
 
-    String? cobradoText, porCobrarText;
-
-    for (int i = 0; i < allTexts.length; i++) {
-      if (allTexts[i].startsWith(r'$')) {
-        // El valor después de "Cobrado" es cobrado, después de "Por cobrar" es porCobrar
-        if (cobradoText == null) {
-          cobradoText = allTexts[i];
-        } else if (porCobrarText == null) {
-          porCobrarText = allTexts[i];
-        }
-      }
-    }
-
-    cobradoText ??= r'$0';
-    porCobrarText ??= r'$0';
+    final cobradoText = allTexts.firstWhere(
+      (text) => text.startsWith(r'$'),
+      orElse: () => r'$0',
+    );
+    final porCobrarText = allTexts.firstWhere(
+      (text) => text.startsWith(r'Por cobrar $'),
+      orElse: () => r'$0',
+    );
 
     debugPrint('DATA: tarjeta cobrado=$cobradoText porCobrar=$porCobrarText');
 

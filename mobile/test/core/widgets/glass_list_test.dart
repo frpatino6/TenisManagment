@@ -100,4 +100,25 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('date block draws only a border when not filled', (tester) async {
+    await initializeDateFormatting('es');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GlassListDateBlock(date: DateTime(2024, 3, 5), filled: false),
+        ),
+      ),
+    );
+
+    final box = tester.widget<DecoratedBox>(
+      find.descendant(
+        of: find.byType(GlassListDateBlock),
+        matching: find.byType(DecoratedBox),
+      ),
+    );
+    final decoration = box.decoration as BoxDecoration;
+    expect(decoration.color, isNull);
+    expect(decoration.border, isNotNull);
+  });
 }

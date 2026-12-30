@@ -199,9 +199,9 @@ void main() {
         'Profesores Más Activos',
       ].map((text) => top(tester, text)).toList();
       expect(order, [...order]..sort());
-      expect(find.text('Por cobrar'), findsOneWidget);
-      expect(find.text('Saldo a favor'), findsOneWidget);
-      expect(find.text('Saldo a favor de alumnos'), findsNothing);
+      expect(find.text('Cobrado hoy'), findsOneWidget);
+      expect(find.text('Todo al día'), findsOneWidget);
+      expect(find.text('Saldo a favor de alumnos'), findsOneWidget);
       expect(find.text('Configurar Centro'), findsNothing);
       expect(find.text('Configurar centro'), findsOneWidget);
       expect(find.text('Ingresos desde el inicio'), findsOneWidget);
@@ -222,7 +222,7 @@ void main() {
       await pumpHome(tester, size: const Size(320, 6000), textScale: 2);
 
       expect(tester.takeException(), isNull);
-      expect(find.byType(FittedBox), findsNothing);
+      expect(find.text(r'$98.765.432'), findsNWidgets(2));
       expect(
         top(tester, 'Vista Canchas'),
         greaterThan(top(tester, 'Reservas')),

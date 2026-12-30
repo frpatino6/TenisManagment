@@ -13,6 +13,7 @@ class FrostedGroupPanel extends StatelessWidget {
     this.icon,
     this.trailing,
     this.detail,
+    this.detailSemanticsLabel,
   });
 
   final String title;
@@ -20,6 +21,10 @@ class FrostedGroupPanel extends StatelessWidget {
   final IconData? icon;
   final Widget? trailing;
   final String? detail;
+
+  /// When set, [detail] is a small muted text on the title baseline, announced
+  /// with this label.
+  final String? detailSemanticsLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -67,19 +72,35 @@ class FrostedGroupPanel extends StatelessWidget {
       return Row(
         children: [
           Expanded(
-            child: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              children: [
-                titled,
-                Text(
-                  detail!,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: ink.ink),
-                ),
-              ],
-            ),
+            child: detailSemanticsLabel == null
+                ? Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    children: [
+                      titled,
+                      Text(
+                        detail!,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodyMedium?.copyWith(color: ink.ink),
+                      ),
+                    ],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Flexible(child: titled),
+                      const Gap(6),
+                      Text(
+                        detail!,
+                        semanticsLabel: detailSemanticsLabel,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: ink.ink.withValues(alpha: 0.7),
+                        ),
+                      ),
+                    ],
+                  ),
           ),
           ?trailing,
         ],

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:tennis_management/core/widgets/frosted_panel.dart';
 import 'package:tennis_management/features/tenant_admin/domain/models/day_summary_model.dart';
 import 'package:tennis_management/features/tenant_admin/presentation/providers/tenant_admin_provider.dart';
@@ -29,48 +30,105 @@ void main() {
     );
   }
 
-  testWidgets('shows title and all six values when data is loaded', (
+  testWidgets('shows the hero, pending rows and student credit', (
     tester,
   ) async {
     await tester.pumpWidget(app(() async => summary));
     await tester.pumpAndSettle();
 
-    expect(find.text('Resumen de hoy'), findsOneWidget);
-    expect(find.text('Reservas de hoy'), findsOneWidget);
-    expect(find.text('6'), findsOneWidget);
-    expect(find.text('Confirmadas'), findsOneWidget);
-    expect(find.text('4'), findsOneWidget);
-    expect(find.text('Por confirmar'), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
-    expect(find.text('Cobrado'), findsOneWidget);
-    expect(find.text(r'$120.000'), findsOneWidget);
-    expect(find.text('Por cobrar'), findsOneWidget);
-    expect(find.text(r'$45.000'), findsOneWidget);
-    expect(find.text('Saldo a favor'), findsOneWidget);
-    expect(find.text(r'$30.000'), findsOneWidget);
+    for (final text in [
+      'Resumen de hoy',
+      'Cobrado hoy',
+      r'$120.000',
+      '6 reservas hoy · 4 confirmadas',
+      '2 reservas por confirmar',
+      r'Por cobrar $45.000',
+      'Saldo a favor de alumnos',
+      r'$30.000',
+    ]) {
+      expect(find.text(text), findsOneWidget);
+    }
+    expect(find.text('Todo al día'), findsNothing);
+    expect(find.byType(FrostedPanel), findsOneWidget);
   });
 
-  testWidgets('shows money values even when there are no bookings', (
-    tester,
-  ) async {
-    const empty = DaySummaryModel(
+  testWidgets('shows a calm row when nothing is pending', (tester) async {
+    const calm = DaySummaryModel(
       date: '2026-12-29',
       totalBookings: 0,
       confirmedBookings: 0,
       pendingBookings: 0,
       collected: 7000,
-      receivable: 8000,
-      studentCredit: 9000,
+      receivable: 0,
+      studentCredit: 0,
     );
 
-    await tester.pumpWidget(app(() async => empty));
+    await tester.pumpWidget(app(() async => calm));
     await tester.pumpAndSettle();
 
-    expect(find.text('Sin datos'), findsNothing);
-    expect(find.text(r'$7.000'), findsOneWidget);
-    expect(find.text(r'$8.000'), findsOneWidget);
-    expect(find.text(r'$9.000'), findsOneWidget);
-    expect(find.byType(FrostedPanel), findsOneWidget);
+    expect(find.text('Todo al día'), findsOneWidget);
+    expect(find.text('0 reservas hoy'), findsOneWidget);
+    expect(find.textContaining('por confirmar'), findsNothing);
+    expect(find.textContaining('Por cobrar'), findsNothing);
+    expect(find.byIcon(Icons.chevron_right), findsNothing);
+  });
+
+  Future<ProviderContainer> pumpRouted(WidgetTester tester) async {
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const Scaffold(body: DaySummaryCard()),
+        ),
+        for (final path in [
+          '/tenant-admin-home/bookings',
+          '/tenant-admin-home/reports/debts',
+        ])
+          GoRoute(
+            path: path,
+            builder: (_, _) => Scaffold(body: Text(path)),
+          ),
+      ],
+    );
+    final container = ProviderContainer(
+      retry: (_, _) => null,
+      overrides: [daySummaryProvider.overrideWith((ref) async => summary)],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return container;
+  }
+
+  testWidgets('opens the bookings list filtered to pending and restores it', (
+    tester,
+  ) async {
+    final container = await pumpRouted(tester);
+
+    await tester.tap(find.text('2 reservas por confirmar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('/tenant-admin-home/bookings'), findsOneWidget);
+    expect(container.read(bookingStatusFilterProvider), 'pending');
+
+    GoRouter.of(tester.element(find.text('/tenant-admin-home/bookings'))).pop();
+    await tester.pumpAndSettle();
+
+    expect(container.read(bookingStatusFilterProvider), isNull);
+  });
+
+  testWidgets('opens the debt report from the receivable row', (tester) async {
+    await pumpRouted(tester);
+
+    await tester.tap(find.text(r'Por cobrar $45.000'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('/tenant-admin-home/reports/debts'), findsOneWidget);
   });
 
   testWidgets('retries after an error', (tester) async {

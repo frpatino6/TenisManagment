@@ -507,7 +507,7 @@ export class AnalyticsController {
     // Convert to chart data format - flatten for Flutter compatibility
     const data = Array.from(serviceTypeMonthlyData.entries()).flatMap(([serviceType, monthlyData]) =>
       Array.from(monthlyData.entries()).map(([month, amount]) => ({
-        label: new Date(month + '-01').toLocaleDateString('es-ES', { month: 'short' }),
+        label: new Date(month + '-01').toLocaleDateString('es-ES', { month: 'short', timeZone: 'UTC' }),
         value: amount,
         date: new Date(month + '-01'),
         color: this.getServiceTypeColor(serviceType),

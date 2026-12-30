@@ -1,16 +1,46 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/providers/tenant_provider.dart';
 import '../../../../core/widgets/frosted_panel.dart';
 import '../../../preferences/domain/models/user_preferences_model.dart';
 import '../../../../core/widgets/web_image.dart';
 
 /// Widget to display favorite tenant (center) card in home screen
-class FavoriteTenantCard extends StatelessWidget {
+class FavoriteTenantCard extends ConsumerStatefulWidget {
   final FavoriteTenant tenant;
 
   const FavoriteTenantCard({super.key, required this.tenant});
+
+  @override
+  ConsumerState<FavoriteTenantCard> createState() => _FavoriteTenantCardState();
+}
+
+class _FavoriteTenantCardState extends ConsumerState<FavoriteTenantCard> {
+  bool _switching = false;
+
+  FavoriteTenant get tenant => widget.tenant;
+
+  Future<void> _bookCourt() async {
+    setState(() => _switching = true);
+    final switched = await ref
+        .read(tenantNotifierProvider.notifier)
+        .switchTenant(tenant.id);
+    if (!mounted) return;
+    setState(() => _switching = false);
+
+    if (!switched) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No pudimos cambiar de centro. Inténtalo de nuevo.'),
+        ),
+      );
+      return;
+    }
+    context.push('/book-court');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -96,9 +126,7 @@ class FavoriteTenantCard extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                onPressed: () {
-                  context.push('/book-court');
-                },
+                onPressed: _switching ? null : _bookCourt,
                 icon: const Icon(Icons.sports_tennis, size: 18),
                 label: Text(
                   'Reservar cancha',

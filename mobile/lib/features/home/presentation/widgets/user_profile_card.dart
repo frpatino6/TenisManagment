@@ -7,11 +7,13 @@ import '../../../auth/domain/models/user_model.dart';
 class UserProfileCard extends StatelessWidget {
   final UserModel user;
   final VoidCallback onAccountTap;
+  final Widget? footer;
 
   const UserProfileCard({
     super.key,
     required this.user,
     required this.onAccountTap,
+    this.footer,
   });
 
   @override
@@ -43,11 +45,15 @@ class UserProfileCard extends StatelessWidget {
             ],
           );
 
-          if (!largeText) return row;
+          if (!largeText && footer == null) return row;
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [row, const Gap(4), greeting, const Gap(4)],
+            children: [
+              row,
+              if (largeText) ...[const Gap(4), greeting, const Gap(4)],
+              ?footer,
+            ],
           );
         },
       ),

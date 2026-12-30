@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
 import '../../../../core/utils/currency_utils.dart';
+import '../../../../core/utils/friendly_error_message.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/widgets/loading_widget.dart';
 import '../../../../core/widgets/error_widget.dart';
@@ -27,6 +28,14 @@ class TenantAdminHomeScreen extends ConsumerWidget {
     final metricsAsync = ref.watch(tenantMetricsProvider);
     ref.watch(onboardingStatusProvider);
 
+    if (metricsAsync.error is AuthException) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) {
+          context.go('/login');
+        }
+      });
+    }
+
     ref.listen<AsyncValue<OnboardingStatusModel>>(onboardingStatusProvider, (
       previous,
       next,
@@ -46,50 +55,19 @@ class TenantAdminHomeScreen extends ConsumerWidget {
       palette: FrostedPalette.admin,
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        body: metricsAsync.when(
-          data: (metrics) => Builder(
-            builder: (context) => _buildDashboard(context, metrics, ref),
-          ),
-          loading: () => const Center(
-            child: FrostedPanel(
-              margin: EdgeInsets.all(16),
-              padding: EdgeInsets.all(24),
-              child: IntrinsicHeight(
-                child: LoadingWidget(message: 'Cargando métricas...'),
+        body: metricsAsync.error is AuthException
+            ? const SizedBox.shrink()
+            : Builder(
+                builder: (context) =>
+                    _buildDashboard(context, metricsAsync, ref),
               ),
-            ),
-          ),
-          error: (error, stackTrace) {
-            // Check if it's an authentication error
-            if (error is AuthException) {
-              // Redirect to login on auth errors
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (context.mounted) {
-                  context.go('/login');
-                }
-              });
-              return const SizedBox.shrink();
-            }
-            return Center(
-              child: FrostedPanel(
-                margin: const EdgeInsets.all(16),
-                child: IntrinsicHeight(
-                  child: AppErrorWidget.fromError(
-                    error,
-                    onRetry: () => ref.invalidate(tenantMetricsProvider),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
       ),
     );
   }
 
   Widget _buildDashboard(
     BuildContext context,
-    TenantMetricsModel metrics,
+    AsyncValue<TenantMetricsModel> metricsAsync,
     WidgetRef ref,
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -123,11 +101,20 @@ class TenantAdminHomeScreen extends ConsumerWidget {
                           const Gap(16),
                           _buildQuickActionsSection(context),
                           const Gap(16),
-                          _buildMetricsSection(context, metrics),
-                          if (metrics.topProfessors.isNotEmpty) ...[
-                            const Gap(16),
-                            _buildTopProfessorsSection(context, metrics),
-                          ],
+                          ...metricsAsync.when(
+                            skipLoadingOnRefresh: !metricsAsync.hasError,
+                            loading: () => [_buildMetricsLoading()],
+                            error: (error, stackTrace) => [
+                              _buildMetricsError(error, ref),
+                            ],
+                            data: (metrics) => [
+                              _buildMetricsSection(context, metrics),
+                              if (metrics.topProfessors.isNotEmpty) ...[
+                                const Gap(16),
+                                _buildTopProfessorsSection(context, metrics),
+                              ],
+                            ],
+                          ),
                         ],
                       ),
                     ),
@@ -169,6 +156,23 @@ class TenantAdminHomeScreen extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildMetricsLoading() {
+    return const FrostedPanel(
+      padding: EdgeInsets.all(24),
+      child: LoadingWidget(message: 'Cargando métricas...'),
+    );
+  }
+
+  Widget _buildMetricsError(Object error, WidgetRef ref) {
+    return FrostedPanel(
+      child: AppErrorWidget.fromError(
+        error,
+        message: FriendlyErrorMessage.from(error),
+        onRetry: () => ref.invalidate(tenantMetricsProvider),
       ),
     );
   }

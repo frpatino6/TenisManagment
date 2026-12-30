@@ -7,11 +7,31 @@ import '../../../professor/presentation/widgets/large_text.dart';
 import '../../domain/models/day_summary_model.dart';
 import '../providers/tenant_admin_provider.dart';
 
-class DaySummaryCard extends ConsumerWidget {
+/// Vuelve a pedir el resumen cada vez que su pantalla regresa al frente.
+class DaySummaryCard extends ConsumerStatefulWidget {
   const DaySummaryCard({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DaySummaryCard> createState() => _DaySummaryCardState();
+}
+
+class _DaySummaryCardState extends ConsumerState<DaySummaryCard> {
+  bool _wasCurrent = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final isCurrent = ModalRoute.isCurrentOf(context) ?? true;
+    if (isCurrent && !_wasCurrent) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.invalidate(daySummaryProvider);
+      });
+    }
+    _wasCurrent = isCurrent;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final summaryAsync = ref.watch(daySummaryProvider);
 
     return FrostedPanel(

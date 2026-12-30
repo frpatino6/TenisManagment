@@ -34,7 +34,7 @@ export class GetDaySummaryUseCase {
     const bookingFilter = { tenantId: tenantObjectId, bookingDate: { $gte: start, $lte: end } };
 
     const [total, confirmed, pending, collected, receivable, studentCredit] = await Promise.all([
-      BookingModel.countDocuments(bookingFilter),
+      BookingModel.countDocuments({ ...bookingFilter, status: { $ne: 'cancelled' } }),
       BookingModel.countDocuments({ ...bookingFilter, status: 'confirmed' }),
       BookingModel.countDocuments({ ...bookingFilter, status: 'pending' }),
       this.moneyReportService.getCollected({ tenantId, range }),

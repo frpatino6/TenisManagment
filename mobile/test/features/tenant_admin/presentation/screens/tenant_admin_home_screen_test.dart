@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +7,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:tennis_management/features/auth/domain/models/user_model.dart';
 import 'package:tennis_management/features/auth/presentation/providers/auth_provider.dart';
 import 'package:tennis_management/core/widgets/frosted_panel.dart';
+import 'package:tennis_management/core/widgets/error_widget.dart';
 import 'package:tennis_management/features/tenant_admin/domain/models/day_summary_model.dart';
 import 'package:tennis_management/features/tenant_admin/domain/models/tenant_config_model.dart';
 import 'package:tennis_management/features/tenant_admin/domain/repositories/tenant_admin_repository.dart';
@@ -36,6 +39,8 @@ MockMatchRepository emptyClubPending() {
 }
 
 void main() {
+  const genericError = 'Algo salió mal. Inténtalo de nuevo.';
+
   testWidgets('shows billing action in quick actions', (tester) async {
     final metrics = TenantMetricsModel(
       bookings: const BookingsMetrics(total: 10),
@@ -305,6 +310,80 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('boom'), findsNothing);
+    });
+  });
+
+  group('metrics state', () {
+    Future<void> pumpHome(
+      WidgetTester tester,
+      Future<TenantMetricsModel> Function() metrics,
+    ) async {
+      tester.view.physicalSize = const Size(800, 3000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          retry: (_, _) => null,
+          overrides: [
+            tenantMetricsProvider.overrideWith((ref) => metrics()),
+            matchRepositoryProvider.overrideWithValue(emptyClubPending()),
+          ],
+          child: const MaterialApp(home: TenantAdminHomeScreen()),
+        ),
+      );
+      await tester.pump();
+    }
+
+    void expectHomeActions() {
+      expect(find.text('Resumen de hoy'), findsOneWidget);
+      expect(find.text('Reservas'), findsOneWidget);
+      expect(find.byTooltip('Mi cuenta'), findsOneWidget);
+    }
+
+    testWidgets('keeps actions visible while metrics load', (tester) async {
+      await pumpHome(tester, () => Completer<TenantMetricsModel>().future);
+
+      expectHomeActions();
+      expect(find.text('Cargando métricas...'), findsOneWidget);
+    });
+
+    testWidgets('limits a metrics error to the totals and retries', (
+      tester,
+    ) async {
+      var calls = 0;
+      await pumpHome(tester, () async {
+        calls++;
+        if (calls == 1) throw Exception('sin métricas');
+        return const TenantMetricsModel(
+          bookings: BookingsMetrics(total: 10),
+          payments: PaymentsMetrics(total: 5, revenue: 1200),
+          users: UsersMetrics(professors: 2, students: 12),
+          courts: CourtsMetrics(total: 3),
+          topProfessors: [],
+        );
+      });
+      await tester.pump();
+
+      expectHomeActions();
+      expect(find.textContaining('sin métricas'), findsNothing);
+      expect(find.text(genericError), findsOneWidget);
+      expect(find.text('Totales del club'), findsNothing);
+      expect(find.byType(RefreshIndicator), findsOneWidget);
+
+      await tester.tap(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text(genericError),
+            matching: find.byType(AppErrorWidget),
+          ),
+          matching: find.text('Reintentar'),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Totales del club'), findsOneWidget);
     });
   });
 }

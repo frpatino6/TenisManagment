@@ -102,4 +102,26 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(find.text('Resumen de hoy'), findsOneWidget);
   });
+
+  testWidgets('refetches when its screen comes back to the front', (
+    tester,
+  ) async {
+    var calls = 0;
+
+    await tester.pumpWidget(
+      app(() async {
+        calls++;
+        return summary;
+      }),
+    );
+    await tester.pumpAndSettle();
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold()));
+    await tester.pumpAndSettle();
+    expect(calls, 1);
+
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(calls, 2);
+  });
 }

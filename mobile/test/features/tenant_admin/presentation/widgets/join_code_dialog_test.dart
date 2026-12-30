@@ -30,6 +30,18 @@ void main() {
 
     await tester.tap(find.text('Cambiar'));
     await tester.pumpAndSettle();
+    expect(find.textContaining('dejará de funcionar'), findsOneWidget);
+    verifyNever(repository.regenerateJoinCode);
+
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    verifyNever(repository.regenerateJoinCode);
+    expect(find.text('ABCD2345'), findsOneWidget);
+
+    await tester.tap(find.text('Cambiar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Cambiar código'));
+    await tester.pumpAndSettle();
     expect(find.text('WXYZ6789'), findsOneWidget);
   });
 }

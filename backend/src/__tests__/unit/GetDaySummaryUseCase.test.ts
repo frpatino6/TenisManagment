@@ -59,6 +59,7 @@ describe('GetDaySummaryUseCase', () => {
         expect.objectContaining({
           tenantId: new Types.ObjectId(tenantId),
           bookingDate: { $gte: dayStart, $lte: dayEnd },
+          status: { $ne: 'cancelled' },
         })
       );
       expect(moneyReport.getCollected).toHaveBeenCalledWith({
@@ -107,6 +108,21 @@ describe('GetDaySummaryUseCase', () => {
     afterAll(async () => {
       await mongoose.disconnect();
       await mongo.stop();
+    });
+
+    it('does not count cancelled bookings in the total', async () => {
+      const tenant = new Types.ObjectId(tenantId);
+      await BookingModel.collection.insertMany(
+        ['confirmed', 'pending', 'completed', 'cancelled'].map((status) => ({
+          tenantId: tenant,
+          bookingDate: new Date('2026-12-29T12:00:00.000Z'),
+          status,
+        }))
+      );
+
+      const summary = await useCase.execute(tenantId, fixedNow);
+
+      expect(summary.bookings).toEqual({ total: 3, confirmed: 1, pending: 1 });
     });
 
     it('excludes wallet payments from collected and matches /metrics for the same day', async () => {

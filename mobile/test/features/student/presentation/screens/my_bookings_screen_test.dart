@@ -126,6 +126,20 @@ void main() {
     expect(find.text('Pendiente'), findsOneWidget);
   });
 
+  testWidgets('cancelled bookings only appear in the history tab', (
+    tester,
+  ) async {
+    await pumpScreen(tester, lesson(status: 'cancelled', start: todayAt(10)));
+
+    expect(find.textContaining('10:00 - 11:00'), findsNothing);
+
+    await tester.tap(find.text('Historial'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('10:00 - 11:00'), findsOneWidget);
+    expect(find.text('Cancelado'), findsOneWidget);
+  });
+
   testWidgets('tapping a booking opens its detail', (tester) async {
     await pumpScreen(tester, lesson(start: todayAt(10)));
 

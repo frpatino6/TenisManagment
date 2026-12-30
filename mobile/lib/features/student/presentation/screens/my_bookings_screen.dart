@@ -149,7 +149,7 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
               .when(
                 data: (bookings) {
                   final filteredBookings = _filterBookingsByServiceType(
-                    bookings,
+                    bookings.where((b) => b.status != 'cancelled').toList(),
                     _serviceTypeFilter,
                   );
                   if (filteredBookings.isEmpty) {
@@ -214,6 +214,14 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
   }
 
   Widget _buildHistoryTab(BuildContext context) {
+    final upcoming = ref.watch(
+      upcomingBookingsProvider(
+        _serviceTypeFilter == 'classes' ? null : _serviceTypeFilter,
+      ),
+    );
+    final cancelledUpcoming = (upcoming.value ?? const <BookingModel>[]).where(
+      (b) => b.status == 'cancelled',
+    );
     return Column(
       children: [
         _buildFilterChips(),
@@ -226,10 +234,10 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
               )
               .when(
                 data: (bookings) {
-                  final filteredBookings = _filterBookingsByServiceType(
-                    bookings,
-                    _serviceTypeFilter,
-                  );
+                  final filteredBookings = _filterBookingsByServiceType([
+                    ...bookings,
+                    ...cancelledUpcoming,
+                  ], _serviceTypeFilter);
                   if (filteredBookings.isEmpty) {
                     return const Center(
                       child: FrostedSurface(

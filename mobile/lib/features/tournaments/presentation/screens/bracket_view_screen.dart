@@ -12,6 +12,7 @@ import '../../../../core/widgets/frosted_palette_provider.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
 import '../../../../core/exceptions/network_exception.dart';
 import '../../domain/models/bracket_model.dart';
+import '../widgets/tournament_snack_bar.dart';
 
 class BracketViewScreen extends ConsumerStatefulWidget {
   final String tournamentId;
@@ -161,10 +162,9 @@ class _BracketViewScreenState extends ConsumerState<BracketViewScreen> {
 
                                   if (mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Resultado registrado exitosamente',
-                                        ),
+                                      tournamentSnackBar(
+                                        context,
+                                        'Resultado registrado exitosamente',
                                         behavior: SnackBarBehavior.floating,
                                       ),
                                     );
@@ -172,8 +172,10 @@ class _BracketViewScreenState extends ConsumerState<BracketViewScreen> {
                                 } catch (e) {
                                   if (mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text('Error: ${e.toString()}'),
+                                      tournamentSnackBar(
+                                        context,
+                                        'Error: ${e.toString()}',
+                                        isError: true,
                                         behavior: SnackBarBehavior.floating,
                                       ),
                                     );
@@ -345,16 +347,20 @@ class _BracketViewScreenState extends ConsumerState<BracketViewScreen> {
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Cuadro reiniciado exitosamente')),
+            tournamentSnackBar(context, 'Cuadro reiniciado exitosamente'),
           );
           // Volver a la pantalla anterior ya que el cuadro ya no existe
           context.pop();
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Error: ${e.toString()}')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            tournamentSnackBar(
+              context,
+              'Error: ${e.toString()}',
+              isError: true,
+            ),
+          );
         }
       } finally {
         if (mounted) {

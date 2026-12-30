@@ -13,6 +13,7 @@ import '../widgets/tournament_state_message.dart';
 import '../../../../core/widgets/frosted_dialog_theme.dart';
 import '../../../../core/widgets/frosted_palette_provider.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
+import '../widgets/tournament_snack_bar.dart';
 
 /// Pantalla para visualizar la fase de grupos de un torneo.
 ///
@@ -251,7 +252,7 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
           ref.invalidate(tournamentDetailProvider(widget.tournamentId));
 
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Bracket generado exitosamente')),
+            tournamentSnackBar(context, 'Bracket generado exitosamente'),
           );
 
           // Ir directamente a la pantalla del bracket
@@ -264,9 +265,13 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
       } catch (e) {
         if (mounted) {
           Navigator.of(context, rootNavigator: true).pop();
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Error: ${e.toString()}')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            tournamentSnackBar(
+              context,
+              'Error: ${e.toString()}',
+              isError: true,
+            ),
+          );
         }
       }
     }
@@ -321,14 +326,19 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
         if (!mounted) return;
 
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Grupos confirmados y partidos generados con éxito'),
+          tournamentSnackBar(
+            context,
+            'Grupos confirmados y partidos generados con éxito',
           ),
         );
       } catch (e) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al confirmar grupos: $e')),
+          tournamentSnackBar(
+            context,
+            'Error al confirmar grupos: $e',
+            isError: true,
+          ),
         );
       }
     }
@@ -391,7 +401,7 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Participante movido con éxito')),
+        tournamentSnackBar(context, 'Participante movido con éxito'),
       );
     } catch (e) {
       if (!mounted) return;
@@ -408,8 +418,10 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(errorMessage),
+        tournamentSnackBar(
+          context,
+          errorMessage,
+          isError: true,
           duration: const Duration(seconds: 4),
         ),
       );
@@ -459,7 +471,7 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Participantes intercambiados con éxito')),
+        tournamentSnackBar(context, 'Participantes intercambiados con éxito'),
       );
     } catch (e) {
       if (!mounted) return;
@@ -474,8 +486,10 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(errorMessage),
+        tournamentSnackBar(
+          context,
+          errorMessage,
+          isError: true,
           duration: const Duration(seconds: 4),
         ),
       );
@@ -596,8 +610,9 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
 
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Fase de grupos reiniciada exitosamente'),
+              tournamentSnackBar(
+                context,
+                'Fase de grupos reiniciada exitosamente',
               ),
             );
             // Volver a la pantalla anterior indicando que hubo cambios
@@ -609,9 +624,13 @@ class _GroupStageViewScreenState extends ConsumerState<GroupStageViewScreen>
           // Cerrar loading usando navegador raíz
           Navigator.of(context, rootNavigator: true).pop();
 
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Error: ${e.toString()}')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            tournamentSnackBar(
+              context,
+              'Error: ${e.toString()}',
+              isError: true,
+            ),
+          );
         }
       }
     }

@@ -300,18 +300,18 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
       ],
       body: SafeArea(
         top: false,
-        child: Column(
-          children: [
-            FrostedSurface(
-              margin: const EdgeInsets.all(16),
-              padding: const EdgeInsets.all(12),
-              child: Builder(builder: _buildSearch),
-            ),
-            Expanded(
-              child: Builder(
-                builder: (context) =>
-                    _buildContent(context, currentTenantId, favoriteTenants),
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: FrostedSurface(
+                margin: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(12),
+                child: Builder(builder: _buildSearch),
               ),
+            ),
+            Builder(
+              builder: (context) =>
+                  _buildContent(context, currentTenantId, favoriteTenants),
             ),
           ],
         ),
@@ -376,12 +376,15 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
   }
 
   Widget _buildStateCard(List<Widget> children) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: FrostedSurface(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: children),
+    return SliverFillRemaining(
+      hasScrollBody: false,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: FrostedSurface(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: children),
+          ),
         ),
       ),
     );
@@ -415,9 +418,11 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
       ]);
     }
     if (_filteredTenants.isEmpty && !_isSearching) {
-      return SingleChildScrollView(
+      return SliverPadding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: TenantDirectorySection(onJoined: _selectJoinedTenant),
+        sliver: SliverToBoxAdapter(
+          child: TenantDirectorySection(onJoined: _selectJoinedTenant),
+        ),
       );
     }
     if (_filteredTenants.isEmpty) {
@@ -437,89 +442,96 @@ class _SelectTenantScreenState extends ConsumerState<SelectTenantScreen> {
         ),
       ]);
     }
-    return ListView.builder(
+    return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      itemCount: _filteredTenants.length + (_isSearching ? 0 : 1),
-      itemBuilder: (context, index) {
-        if (index == _filteredTenants.length) {
-          return TenantDirectorySection(
-            onJoined: _selectJoinedTenant,
-            hasLinkedClubs: true,
-            excludeIds: _allTenants.map((t) => t.id).toSet(),
-          );
-        }
-        final tenant = _filteredTenants[index];
-        final isSelected = currentTenantId == tenant.id;
-        final isFavorite = favoriteTenants.any((t) => t.id == tenant.id);
+      sliver: SliverList.builder(
+        itemCount: _filteredTenants.length + (_isSearching ? 0 : 1),
+        itemBuilder: (context, index) {
+          if (index == _filteredTenants.length) {
+            return TenantDirectorySection(
+              onJoined: _selectJoinedTenant,
+              hasLinkedClubs: true,
+              excludeIds: _allTenants.map((t) => t.id).toSet(),
+            );
+          }
+          final tenant = _filteredTenants[index];
+          final isSelected = currentTenantId == tenant.id;
+          final isFavorite = favoriteTenants.any((t) => t.id == tenant.id);
 
-        return FrostedSurface(
-          margin: const EdgeInsets.only(bottom: 12),
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-            tileColor: isSelected ? colors.primaryContainer : null,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            leading: CircleAvatar(
-              backgroundColor: colors.primary,
-              child: tenant.logo != null
-                  ? ClipOval(
-                      child: WebImage(
-                        imageUrl: tenant.logo!,
-                        width: 40,
-                        height: 40,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return Icon(Icons.business, color: colors.onPrimary);
-                        },
-                      ),
-                    )
-                  : Icon(Icons.business, color: colors.onPrimary),
-            ),
-            title: Text(
-              tenant.name,
-              style: TextStyle(
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          return FrostedSurface(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+              tileColor: isSelected ? colors.primaryContainer : null,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
               ),
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Código: ${tenant.slug}'),
-                if (tenant.isSuspended)
-                  Text(
-                    AppStrings.clubSuspended,
-                    style: TextStyle(
-                      color: colors.error,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-              ],
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  icon: Icon(
-                    isFavorite ? Icons.favorite : Icons.favorite_border,
-                    color: isFavorite ? colors.error : colors.onSurfaceVariant,
-                    size: 24,
-                  ),
-                  onPressed: () => _toggleFavoriteTenant(tenant),
-                  tooltip: isFavorite
-                      ? 'Eliminar de favoritos'
-                      : 'Agregar a favoritos',
+              leading: CircleAvatar(
+                backgroundColor: colors.primary,
+                child: tenant.logo != null
+                    ? ClipOval(
+                        child: WebImage(
+                          imageUrl: tenant.logo!,
+                          width: 40,
+                          height: 40,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Icon(
+                              Icons.business,
+                              color: colors.onPrimary,
+                            );
+                          },
+                        ),
+                      )
+                    : Icon(Icons.business, color: colors.onPrimary),
+              ),
+              title: Text(
+                tenant.name,
+                style: TextStyle(
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                 ),
-                if (isSelected)
-                  Icon(Icons.check_circle, color: colors.primary)
-                else
-                  const Icon(Icons.chevron_right),
-              ],
+              ),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Código: ${tenant.slug}'),
+                  if (tenant.isSuspended)
+                    Text(
+                      AppStrings.clubSuspended,
+                      style: TextStyle(
+                        color: colors.error,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                ],
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    icon: Icon(
+                      isFavorite ? Icons.favorite : Icons.favorite_border,
+                      color: isFavorite
+                          ? colors.error
+                          : colors.onSurfaceVariant,
+                      size: 24,
+                    ),
+                    onPressed: () => _toggleFavoriteTenant(tenant),
+                    tooltip: isFavorite
+                        ? 'Eliminar de favoritos'
+                        : 'Agregar a favoritos',
+                  ),
+                  if (isSelected)
+                    Icon(Icons.check_circle, color: colors.primary)
+                  else
+                    const Icon(Icons.chevron_right),
+                ],
+              ),
+              onTap: () => _selectTenant(tenant),
             ),
-            onTap: () => _selectTenant(tenant),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

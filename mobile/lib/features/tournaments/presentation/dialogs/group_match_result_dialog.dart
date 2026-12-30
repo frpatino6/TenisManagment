@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/models/group_stage_model.dart';
 import '../providers/group_stage_provider.dart';
 import '../widgets/match_dialog_parts.dart';
+import '../widgets/tournament_snack_bar.dart';
 
 /// Diálogo para registrar el resultado de un partido de grupo.
 class GroupMatchResultDialog extends ConsumerStatefulWidget {
@@ -186,13 +187,17 @@ class _GroupMatchResultDialogState
       Navigator.of(context).pop(true); // Retornar true para indicar éxito
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Resultado registrado exitosamente')),
+        tournamentSnackBar(context, 'Resultado registrado exitosamente'),
       );
     } catch (e) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error al registrar resultado: $e')),
+        tournamentSnackBar(
+          context,
+          'Error al registrar resultado: $e',
+          isError: true,
+        ),
       );
     } finally {
       if (mounted) {

@@ -7,6 +7,7 @@ import '../providers/group_stage_provider.dart';
 import '../providers/tournaments_provider.dart';
 import '../widgets/labeled_field.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
+import '../widgets/tournament_snack_bar.dart';
 
 /// Pantalla para configurar la fase de grupos de un torneo.
 ///
@@ -278,9 +279,13 @@ class _GroupStageConfigScreenState
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Error al generar grupos: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        tournamentSnackBar(
+          context,
+          'Error al generar grupos: $e',
+          isError: true,
+        ),
+      );
     } finally {
       if (mounted) {
         setState(() {

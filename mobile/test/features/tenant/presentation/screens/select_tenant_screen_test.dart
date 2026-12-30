@@ -264,7 +264,7 @@ void main() {
             100,
             scrollable: find
                 .descendant(
-                  of: find.byType(ListView),
+                  of: find.byType(CustomScrollView),
                   matching: find.byType(Scrollable),
                 )
                 .first,
@@ -275,6 +275,35 @@ void main() {
         },
       );
     }
+
+    testWidgets('should not overflow with large text and open keyboard', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.reset);
+      when(() => service.getAvailableTenants()).thenAnswer(
+        (_) async => [
+          TenantModel(id: 't1', name: 'Club A', slug: 'a', isActive: true),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            tenantDomainServiceProvider.overrideWithValue(service),
+            tenantServiceProvider.overrideWithValue(coreService),
+            favoriteTenantsProvider.overrideWithValue(const []),
+            authNotifierProvider.overrideWith(() => authNotifier),
+          ],
+          child: largeTextApp(const SelectTenantScreen(), Brightness.light),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('should fit large text when loading clubs fails', (
       tester,

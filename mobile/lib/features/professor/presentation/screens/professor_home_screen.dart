@@ -47,9 +47,11 @@ class _ProfessorHomeScreenState extends ConsumerState<ProfessorHomeScreen> {
                   edgeOffset: MediaQuery.paddingOf(context).top,
                   notificationPredicate: (notification) =>
                       professorInfo.hasValue && notification.depth == 0,
-                  onRefresh: () async {
-                    ref.read(professorNotifierProvider.notifier).refreshAll();
+                  onRefresh: () {
                     ref.invalidate(professorTenantsProvider);
+                    return ref
+                        .read(professorNotifierProvider.notifier)
+                        .refreshAll();
                   },
                   child: SafeArea(
                     bottom: false,
@@ -105,25 +107,31 @@ class _ProfessorHomeScreenState extends ConsumerState<ProfessorHomeScreen> {
     return FrostedPanel(
       padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
       child: Builder(
-        builder: (context) => Row(
+        builder: (context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  professor == null ? 'Hola' : 'Hola, ${professor.name}',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: FrostedInk.of(context).ink,
-                    fontWeight: FontWeight.w700,
+            Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      professor == null ? 'Hola' : 'Hola, ${professor.name}',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: FrostedInk.of(context).ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                IconButton(
+                  onPressed: () => _showProfileMenu(context),
+                  icon: const Icon(Icons.account_circle_outlined),
+                  tooltip: 'Mi cuenta',
+                ),
+              ],
             ),
-            IconButton(
-              onPressed: () => _showProfileMenu(context),
-              icon: const Icon(Icons.account_circle_outlined),
-              tooltip: 'Mi cuenta',
-            ),
+            if (professor != null) const TenantSelectorWidget(),
           ],
         ),
       ),
@@ -170,7 +178,6 @@ class _ProfessorHomeScreenState extends ConsumerState<ProfessorHomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const TenantSelectorWidget(),
         if (isSuspended) ...[
           const TenantSuspendedBanner(
             message: AppStrings.clubSuspendedScheduleReadOnly,

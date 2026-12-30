@@ -404,8 +404,8 @@ describe('Rutas de cancelación', () => {
   describe('horario cancelado y reservado de nuevo', () => {
     const professorHeaders = { 'x-test-uid': 'professor-1', 'x-tenant-id': '' };
 
-    const scheduleWithOldAndNewBooking = async () => {
-      const schedule = await createSchedule(48, professor1, student2);
+    const scheduleWithOldAndNewBooking = async (startsInHours = 48) => {
+      const schedule = await createSchedule(startsInHours, professor1, student2);
       const oldBooking = await createBooking(schedule._id, {
         status: 'cancelled',
         refundStatus: 'none',
@@ -417,7 +417,7 @@ describe('Rutas de cancelación', () => {
     };
 
     it('completar la clase afecta la reserva nueva y no la cancelada anterior', async () => {
-      const { schedule, oldBooking, newBooking } = await scheduleWithOldAndNewBooking();
+      const { schedule, oldBooking, newBooking } = await scheduleWithOldAndNewBooking(-2);
 
       const res = await request(app)
         .put(`/api/professor-dashboard/schedules/${schedule.id}/complete`)
@@ -446,7 +446,7 @@ describe('Rutas de cancelación', () => {
     });
 
     it('completar responde 409 sin tocar el horario si no hay reserva vigente', async () => {
-      const schedule = await createSchedule(48, professor1, student2);
+      const schedule = await createSchedule(-2, professor1, student2);
       await createBooking(schedule._id, { status: 'cancelled', refundStatus: 'none' });
 
       const res = await request(app)

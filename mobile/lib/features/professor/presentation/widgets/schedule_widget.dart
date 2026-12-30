@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/utils/friendly_error_message.dart';
+import '../../../../core/utils/club_time.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/providers/tenant_provider.dart';
 import '../../../../core/widgets/tenant_suspended_banner.dart';
@@ -28,7 +30,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
   static const int _daysAfter = 21;
   static const double _chipGap = 8;
 
-  late DateTime _selectedDate;
+  DateTime get _selectedDate => ref.read(selectedScheduleDateProvider);
   late DateTime _stripAnchor;
   ScrollController? _stripController;
   bool _showAll = false;
@@ -36,7 +38,6 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
   @override
   void initState() {
     super.initState();
-    _selectedDate = _today();
     _stripAnchor = _selectedDate;
   }
 
@@ -70,8 +71,8 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
   }
 
   void _selectDate(DateTime date) {
+    ref.read(selectedScheduleDateProvider.notifier).select(date);
     setState(() {
-      _selectedDate = date;
       _showAll = false;
     });
   }
@@ -144,7 +145,8 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final scheduleAsync = ref.watch(scheduleByDateProvider(_selectedDate));
+    final selectedDate = ref.watch(selectedScheduleDateProvider);
+    final scheduleAsync = ref.watch(scheduleByDateProvider(selectedDate));
     final count = scheduleAsync.value?.length;
 
     return FrostedGroupPanel(
@@ -381,14 +383,15 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              Tooltip(
-                message: 'Completar clase',
-                child: OutlinedButton(
-                  onPressed: () => _showCompleteDialog(context, classData),
-                  style: FrostedPanel.buttonStyle(context, emphasized: true),
-                  child: const Text('Completar'),
+              if (classData.hasStarted(clubNow()))
+                Tooltip(
+                  message: 'Completar clase',
+                  child: OutlinedButton(
+                    onPressed: () => _showCompleteDialog(context, classData),
+                    style: FrostedPanel.buttonStyle(context, emphasized: true),
+                    child: const Text('Completar'),
+                  ),
                 ),
-              ),
               Tooltip(
                 message: 'Cancelar reserva',
                 child: OutlinedButton(
@@ -450,15 +453,19 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
 
   Future<void> _showCompleteDialog(BuildContext context, classData) async {
     if (ref.read(currentTenantSuspendedProvider)) return;
-    final paymentController = TextEditingController(
-      text: classData.price > 0 ? classData.price.toStringAsFixed(0) : '',
-    );
+    var amountText = classData.price > 0
+        ? classData.price.toStringAsFixed(0)
+        : '';
     bool isPaid = true;
+    final isAlreadyPaid = classData.paymentStatus == 'paid';
 
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) {
+          final isMissingAmount =
+              !isAlreadyPaid && isPaid && (int.tryParse(amountText) ?? 0) <= 0;
+
           return AlertDialog(
             scrollable: true,
             title: Text(
@@ -484,7 +491,7 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                   ),
                 ],
                 const Gap(16),
-                if (classData.paymentStatus == 'paid')
+                if (isAlreadyPaid)
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
@@ -526,15 +533,20 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                     ),
                   )
                 else ...[
-                  TextField(
-                    controller: paymentController,
+                  TextFormField(
+                    initialValue: amountText,
                     keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    onChanged: (value) => setState(() => amountText = value),
                     decoration: InputDecoration(
                       labelText: 'Monto de la clase',
                       hintText: 'Ej: 50000',
                       prefixText: '\$ ',
                       border: const OutlineInputBorder(),
                       helperText: 'Valor según el servicio reservado',
+                      errorText: isMissingAmount
+                          ? 'Ingresa un monto mayor que 0'
+                          : null,
                       helperStyle: TextStyle(fontSize: 12),
                     ),
                   ),
@@ -569,7 +581,9 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
                 child: Text('Cancelar'),
               ),
               FilledButton(
-                onPressed: () => Navigator.pop(context, true),
+                onPressed: isMissingAmount
+                    ? null
+                    : () => Navigator.pop(context, true),
                 style: FilledButton.styleFrom(backgroundColor: Colors.green),
                 child: Text('Completar'),
               ),
@@ -606,10 +620,8 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
 
       try {
         final notifier = ref.read(professorNotifierProvider.notifier);
-        final isAlreadyPaid = classData.paymentStatus == 'paid';
-        final paymentAmount =
-            (!isAlreadyPaid && paymentController.text.isNotEmpty)
-            ? double.tryParse(paymentController.text)
+        final paymentAmount = !isAlreadyPaid && amountText.isNotEmpty
+            ? double.tryParse(amountText)
             : null;
 
         await notifier.completeClass(
@@ -657,8 +669,6 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
         }
       }
     }
-
-    paymentController.dispose();
   }
 
   Future<void> _showCancelDialog(BuildContext context, classData) async {

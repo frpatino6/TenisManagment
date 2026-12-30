@@ -13,6 +13,7 @@ const EnvSchema = z.object({
   APP_WEB_URL: z.string().url().optional(),
   CORS_ORIGINS: z.string().optional(), // comma-separated
   JSON_LIMIT: z.string().default('1mb'),
+  RATE_LIMIT_DISABLED: z.enum(['true', 'false']).default('false'),
   RATE_LIMIT_WINDOW_MS: z.coerce
     .number()
     .int()
@@ -72,6 +73,7 @@ export const config = {
         .filter(Boolean) ?? [],
     jsonLimit: env.JSON_LIMIT,
     rateLimit: {
+      disabled: env.RATE_LIMIT_DISABLED === 'true',
       windowMs: env.RATE_LIMIT_WINDOW_MS,
       max: env.RATE_LIMIT_MAX,
       authMax: env.RATE_LIMIT_AUTH_MAX,

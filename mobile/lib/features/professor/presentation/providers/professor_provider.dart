@@ -33,6 +33,7 @@ final todayScheduleProvider =
 
 final scheduleByDateProvider = FutureProvider.autoDispose
     .family<List<ClassScheduleModel>, DateTime>((ref, date) async {
+      ref.watch(currentTenantIdProvider);
       final repository = ref.read(professorRepositoryProvider);
       return await repository.getScheduleByDate(date);
     });

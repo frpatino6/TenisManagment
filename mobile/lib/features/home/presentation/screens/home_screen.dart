@@ -8,6 +8,7 @@ import '../../../../core/widgets/frosted_panel.dart';
 import '../../../../core/widgets/frosted_group_panel.dart';
 import '../../../../core/widgets/version_widget.dart';
 import '../../../../core/widgets/update_check_wrapper.dart';
+import '../widgets/active_center_button.dart';
 import '../widgets/next_class_card.dart';
 import '../widgets/user_profile_card.dart';
 import '../widgets/quick_actions_grid.dart';
@@ -118,6 +119,9 @@ class HomeScreen extends ConsumerWidget {
                         UserProfileCard(
                           user: user,
                           onAccountTap: () => _showProfileMenu(context, ref),
+                          footer: user.isProfessor
+                              ? null
+                              : const ActiveCenterButton(),
                         ),
 
                         if (!user.isProfessor) ...[
@@ -295,8 +299,10 @@ class HomeScreen extends ConsumerWidget {
     final favoriteProfessors = ref.watch(favoriteProfessorsProvider);
     final favoriteTenants = ref.watch(favoriteTenantsProvider);
 
-    // Show empty state if no favorites
     if (favoriteProfessors.isEmpty && favoriteTenants.isEmpty) {
+      final preferences = ref.watch(preferencesNotifierProvider);
+      if (preferences.isLoading) return _buildFavoritesLoadingState(context);
+      if (preferences.hasError) return _buildFavoritesErrorState(context, ref);
       return _buildEmptyFavoritesState(context, ref);
     }
 
@@ -310,6 +316,51 @@ class HomeScreen extends ConsumerWidget {
           const Divider(height: 8, indent: 16, endIndent: 16),
         if (favoriteTenants.isNotEmpty)
           FavoriteTenantCard(tenant: favoriteTenants.first),
+      ],
+    );
+  }
+
+  Widget _buildFavoritesLoadingState(BuildContext context) {
+    return const FrostedGroupPanel(
+      title: 'Favoritos',
+      icon: Icons.favorite,
+      children: [
+        Padding(
+          padding: EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Cargando tus favoritos…'),
+              Gap(12),
+              LinearProgressIndicator(),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFavoritesErrorState(BuildContext context, WidgetRef ref) {
+    return FrostedGroupPanel(
+      title: 'Favoritos',
+      icon: Icons.favorite,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('No pudimos cargar tus favoritos.'),
+              TextButton(
+                onPressed: () => ref
+                    .read(preferencesNotifierProvider.notifier)
+                    .loadPreferences(),
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                child: const Text('Reintentar'),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }

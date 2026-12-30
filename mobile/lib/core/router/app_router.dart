@@ -65,7 +65,9 @@ import '../providers/tenant_provider.dart';
 final appRouterProvider = Provider<GoRouter>((ref) {
   final authNotifierState = ref.watch(authNotifierProvider);
   final authState = ref.watch(authStateProvider);
-  final tenantState = ref.watch(tenantNotifierProvider);
+  final isTenantLoading = ref.watch(
+    tenantNotifierProvider.select((state) => state.isLoading),
+  );
   final hasTenant = ref.watch(hasTenantProvider);
   final roleRequired = ref.watch(roleRequiredProvider);
 
@@ -128,7 +130,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         // This prevents briefly showing the select-tenant screen.
         if (isLoggingIn) {
           // If tenant is still loading, stay on login screen (it will show loading state)
-          if (tenantState.isLoading) {
+          if (isTenantLoading) {
             return null;
           }
 
@@ -154,7 +156,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
         // For other screens (not login/register), handle tenant state
         // If tenant is loading, don't redirect yet (wait for it to complete)
-        if (tenantState.isLoading) {
+        if (isTenantLoading) {
           return null;
         }
 

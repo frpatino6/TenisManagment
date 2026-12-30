@@ -23,7 +23,9 @@ final Uri _jobsUrl = Uri.parse(
 void main() {
   initE2eBinding();
 
-  Future<({int status, dynamic body})> callJob({required bool withSecret}) async {
+  Future<({int status, dynamic body})> callJob({
+    required bool withSecret,
+  }) async {
     final response = await http.post(
       _jobsUrl,
       headers: withSecret ? {'x-jobs-secret': _jobsSecret} : {},
@@ -41,7 +43,7 @@ void main() {
     required String avisoShot,
     required String resultadoShot,
   }) async {
-    final cancel = find.widgetWithText(OutlinedButton, 'Cancelar');
+    final cancel = find.widgetWithText(TextButton, 'Cancelar');
     await waitFor(tester, cancel);
     final time = '${booking.time} - ';
     if (find.textContaining(time).evaluate().isEmpty) {

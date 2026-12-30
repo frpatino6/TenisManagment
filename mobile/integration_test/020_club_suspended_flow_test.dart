@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tennis_management/features/student/presentation/widgets/booking_row.dart';
 import 'package:tennis_management/core/utils/club_time.dart';
 import 'helpers/e2e_api.dart';
 import 'helpers/e2e_ui.dart';
@@ -442,7 +443,7 @@ void main() {
       await tap(tester, find.text('Mis Reservas'));
       await waitFor(tester, find.text('Próximas'));
       await waitFor(tester, find.text(readOnlyMessage));
-      await waitFor(tester, find.text('Detalles'));
+      await waitFor(tester, find.byType(BookingRow));
       expect(find.text('Cancelar'), findsNothing);
       await shot(tester, '04-alumno-reservas-solo-lectura');
       await tap(tester, find.text('Historial'));

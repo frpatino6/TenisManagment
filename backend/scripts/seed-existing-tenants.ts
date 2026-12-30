@@ -21,8 +21,16 @@ import { UserPreferencesModel } from '../src/infrastructure/database/models/User
 
 dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
+function requireSeedPassword(): string {
+  const value = process.env.SEED_PASSWORD;
+  if (!value) {
+    throw new Error('Falta SEED_PASSWORD: define la contraseña de las cuentas de prueba antes de ejecutar el seed.');
+  }
+  return value;
+}
+
 const EXPECTED_DB = 'tennis_mgmt';
-const PASSWORD = process.env.SEED_PASSWORD ?? 'Test123!';
+const PASSWORD = requireSeedPassword();
 const EMAIL_DOMAIN = 'tennis.test';
 const SIGNUP_URL = 'https://identitytoolkit.googleapis.com/v1/accounts:signUp';
 const LOOKUP_URL = 'https://identitytoolkit.googleapis.com/v1/accounts:lookup';

@@ -9,7 +9,6 @@ import '../../../../core/utils/friendly_error_message.dart';
 import '../../../../core/utils/club_time.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/providers/tenant_provider.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/tenant_suspended_banner.dart';
 import '../../domain/models/class_schedule_model.dart';
 import '../providers/professor_provider.dart';
@@ -383,7 +382,11 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
     final isSuspended = ref.watch(currentTenantSuspendedProvider);
 
     final status = switch (classData.status) {
-      'pending' => _buildPendingTag(context),
+      'pending' => GlassListStatus(
+        icon: Icons.event_available,
+        label: 'Reservada',
+        tagColor: Theme.of(context).colorScheme.primary,
+      ),
       'completed' => const GlassListStatus(
         icon: Icons.done_all,
         label: 'Completada',
@@ -465,40 +468,6 @@ class _ScheduleWidgetState extends ConsumerState<ScheduleWidget> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildPendingTag(BuildContext context) {
-    final color = Color.lerp(
-      AppTheme.warningColor,
-      FrostedInk.of(context).ink,
-      0.6,
-    )!;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppTheme.warningColor.withValues(alpha: 0.22),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.schedule, size: 16, color: color),
-            const Gap(4),
-            Flexible(
-              child: Text(
-                'Por confirmar',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

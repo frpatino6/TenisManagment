@@ -201,13 +201,11 @@ void main() {
       await pumpWithTenant(tester, container);
     }
 
-    testWidgets('tags a pending booking as awaiting confirmation', (
-      tester,
-    ) async {
+    testWidgets('shows a pending booking as reserved', (tester) async {
       await pumpClass(tester, buildClass(status: 'pending'));
 
-      expect(find.text('Por confirmar'), findsOneWidget);
-      expect(find.byIcon(Icons.schedule), findsOneWidget);
+      expect(find.text('Reservada'), findsOneWidget);
+      expect(find.byIcon(Icons.event_available), findsOneWidget);
       expect(find.text('Confirmada'), findsNothing);
     });
 

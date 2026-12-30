@@ -143,6 +143,7 @@ class GlassListRow extends StatelessWidget {
     this.onAction,
     this.actionColor,
     this.trailing,
+    this.textColor,
   });
 
   static const double _largeTextScale = 1.3;
@@ -164,6 +165,7 @@ class GlassListRow extends StatelessWidget {
   final VoidCallback? onAction;
   final Color? actionColor;
   final Widget? trailing;
+  final Color? textColor;
 
   @override
   Widget build(BuildContext context) {
@@ -192,10 +194,14 @@ class GlassListRow extends StatelessWidget {
           title,
           style: theme.textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.w600,
+            color: textColor,
           ),
         ),
         for (final subtitle in subtitles)
-          Text(subtitle, style: theme.textTheme.bodySmall),
+          Text(
+            subtitle,
+            style: theme.textTheme.bodySmall?.copyWith(color: textColor),
+          ),
         if (status != null) ...[const Gap(4), status!],
         if (large && amount != null) ...[const Gap(4), amount],
       ],
@@ -274,9 +280,10 @@ class GlassListRow extends StatelessWidget {
 }
 
 class GlassListDateBlock extends StatelessWidget {
-  const GlassListDateBlock({super.key, required this.date});
+  const GlassListDateBlock({super.key, required this.date, this.filled});
 
   final DateTime date;
+  final bool? filled;
 
   @override
   Widget build(BuildContext context) {
@@ -293,9 +300,10 @@ class GlassListDateBlock extends StatelessWidget {
         relative ?? '${weekday[0].toUpperCase()}${weekday.substring(1)}';
     final month = DateFormat('MMM', 'es').format(date).replaceAll('.', '');
     final year = date.year == now.year ? '' : ' ${date.year}';
-    final color = relative == null
-        ? theme.colorScheme.onSurface
-        : theme.colorScheme.onPrimary;
+    final isFilled = filled ?? relative != null;
+    final color = isFilled
+        ? theme.colorScheme.onPrimary
+        : theme.colorScheme.onSurface;
     final small = theme.textTheme.labelMedium?.copyWith(
       color: color,
       fontWeight: FontWeight.w600,
@@ -306,7 +314,8 @@ class GlassListDateBlock extends StatelessWidget {
       label: '${relative == null ? '' : '$relative, '}$full$year',
       excludeSemantics: true,
       child: _LeadingBox(
-        color: relative == null ? null : theme.colorScheme.primary,
+        color: isFilled ? theme.colorScheme.primary : null,
+        outlined: filled == false,
         child: GlassListRow.isLargeText(context)
             ? Text('$shortWeekday ${date.day} $month$year', style: small)
             : SizedBox(
@@ -415,20 +424,23 @@ class GlassListAvatarBlock extends StatelessWidget {
 }
 
 class _LeadingBox extends StatelessWidget {
-  const _LeadingBox({required this.child, this.color});
+  const _LeadingBox({required this.child, this.color, this.outlined = false});
 
   final Widget child;
   final Color? color;
+  final bool outlined;
 
   @override
   Widget build(BuildContext context) {
+    final onSurface = Theme.of(context).colorScheme.onSurface;
     return Align(
       alignment: AlignmentDirectional.topStart,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color:
-              color ??
-              Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          color: outlined ? null : color ?? onSurface.withValues(alpha: 0.08),
+          border: outlined
+              ? Border.all(color: onSurface.withValues(alpha: 0.4))
+              : null,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Padding(
@@ -446,20 +458,23 @@ class GlassListStatus extends StatelessWidget {
     required this.icon,
     required this.label,
     this.isError = false,
+    this.tagColor,
   });
 
   final IconData icon;
   final String label;
   final bool isError;
 
+  /// When set, the status is drawn as a small tag in this color.
+  final Color? tagColor;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = isError
-        ? theme.colorScheme.error
-        : theme.colorScheme.onSurface;
-
-    return Row(
+    final color =
+        tagColor ??
+        (isError ? theme.colorScheme.error : theme.colorScheme.onSurface);
+    final content = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 16, color: color),
@@ -474,6 +489,18 @@ class GlassListStatus extends StatelessWidget {
           ),
         ),
       ],
+    );
+    if (tagColor == null) return content;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border.all(color: color),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child: content,
+      ),
     );
   }
 }

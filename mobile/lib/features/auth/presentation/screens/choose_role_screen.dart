@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import '../../../../core/widgets/app_logo.dart';
 import '../../../../core/widgets/frosted_card_layout.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
 import '../providers/auth_provider.dart';
@@ -22,21 +23,7 @@ class ChooseRoleScreen extends ConsumerWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primary,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Icon(
-                    Icons.sports_tennis,
-                    size: 40,
-                    color: theme.colorScheme.onPrimary,
-                  ),
-                ),
-              ),
+              Center(child: const AppLogo(size: 80)),
               const Gap(24),
               Text(
                 '¿Cómo vas a usar la app?',

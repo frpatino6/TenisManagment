@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import 'app_logo.dart';
 import 'frosted_card_layout.dart';
 import 'frosted_scaffold.dart';
 
@@ -18,19 +19,7 @@ class LoadingScreen extends StatelessWidget {
         builder: (context) => Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primary,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Icon(
-                    Icons.sports_tennis,
-                    size: 40,
-                    color: Theme.of(context).colorScheme.onPrimary,
-                  ),
-                )
+            const AppLogo(size: 80)
                 .animate(onPlay: (controller) => controller.repeat())
                 .shimmer(duration: 2000.ms)
                 .scale(

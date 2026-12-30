@@ -5,10 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:tennis_management/core/constants/app_strings.dart';
 import 'package:tennis_management/core/providers/tenant_provider.dart';
 import 'package:tennis_management/core/widgets/frosted_palette_provider.dart';
-import 'package:tennis_management/core/widgets/frosted_scaffold.dart';
+import 'package:tennis_management/core/widgets/frosted_panel.dart';
 import 'package:tennis_management/core/widgets/glass_list.dart';
 import 'package:tennis_management/features/professor/domain/models/professor_schedule_model.dart';
 import 'package:tennis_management/features/professor/presentation/providers/professor_provider.dart';
@@ -42,6 +41,12 @@ final _schedules = [
   _schedule('b', 10, isAvailable: false, studentName: 'Ana Ruiz'),
   _schedule('c', 12, isBlocked: true),
 ];
+
+double _contrast(Color a, Color b) {
+  final x = a.computeLuminance() + 0.05;
+  final y = b.computeLuminance() + 0.05;
+  return x > y ? x / y : y / x;
+}
 
 void main() {
   setUpAll(() async {
@@ -85,7 +90,7 @@ void main() {
     expect(find.text('Sábado 3 ene'), findsOneWidget);
     expect(find.text('3 horarios'), findsOneWidget);
     expect(find.byType(GlassListRow), findsNWidgets(3));
-    expect(find.text('${AppStrings.student}: Ana Ruiz'), findsOneWidget);
+    expect(find.text('Ana Ruiz'), findsOneWidget);
     expect(find.text('Disponible'), findsOneWidget);
     expect(find.text('Reservado'), findsOneWidget);
     expect(find.text('Bloqueado'), findsOneWidget);
@@ -93,6 +98,81 @@ void main() {
     expect(find.text('Desbloquear'), findsOneWidget);
     expect(find.text('Eliminar'), findsNWidgets(2));
   });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('tells the three states apart in ${brightness.name}', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(411, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        scoped(
+          MaterialApp(
+            theme: ThemeData(brightness: brightness),
+            home: const ManageSchedulesScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      Finder rowOf(String label) => find.ancestor(
+        of: find.text(label),
+        matching: find.byType(GlassListRow),
+      );
+      Finder fillOf(String label) => find.ancestor(
+        of: rowOf(label),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is Material &&
+              w.type == MaterialType.canvas &&
+              w.color != null &&
+              w.color!.a < 1 &&
+              w.color!.a > 0,
+        ),
+      );
+
+      expect(fillOf('Reservado'), findsOneWidget);
+      expect(fillOf('Bloqueado'), findsOneWidget);
+      expect(fillOf('Disponible'), findsNothing);
+      expect(find.byIcon(Icons.event_available), findsOneWidget);
+      expect(find.byIcon(Icons.block), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+
+      for (final label in ['Reservado', 'Bloqueado', 'Disponible']) {
+        final context = tester.element(rowOf(label));
+        final row = tester.widget<GlassListRow>(rowOf(label));
+        final status = row.status! as GlassListStatus;
+        final isDark = brightness == Brightness.dark;
+        const palette = FrostedPalette.professor;
+        final glass = (isDark ? palette.darkGlass : Colors.white).withValues(
+          alpha: isDark
+              ? FrostedPanel.darkBottomFillAlpha
+              : FrostedPanel.minFillAlpha,
+        );
+        final fill = fillOf(label).evaluate().isEmpty
+            ? Colors.transparent
+            : tester.widget<Material>(fillOf(label)).color!;
+        for (final base
+            in isDark ? palette.darkBackground : palette.lightBackground) {
+          final background = Color.alphaBlend(
+            fill,
+            Color.alphaBlend(glass, base),
+          );
+          for (final color in [
+            status.tagColor!,
+            row.textColor ?? Theme.of(context).colorScheme.onSurface,
+          ]) {
+            expect(
+              _contrast(Color.alphaBlend(color, background), background),
+              greaterThanOrEqualTo(4.5),
+              reason: '$label $color on $background',
+            );
+          }
+        }
+      }
+    });
+  }
 
   testWidgets('filters with compact chips, Todos first', (tester) async {
     await pump(tester);

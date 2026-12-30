@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import '../../../../core/widgets/app_logo.dart';
 import '../../../../core/widgets/frosted_card_layout.dart';
 import '../../../../core/widgets/frosted_scaffold.dart';
 import '../providers/auth_provider.dart';
@@ -105,22 +106,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   Widget _buildHeader(BuildContext context) {
     return Column(
       children: [
-        Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary,
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: Icon(
-                Icons.sports_tennis,
-                size: 30,
-                color: Theme.of(context).colorScheme.onPrimary,
-              ),
-            )
-            .animate()
-            .scale(duration: 400.ms, curve: Curves.easeOut)
-            .fadeIn(duration: 400.ms),
+        const AppLogo(size: 64),
 
         const Gap(16),
 

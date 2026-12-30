@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/widgets/frosted_panel.dart';
 import '../../../../core/widgets/glass_list.dart';
 import '../../domain/models/professor_schedule_model.dart';
+import 'schedule_status_colors.dart';
 import '../../../../core/utils/currency_utils.dart';
 
 String _timeText(DateTime time) =>
@@ -64,7 +66,10 @@ class ScheduleDayGroup extends StatelessWidget {
       detail: schedules.length == 1
           ? '1 horario'
           : '${schedules.length} horarios',
-      rows: [for (final schedule in schedules) _buildRow(context, schedule)],
+      rows: [
+        for (final schedule in schedules)
+          Builder(builder: (context) => _buildRow(context, schedule)),
+      ],
     );
   }
 
@@ -74,8 +79,15 @@ class ScheduleDayGroup extends StatelessWidget {
     final isBooked =
         !isBlocked && !schedule.isAvailable && schedule.studentName != null;
     final courtName = courtNames[schedule.courtId];
+    final statusColors = ScheduleStatusColors.of(context);
+    final Color? accent = isBlocked
+        ? statusColors.blocked
+        : isBooked
+        ? theme.colorScheme.primary
+        : null;
+    final isFree = !isBlocked && !isBooked;
     final details = [
-      if (schedule.studentName != null)
+      if (schedule.studentName != null && !isBooked)
         '${AppStrings.student}: ${schedule.studentName}',
       if (schedule.type != null) _typeLabel(schedule.type!),
       ?courtName,
@@ -106,11 +118,11 @@ class ScheduleDayGroup extends StatelessWidget {
         action('Eliminar', onDelete!, color: theme.colorScheme.error),
     ];
 
-    return Column(
+    final row = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         GlassListRow(
-          leading: GlassListDateBlock(date: day),
+          leading: GlassListDateBlock(date: day, filled: isBooked),
           headline: Text.rich(
             TextSpan(
               text: start,
@@ -125,9 +137,19 @@ class ScheduleDayGroup extends StatelessWidget {
               ],
             ),
           ),
-          title: details.isEmpty ? 'Horario' : details.first,
+          title: isBooked
+              ? schedule.studentName!
+              : details.isEmpty
+              ? 'Horario'
+              : details.first,
+          textColor: isFree
+              ? theme.colorScheme.onSurface.withValues(
+                  alpha: ScheduleStatusColors.freeTextAlpha,
+                )
+              : null,
           subtitles: [
-            if (details.length > 1) details.skip(1).join(' · '),
+            if (isBooked && details.isNotEmpty) details.join(' · '),
+            if (!isBooked && details.length > 1) details.skip(1).join(' · '),
             if (isBlocked && schedule.blockReason != null)
               '🚫 ${schedule.blockReason}',
           ],
@@ -145,6 +167,7 @@ class ScheduleDayGroup extends StatelessWidget {
                 : isBooked
                 ? 'Reservado'
                 : 'Disponible',
+            tagColor: accent ?? statusColors.available,
           ),
         ),
         if (actions.isNotEmpty)
@@ -153,6 +176,24 @@ class ScheduleDayGroup extends StatelessWidget {
             child: Wrap(alignment: WrapAlignment.end, children: actions),
           ),
       ],
+    );
+    if (accent == null) return row;
+
+    final base = theme.brightness == Brightness.dark
+        ? FrostedPalette.of(context).darkGlass
+        : Colors.white;
+
+    return Material(
+      color: Color.alphaBlend(
+        accent.withValues(alpha: ScheduleStatusColors.tintAlpha),
+        base,
+      ).withValues(alpha: ScheduleStatusColors.fillAlpha),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: BorderDirectional(start: BorderSide(color: accent, width: 5)),
+        ),
+        child: row,
+      ),
     );
   }
 }

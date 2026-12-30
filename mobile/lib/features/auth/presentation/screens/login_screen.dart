@@ -303,9 +303,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         excludeFromSemantics: true,
       ),
       label: const Text('Continuar con Google'),
-      style: OutlinedButton.styleFrom(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-      ),
+      style: OutlinedButton.styleFrom(padding: const EdgeInsets.all(16)),
     );
   }
 

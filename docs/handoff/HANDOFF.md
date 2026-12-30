@@ -15,7 +15,7 @@ Actualizado: 2026-12-28 (spec 020 Done, fixes de UI mergeados)
 - Spec 006 mergeada (PR #209): avisos por correo (Brevo) y recordatorios con cron externo.
 
 Ejecutar un test de integración en el emulador Android (AVD `Pixel_8_API_35`, encender con `~/development/android-sdk/emulator/emulator -avd Pixel_8_API_35`; el test 020 requiere `--flavor prod`):
-`cd mobile && flutter test integration_test/<archivo> --flavor prod -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:3012/api --dart-define=TEST_USER_PASSWORD='Test123!'`
+`cd mobile && flutter test integration_test/<archivo> --flavor prod -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:3012/api --dart-define=TEST_USER_PASSWORD='<contraseña>'`
 Antes: backend local `cd backend && PORT=3012 RATE_LIMIT_MAX=1000000 RATE_LIMIT_AUTH_MAX=1000000 npm run dev`.
 
 ## Siguiente
@@ -57,7 +57,7 @@ Antes: backend local `cd backend && PORT=3012 RATE_LIMIT_MAX=1000000 RATE_LIMIT_
 
 ## Contexto crítico
 - Entorno local: `cd backend && npm run dev` (Atlas `tennis_mgmt`, lee `backend/.env`); emulador Android API 35 (`Pixel_8_API_35`, binario en `~/development/android-sdk/emulator/emulator`); simulador iOS: abrir `/Applications/Xcode.app/Contents/Applications/DeviceHub.app` y `cd mobile && flutter run -d B574A96E-9F42-4A36-B9B1-12C424C55A40 -t lib/main_dev.dart`; landing `cd landing && npm start`.
-- Usuarios de prueba (`Test123!`): `est1/prof1/admin1` (biosalud), `est2/prof2/admin2` (hacienda-el-carmen), `super`, todos `@tennis.test`. `est1` pertenece a los dos clubes.
+- Usuarios de prueba (`<contraseña>`): `est1/prof1/admin1` (biosalud), `est2/prof2/admin2` (hacienda-el-carmen), `super`, todos `@tennis.test`. `est1` pertenece a los dos clubes.
 - En Atlas tocar solo `tennis_mgmt`.
 - Render: `backend/.npmrc` (`include=dev`) es necesario para compilar; no quitarlo. Wompi rechaza direcciones de retorno con `localhost`.
 - Si un integration test falla dentro de `captureAppErrors`, el test se cuelga y no corre la limpieza: pararlo y cancelar a mano las reservas de prueba que queden en biosalud.
@@ -115,7 +115,7 @@ Spec 011 (panel del dueño) construida de punta a punta. Rama `feature/011-panel
 
 ### Critical Context
 - El test 011 deja en Atlas un prospecto "Club E2E ..." descartado y filas de auditoría (no se pueden borrar); siempre reactiva `hacienda-el-carmen`.
-- Correr el test: backend local `PORT=3012 RATE_LIMIT_MAX=1000000 RATE_LIMIT_AUTH_MAX=1000000 npm run dev` y `--dart-define=API_BASE_URL=http://localhost:3012/api`. Usuario `super@tennis.test` / `Test123!`.
+- Correr el test: backend local `PORT=3012 RATE_LIMIT_MAX=1000000 RATE_LIMIT_AUTH_MAX=1000000 npm run dev` y `--dart-define=API_BASE_URL=http://localhost:3012/api`. Usuario `super@tennis.test` / `<contraseña>`.
 - Si falla un integration test, reactivar a mano el club desactivado.
 
 ### Model Summary
@@ -410,12 +410,12 @@ f2650403 Merge pull request #209 from frpatino6/feature/006-avisos-y-recordatori
 - **Hay otro agente editando UI en paralelo en el mismo worktree**: `mobile/lib/features/home/**`, `mobile/lib/features/owner_panel/**`, `mobile/lib/features/professor/**`, `mobile/lib/core/widgets/glass_panel.dart` y su test, y cambios de UI dentro de `tenant_admin_home_screen.dart` y `tenant_admin_home_screen_test.dart` (ahí también están nuestras 2 líneas del panel y su test). **No revertir ni commitear esos cambios ajenos**: al preparar el commit seleccionar solo archivos de la 009; en `tenant_admin_home_screen.dart` y su test, solo las líneas de la 009. Al terminar esta tarea no dejarlos incluidos en el PR.
 
 ### Next Steps
-1. Cuando el usuario autorice, correr el integration test 009: backend local `cd backend && PORT=3012 RATE_LIMIT_MAX=1000000 RATE_LIMIT_AUTH_MAX=1000000 JOBS_SECRET=<secreto> npm run dev`; en otra terminal `node mobile/integration_test/tools/e2e_009_db.js expire` (desde la raíz); luego `cd mobile && flutter test integration_test/009_ranking_trust_test.dart --flavor prod -d <avd-clon> --dart-define=API_BASE_URL=http://10.0.2.2:3012/api --dart-define=TEST_USER_PASSWORD='Test123!'` con timeout largo/background; al terminar `node mobile/integration_test/tools/e2e_009_db.js cleanup`. Si falla el tap de "Confirmar", revisar el `drag` de 300 px del bloque B. Opcional: reejecutar `ranking_flow_test.dart`.
+1. Cuando el usuario autorice, correr el integration test 009: backend local `cd backend && PORT=3012 RATE_LIMIT_MAX=1000000 RATE_LIMIT_AUTH_MAX=1000000 JOBS_SECRET=<secreto> npm run dev`; en otra terminal `node mobile/integration_test/tools/e2e_009_db.js expire` (desde la raíz); luego `cd mobile && flutter test integration_test/009_ranking_trust_test.dart --flavor prod -d <avd-clon> --dart-define=API_BASE_URL=http://10.0.2.2:3012/api --dart-define=TEST_USER_PASSWORD='<contraseña>'` con timeout largo/background; al terminar `node mobile/integration_test/tools/e2e_009_db.js cleanup`. Si falla el tap de "Confirmar", revisar el `drag` de 300 px del bloque B. Opcional: reejecutar `ranking_flow_test.dart`.
 2. Corregir lo que falle y volver a correr solo lo afectado; apagar backend local y watcher al terminar.
 3. Commit/push/PR/merge solo cuando el dueño lo pida (excluyendo cambios ajenos de UI); después bump de versiones, `/health`, marcar 009 `Done` en `docs/specs/009-confianza-ranking-torneos/` y `docs/specs/README.md`, y actualizar este handoff.
 
 ### Critical Context
-- Entorno local: `cd backend && npm run dev` (Atlas `tennis_mgmt`, lee `backend/.env`); emulador Android API 35 (`Pixel_8_API_35`, binario en `~/development/android-sdk/emulator/emulator`); usuarios de prueba `est1/prof1/admin1` (biosalud) y `est2/prof2/admin2` (hacienda-el-carmen), `super`, todos `@tennis.test` con `Test123!`; `est1` está en ambos clubes.
+- Entorno local: `cd backend && npm run dev` (Atlas `tennis_mgmt`, lee `backend/.env`); emulador Android API 35 (`Pixel_8_API_35`, binario en `~/development/android-sdk/emulator/emulator`); usuarios de prueba `est1/prof1/admin1` (biosalud) y `est2/prof2/admin2` (hacienda-el-carmen), `super`, todos `@tennis.test` con `<contraseña>`; `est1` está en ambos clubes.
 - En Atlas tocar solo `tennis_mgmt`. `backend/scripts/migrate-match-status.ts` no se ha ejecutado; no correrlo sin pedirlo.
 - El integration test 009 crea un torneo `E2E 009 <timestamp>` (no hay DELETE de torneo por API; se borra con `cleanup`) y deja partidos de prueba con líneas `DATA:` (como `ranking_flow_test`).
 - `ranking_flow_test.dart` ya cubre reportar/confirmar/rechazar del alumno y registro por profesor/admin; el test 009 cubre lo nuevo (48 h/admin, `disputed`, permisos de torneos). El rechazo por API se llama con `POST /matches/:id/reject` y guarda `disputed`.
@@ -485,7 +485,7 @@ Lee `AGENTS.md` y las dos últimas entradas de este archivo (009 y diseño). Res
 
 ### Critical Context
 - **Worktree**: esta sesión usa `/Users/fernando/.local/share/opencode/worktree/afafdb/feature/010` (no el repo principal). El repo principal está en `feature/009-confianza-ranking-torneos` con la 009 sin commitear.
-- **Entorno local**: `cd backend && npm run dev` (Atlas `tennis_mgmt`, lee `backend/.env`); emulador Android API 35 (`Pixel_8_API_35`); usuarios de prueba `est1/prof1/admin1` (biosalud) y `est2/prof2/admin2` (hacienda-el-carmen), `super`, todos `@tennis.test` con `Test123!`.
+- **Entorno local**: `cd backend && npm run dev` (Atlas `tennis_mgmt`, lee `backend/.env`); emulador Android API 35 (`Pixel_8_API_35`); usuarios de prueba `est1/prof1/admin1` (biosalud) y `est2/prof2/admin2` (hacienda-el-carmen), `super`, todos `@tennis.test` con `<contraseña>`.
 - En Atlas tocar solo `tennis_mgmt`.
 - En macOS no existe `timeout`: usar `perl -e 'alarm N; exec @ARGV' <cmd>`; tests en background.
 - `flutter analyze` muestra errores de `mobile/build/ios` y avisos previos; ignorar. Los 60 issues en `tournament_match_result_dialog.dart` son preexistentes (deprecation warnings).

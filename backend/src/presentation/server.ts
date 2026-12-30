@@ -86,12 +86,14 @@ app.options('*', cors(corsDelegate));
 // JSON body limit
 app.use(express.json({ limit: config.http.jsonLimit }));
 
-// Global rate limit
-const limiter = rateLimit({
-  windowMs: config.http.rateLimit.windowMs,
-  max: config.http.rateLimit.max,
-});
-app.use(limiter);
+// Global rate limit (disabled only with RATE_LIMIT_DISABLED=true)
+if (!config.http.rateLimit.disabled) {
+  const limiter = rateLimit({
+    windowMs: config.http.rateLimit.windowMs,
+    max: config.http.rateLimit.max,
+  });
+  app.use(limiter);
+}
 
 // API routes
 app.use('/api', apiRouter);

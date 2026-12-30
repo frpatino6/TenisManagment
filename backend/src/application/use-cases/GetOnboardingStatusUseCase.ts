@@ -79,8 +79,8 @@ export class GetOnboardingStatusUseCase {
     if (!hours) return false;
     
     // Verificar formato nuevo (schedule) o legacy
-    const hasSchedule = hours.schedule && hours.schedule.length > 0;
-    const hasLegacy = hours.open && hours.close && hours.daysOfWeek && hours.daysOfWeek.length > 0;
+    const hasSchedule = Boolean(hours.schedule && hours.schedule.length > 0);
+    const hasLegacy = Boolean(hours.open && hours.close && hours.daysOfWeek && hours.daysOfWeek.length > 0);
     
     return hasSchedule || hasLegacy;
   }

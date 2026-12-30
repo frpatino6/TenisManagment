@@ -20,8 +20,7 @@ Ejecutar un test de integración en el emulador Android (AVD `Pixel_8_API_35`, e
 Antes: backend local `cd backend && PORT=3012 RATE_LIMIT_MAX=1000000 RATE_LIMIT_AUTH_MAX=1000000 npm run dev`.
 
 ## Siguiente
-- **009 implementada en rama `feature/009-confianza-ranking-torneos`, sin commit; integration test escrito pero NO ejecutado (esperando autorización del usuario). Ver último handoff al final del archivo (2026-12-29T04:32:33Z).**
-- Implementar specs Approved en orden recomendado: 009 → 010 → 013 → 015 → 017 → 019 → 021.
+- Implementar specs Approved en orden recomendado: 009 → 015 → 017 → 019 → 021.
 - Una tarea pequeña por agente, anunciando el costo.
 - Specs 012, 014, 016, 018 pospuestas con decisiones registradas; no implementar.
 - 008 ya Done (pospuesta); Wompi se configura a mano en el piloto.
@@ -551,7 +550,7 @@ Delegar en agentes Sonnet con brief corto y archivos sin solaparse; anunciar tok
 ## Handoff: 2026-12-29T14:32:00Z (spec 013 completada: alta guiada de club)
 
 ### Current Task State
-- Spec 013 (alta guiada de club) completada en rama `feature/013-alta-guiada-club` (desde `main`), **PR #221 creado, pendiente de merge**.
+- Spec 013 (alta guiada de club) **mergeada a main** (commit 8af4e2d8).
 - **Backend** (5 commits):
   - Modelo `TenantOnboarding` con 5 pasos (profile, hours, courts, pricing, professors) y `completedAt`
   - `GetOnboardingStatusUseCase`: calcula estado desde datos reales, professors es opcional, recalcula siempre
@@ -565,7 +564,8 @@ Delegar en agentes Sonnet con brief corto y archivos sin solaparse; anunciar tok
   - Rutas protegidas con autenticación
   - Tests unitarios y de integración (10 tests pasando)
 - **Code review**: 4 bloqueantes corregidos (isComplete excluye professors, recalcula siempre, error propio 403, DI en BookingService)
-- **Documentación**: marked spec 013 como Done en tasks.md y README.md
+- **Integration test**: pasando en emulador Android (valida bloqueo de reservas y redirección)
+- **Documentación**: spec 013 marcada como Done en tasks.md y README.md
 
 ### Key Decisions
 - `isComplete` excluye `professors` (paso opcional)

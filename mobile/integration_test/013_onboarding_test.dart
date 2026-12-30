@@ -6,28 +6,27 @@ import 'package:tennis_management/core/utils/club_time.dart';
 import 'helpers/e2e_api.dart';
 import 'helpers/e2e_ui.dart';
 
-/// Spec 013 (alta guiada de club): valida la redirección automática al
-/// asistente cuando al club le faltan pasos obligatorios, el bloqueo de
-/// reservas de alumnos mientras está incompleto, el recorrido del wizard
-/// (datos del club, canchas, precios y horarios), la finalización del
-/// onboarding y que una reserva vuelva a funcionar después.
+/// Spec 013 (alta guiada de club): valida que, con el club incompleto, las
+/// reservas de clase y de cancha de un alumno respondan 403
+/// TENANT_ONBOARDING_INCOMPLETE y que el admin sea redirigido al asistente,
+/// donde se ven sus cinco pasos. No recorre ni finaliza el asistente.
 ///
 /// El club biosalud de admin1 se deja temporalmente incompleto (logo, precios
 /// y horarios vacíos) porque la API no tiene endpoint de reset; al terminar se
-/// restaura su configuración original y se eliminan los datos creados.
+/// restauran su configuración, el saldo y el centro activo, y se borra el
+/// horario de prueba.
 ///
 /// Cómo correrlo (backend local en 3012 con Atlas y emulador Android):
+/// ```sh
 ///   cd mobile && flutter test integration_test/013_onboarding_test.dart \
 ///     --flavor prod -d emulator-5554 \
 ///     --dart-define=API_BASE_URL=http://10.0.2.2:3012/api \
-///     --dart-define=TEST_USER_PASSWORD='Test123!'
+///     --dart-define=TEST_USER_PASSWORD='<contraseña>'
+/// ```
 void main() {
   initE2eBinding();
 
   const price = 50000;
-  const courtPrefix = 'ZZ-TEST-013';
-  final stamp = DateTime.now().millisecondsSinceEpoch;
-  final courtName = '$courtPrefix-$stamp';
 
   Future<({int status, dynamic body})> api(
     ApiSession session,
@@ -116,7 +115,7 @@ void main() {
       clubNow().hour,
       clubNow().minute,
     ).add(Duration(days: 41 + uniqueOffset, minutes: 17));
-    
+
     // Intentar crear el horario, si hay conflicto usar otro slot
     Map<String, dynamic> schedule;
     String scheduleId;
@@ -146,8 +145,6 @@ void main() {
         ? existingCourts.first['id'] as String
         : null;
 
-    String? bookingId;
-    String? newCourtId;
     var cleaned = false;
 
     Future<void> tryStep(
@@ -165,14 +162,6 @@ void main() {
     Future<void> cleanup() async {
       if (cleaned) return;
       cleaned = true;
-      await tryStep('cancelar reserva', () async {
-        if (bookingId == null) return null;
-        return admin.send('PATCH', '/tenant/bookings/$bookingId/cancel', {});
-      });
-      await tryStep('borrar cancha de prueba', () async {
-        if (newCourtId == null) return null;
-        return admin.send('DELETE', '/tenant/courts/$newCourtId');
-      });
       await tryStep('restaurar saldo', () {
         return admin.send('PATCH', '/tenant/students/$studentId/balance', {
           'amount': originalBalance,
@@ -218,15 +207,6 @@ void main() {
     }
 
     addTearDown(cleanup);
-
-    Future<void> backToOnboarding(WidgetTester tester, String nextStep) async {
-      await tap(tester, find.byIcon(Icons.arrow_back).first);
-      await waitFor(
-        tester,
-        find.byKey(ValueKey('onboarding-step-$nextStep-button')),
-      );
-      await wait(tester, 2);
-    }
 
     Future<Map<String, dynamic>> onboardingStatus() async {
       return Map<String, dynamic>.from(
@@ -278,8 +258,11 @@ void main() {
         'CHECK alumno-bloqueado-clase: ${blockedLesson.status} '
         '${jsonEncode(blockedLesson.body)}',
       );
-      expect(blockedLesson.status, isNot(201));
-      expect(blockedLesson.status, greaterThanOrEqualTo(400));
+      expect(blockedLesson.status, 403);
+      expect(
+        (blockedLesson.body as Map)['code'],
+        'TENANT_ONBOARDING_INCOMPLETE',
+      );
 
       final blockedCourt = await est1
           .send('POST', '/student-dashboard/book-court', {
@@ -292,8 +275,11 @@ void main() {
         'CHECK alumno-bloqueado-cancha: ${blockedCourt.status} '
         '${jsonEncode(blockedCourt.body)}',
       );
-      expect(blockedCourt.status, isNot(201));
-      expect(blockedCourt.status, greaterThanOrEqualTo(400));
+      expect(blockedCourt.status, 403);
+      expect(
+        (blockedCourt.body as Map)['code'],
+        'TENANT_ONBOARDING_INCOMPLETE',
+      );
       debugPrint('CHECK bloqueo-reservas-sin-onboarding: OK');
 
       debugPrint('DEBUG: iniciando login como admin1');

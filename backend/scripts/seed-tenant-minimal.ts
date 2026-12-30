@@ -1,7 +1,7 @@
 /**
  * Seed: crea usuarios en Firebase (REST signUp), asigna custom claims (role) y datos en MongoDB.
  * La app usa el claim "role" del token para elegir endpoint (tenant/me vs student-dashboard/active-tenant).
- * Requiere: MONGO_URI o SEED_MONGO_URI, FIREBASE_WEB_API_KEY.
+ * Requiere: MONGO_URI o SEED_MONGO_URI, FIREBASE_WEB_API_KEY, SEED_PASSWORD.
  * Opcional: FIREBASE_PROJECT_ID, FIREBASE_PRIVATE_KEY, FIREBASE_CLIENT_EMAIL para setCustomUserClaims.
  * Uso: npm run seed:tenant [tenant-name]
  */
@@ -70,7 +70,15 @@ async function setFirebaseRoleClaim(uid: string, role: string): Promise<void> {
   await admin.auth().setCustomUserClaims(uid, { role });
 }
 
-const DEFAULT_PASSWORD = process.env.SEED_PASSWORD ?? 'Test123!';
+function requireSeedPassword(): string {
+  const value = process.env.SEED_PASSWORD;
+  if (!value) {
+    throw new Error('Falta SEED_PASSWORD: define la contraseña de las cuentas de prueba antes de ejecutar el seed.');
+  }
+  return value;
+}
+
+const DEFAULT_PASSWORD = requireSeedPassword();
 const DEFAULT_TENANT_NAME = 'Spin Padel';
 const STUDENT_COUNT = 2;
 const FIREBASE_SIGNUP_URL = 'https://identitytoolkit.googleapis.com/v1/accounts:signUp';

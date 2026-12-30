@@ -15,10 +15,12 @@ import 'helpers/e2e_ui.dart';
 ///   1) Terminal A (vence el pendiente de prueba en Atlas):
 ///      node mobile/integration_test/tools/e2e_009_db.js expire
 ///   2) Terminal B (desde `mobile/`):
+/// ```sh
 ///      flutter test integration_test/009_ranking_trust_test.dart --flavor prod \
 ///        -d emulator-5554 \
 ///        --dart-define=API_BASE_URL=http://10.0.2.2:3012/api \
-///        --dart-define=TEST_USER_PASSWORD='Test123!'
+///        --dart-define=TEST_USER_PASSWORD='<contraseña>'
+/// ```
 ///   3) Limpieza al terminar:
 ///      node mobile/integration_test/tools/e2e_009_db.js cleanup
 ///

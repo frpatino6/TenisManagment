@@ -7,6 +7,7 @@ import { describe, it, beforeEach, expect, jest } from '@jest/globals';
 import { StudentDashboardController } from '../../application/controllers/StudentDashboardController';
 import { MockHelper, TestDataFactory } from '../utils/test-helpers';
 import { Types } from 'mongoose';
+import { TenantOnboardingIncompleteError } from '../../domain/errors/TenantOnboardingErrors';
 
 // Mock de dependencias
 jest.mock('../../infrastructure/database/models/AuthUserModel', () => ({
@@ -1604,6 +1605,41 @@ describe('StudentDashboardController', () => {
       expect(ProfessorTenantModel.findOne).toHaveBeenCalledWith({ professorId: 'professor-id', tenantId: 'tenant-id' });
       expect(createBooking).toHaveBeenCalledWith(expect.objectContaining({ price: 90000 }));
     });
+
+    it('responde 403 TENANT_ONBOARDING_INCOMPLETE si el club no terminó el alta', async () => {
+      const { AuthUserModel } = require('../../infrastructure/database/models/AuthUserModel');
+      const { StudentModel } = require('../../infrastructure/database/models/StudentModel');
+      const { ScheduleModel } = require('../../infrastructure/database/models/ScheduleModel');
+      const { ProfessorModel } = require('../../infrastructure/database/models/ProfessorModel');
+      const { BookingService } = require('../../application/services/BookingService');
+
+      mockRequest.user = { uid: 'test-uid' };
+      mockRequest.body = { scheduleId: 'schedule-id', serviceType: 'individual_class' };
+      AuthUserModel.findOne.mockResolvedValue({ _id: 'auth-user-id' });
+      StudentModel.findOne.mockResolvedValue({ _id: 'student-id' });
+      ScheduleModel.findById.mockResolvedValue({
+        _id: 'schedule-id',
+        professorId: 'professor-id',
+        tenantId: 'tenant-id',
+        isAvailable: true,
+      });
+      ProfessorModel.findById.mockResolvedValue({ _id: 'professor-id', pricing: { individualClass: 70000 } });
+      // @ts-expect-error - Jest mock type issue
+      const createBooking = jest.fn().mockRejectedValue(new TenantOnboardingIncompleteError(['horarios']));
+      (BookingService as any).mockImplementation(() => ({ createBooking }));
+      controller = new StudentDashboardController();
+      (controller as any).tenantService = { isStudentMember: jest.fn().mockResolvedValue(true as never) };
+
+      await controller.bookLesson(mockRequest, mockResponse);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(403);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: expect.any(String),
+        code: 'TENANT_ONBOARDING_INCOMPLETE',
+        missingSteps: ['horarios'],
+      });
+    });
   });
   describe('bookCourt - aislamiento por tenant', () => {
     const courtTenantId = new Types.ObjectId();
@@ -1699,6 +1735,19 @@ describe('StudentDashboardController', () => {
       await controller.bookCourt(mockRequest, mockResponse);
       expect(mockResponse.status).toHaveBeenCalledWith(201);
       expect(createBooking).toHaveBeenCalledWith(expect.objectContaining({ bookedByAdmin: false }));
+    });
+
+    it('responde 403 TENANT_ONBOARDING_INCOMPLETE si el club no terminó el alta', async () => {
+      mockRequest.user = { uid: 'uid', role: 'student' };
+      createBooking.mockRejectedValue(new TenantOnboardingIncompleteError(['precios']) as never);
+      await controller.bookCourt(mockRequest, mockResponse);
+      expect(mockResponse.status).toHaveBeenCalledWith(403);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: expect.any(String),
+        code: 'TENANT_ONBOARDING_INCOMPLETE',
+        missingSteps: ['precios'],
+      });
     });
   });
 });
